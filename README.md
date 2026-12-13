@@ -21,6 +21,9 @@ and [classifier teacher](docs/teacher_actors.md). OLCO and the standalone
 [benchmark catalog](problems/README.md). NAS setup is described
 [in the NAS-Bench-101 guide](docs/nasbench101.md).
 
+The classifier teacher also supports an [evaluated-batch mutation
+panel](docs/mutation_teacher.md) for sequential and simultaneous PPO + NLL.
+
 The separate [auxiliary transfer add-on](auxiliary_transfer/README.md) trains
 an independent proposal policy with quality-constrained collision entropy and
 uses its classifier-weighted samples to train the main policy. Run it with

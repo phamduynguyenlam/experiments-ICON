@@ -62,6 +62,23 @@ def target_kl(weights):
     return terms.sum(1).mean().item()
 
 
+def mutation_pool(anchors, action_sizes, count, epsilon, generator):
+    """Draw from the uniform mixture of independent coordinate mutations of evaluated anchors.
+
+    A selected coordinate is redrawn uniformly over its valid actions, so it may keep its
+    original value. Repeated source anchors and repeated candidate encodings are retained.
+    """
+    if not len(anchors):
+        raise ValueError('Mutation teacher needs at least one evaluated anchor')
+    device = anchors.device
+    source_rows = torch.randint(len(anchors),(count,),device=device,generator=generator)
+    bases = anchors[source_rows]
+    replacements = _uniform_solutions(count,action_sizes,device,generator)
+    resample = torch.rand((count,anchors.shape[1]),device=device,generator=generator)<epsilon
+    pool = torch.where(resample,replacements,bases)
+    return pool,source_rows,bases
+
+
 def normalized_teacher_weights(log_score, log_target=0., log_proposal=0., credible=None):
     log_mass = (log_score+log_target-log_proposal).detach()
     if torch.isnan(log_mass).any() or torch.isposinf(log_mass).any():
@@ -133,8 +150,17 @@ class SampledTeacherContext:
         size,device = config.teacher_candidates,anchors.device
         started = perf_counter() if config.debug else None
         latent = panel_latents(behavior,size,latent_rng)
+        mutation_info = {}
         if config.teacher_proposal=='behavior':
             pool = behavior.sample(latent,generator=pool_rng)
+        elif config.teacher_proposal=='mutation':
+            pool,sources,bases = mutation_pool(anchors,classifier.action_sizes,size,
+                                               config.teacher_mutation_eps,pool_rng)
+            distances = (pool!=bases).sum(1).double()
+            mutation_info = dict(teacher_mutation_epsilon=config.teacher_mutation_eps,
+                teacher_mutation_source_unique=len(sources.unique()),
+                teacher_mutation_changed_fraction=(distances/anchors.shape[1]).mean().item(),
+                teacher_mutation_hamming_mean=distances.mean().item())
         elif config.teacher_proposal=='uniform':
             pool = _uniform_solutions(size,classifier.action_sizes,device,pool_rng)
         else:
@@ -196,6 +222,7 @@ class SampledTeacherContext:
                        teacher_weight_ess=weights.square().sum(1).reciprocal().mean().item() if len(rows) else None,
                        teacher_max_weight=weights.max().item() if len(rows) else None,
                        teacher_target_kl=target_kl(weights))
+        metrics.update(mutation_info)
         if extra_rng is not None:
             metrics.update(extra_info,teacher_extra_weight_mass=(weights[:,size:].sum(1).mean().item()
                                                                  if len(rows) and len(pool)>size else None))
