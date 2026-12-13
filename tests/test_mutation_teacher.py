@@ -9,8 +9,8 @@ import torch
 
 from conditional_transfer.improvement_teacher import SampledTeacherContext, mutation_pool
 from environment.runner import train
-from main_olco import Config
-from utils.olco_utils import make_policy
+from main import Config
+from utils.icon_utils import make_policy
 from utils.checkpoints import load_checkpoint
 
 
@@ -54,7 +54,7 @@ def test_fixed_six_selects_six_distinct_uniform_positions(monkeypatch):
 
 @pytest.mark.parametrize('algorithm',['sequential-ct-nll','classifier-ct-nll'])
 def test_fixed_six_smoke(algorithm):
-    with TemporaryDirectory(prefix='olco-fixed-six-smoke-') as directory:
+    with TemporaryDirectory(prefix='icon-fixed-six-smoke-') as directory:
         out=Path(directory)/'run'
         config=_config(algorithm,out=str(out),teacher_mutation_mode='fixed-six')
         assert 'teacher_mutation_eps' not in config.to_dict()
@@ -100,8 +100,62 @@ def test_panel_weights_use_classifier_and_keep_duplicate_mutations():
 
 
 @pytest.mark.parametrize('algorithm',['sequential-ct-nll','classifier-ct-nll'])
+@pytest.mark.parametrize('mode',['bernoulli','fixed-six'])
+def test_own_anchor_scope_restricts_endpoint_sampling(algorithm,mode,monkeypatch):
+    import conditional_transfer.improvement_teacher as teacher
+    cfg=_config(algorithm,teacher_mutation_scope='own-anchor',teacher_mutation_mode=mode,
+                teacher_candidates=13,batch_size=4)
+    anchors=torch.tensor([[0]*8,[1]*8,[0,1]*4,[1,0]*4],dtype=torch.long)
+    observed={}
+    original=teacher.mutation_pool
+    def capture(*args,**kwargs):
+        pool,sources,bases=original(*args,**kwargs)
+        observed['sources']=sources.cpu()
+        torch.testing.assert_close(bases,anchors[sources])
+        return pool,sources,bases
+    monkeypatch.setattr(teacher,'mutation_pool',capture)
+    class Model:
+        def panel_logits(self,pool,anchors,margin,**kwargs):
+            return torch.zeros(len(anchors),len(pool))
+    class Classifier:
+        config=cfg
+        action_sizes=(2,)*8
+        margin=0.
+        s0=1.
+        adaptive_margin=False
+        known_fitness={}
+        model=Model()
+        def observe_panel(self,pool,anchors): pass
+        def distance_inputs(self): return {}
+    policy=make_policy(cfg,2,'cpu')
+    panel=SampledTeacherContext.prepare(Classifier(),policy,anchors,None,
+        torch.Generator().manual_seed(2),torch.Generator().manual_seed(3))
+    ownership=observed['sources'][None,:]==torch.arange(len(anchors))[:,None]
+    assert panel.metrics['teacher_mutation_candidates_per_anchor_min']==3
+    assert panel.metrics['teacher_mutation_candidates_per_anchor_max']==4
+    assert torch.count_nonzero(panel.weights[~ownership])==0
+    torch.testing.assert_close(panel.weights.sum(1),torch.ones(len(anchors),dtype=torch.double))
+    chosen=panel.sample_indices(100,torch.Generator().manual_seed(5))
+    assert ownership.gather(1,chosen).all()
+
+
+@pytest.mark.parametrize('algorithm',['sequential-ct-nll','classifier-ct-nll'])
+def test_own_anchor_smoke_preserves_fe(algorithm):
+    with TemporaryDirectory(prefix='icon-own-anchor-smoke-') as directory:
+        out=Path(directory)/'run'
+        result=train(_config(algorithm,out=str(out),teacher_mutation_scope='own-anchor'))
+        with (out/'metrics.csv').open(newline='') as stream:
+            rows=list(csv.DictReader(stream))
+        assert result['fe']==12
+        assert [int(row['objective_evaluations']) for row in rows]==[4,8,12]
+        assert rows[1]['teacher_mutation_candidates_per_anchor_min']=='3'
+        assert rows[1]['teacher_mutation_candidates_per_anchor_max']=='3'
+        assert rows[1]['teacher_status']=='active'
+
+
+@pytest.mark.parametrize('algorithm',['sequential-ct-nll','classifier-ct-nll'])
 def test_mutation_teacher_runs_with_exact_fes_and_distance_penalty(algorithm):
-    with TemporaryDirectory(prefix='olco-mutation-smoke-') as directory:
+    with TemporaryDirectory(prefix='icon-mutation-smoke-') as directory:
         out=Path(directory)/'run'
         result=train(_config(algorithm,out=str(out)))
         with (out/'metrics.csv').open(newline='') as stream:
@@ -130,12 +184,16 @@ def test_mutation_only_allowed_for_matching_pairwise_teacher():
         with pytest.raises(ValueError):
             _config(**changes)
     assert 'teacher_mutation_eps' not in Config(algorithm='sequential-ct-nll').to_dict()
+    with pytest.raises(ValueError,match='requires a mutation'):
+        Config(algorithm='sequential-ct-nll',teacher_mutation_scope='own-anchor').validate()
+    with pytest.raises(ValueError,match='teacher-candidates >= batch-size'):
+        _config(teacher_mutation_scope='own-anchor',teacher_candidates=3)
 
 
 @pytest.mark.parametrize('algorithm',['sequential-ct-nll','classifier-ct-nll'])
 def test_mutation_resume_matches_uninterrupted_policy(algorithm,monkeypatch):
     import environment.continuous_runner as runner
-    with TemporaryDirectory(prefix='olco-mutation-resume-') as directory:
+    with TemporaryDirectory(prefix='icon-mutation-resume-') as directory:
         base=Path(directory)
         config=_config(algorithm,budget=16,save_every=2,out=str(base/'full'))
         expected=train(config)

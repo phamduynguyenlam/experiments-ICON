@@ -53,16 +53,16 @@ def tempered_prior_log_mass(log_score, log_proposal, temperature):
     return temperature*log_score+(temperature-1.)*log_proposal
 
 
-def target_kl(weights):
+def target_kl(weights, support_size=None):
     """Self-normalized estimate of KL(p || proposal) per anchor, averaged: sum_m w log(M w)."""
     if not len(weights):
         return None
-    size = weights.shape[1]
+    size = weights.shape[1] if support_size is None else support_size[:,None]
     terms = torch.where(weights>0,weights*(weights*size).log(),weights.new_zeros(()))
     return terms.sum(1).mean().item()
 
 
-def mutation_pool(anchors, action_sizes, count, epsilon, generator, *, mode='bernoulli'):
+def mutation_pool(anchors, action_sizes, count, epsilon, generator, *, mode='bernoulli', scope='shared'):
     """Draw from the uniform mixture of independent coordinate mutations of evaluated anchors.
 
     A selected coordinate is redrawn uniformly over its valid actions, so it may keep its
@@ -71,7 +71,16 @@ def mutation_pool(anchors, action_sizes, count, epsilon, generator, *, mode='ber
     if not len(anchors):
         raise ValueError('Mutation teacher needs at least one evaluated anchor')
     device = anchors.device
-    source_rows = torch.randint(len(anchors),(count,),device=device,generator=generator)
+    if scope=='own-anchor':
+        if count<len(anchors):
+            raise ValueError('own-anchor mutation needs at least one candidate per anchor')
+        # Balanced ownership keeps the total panel size unchanged and guarantees every row support.
+        source_rows = torch.arange(count,device=device)%len(anchors)
+        source_rows = source_rows[torch.randperm(count,device=device,generator=generator)]
+    elif scope=='shared':
+        source_rows = torch.randint(len(anchors),(count,),device=device,generator=generator)
+    else:
+        raise ValueError('Unknown mutation scope')
     bases = anchors[source_rows]
     replacements = _uniform_solutions(count,action_sizes,device,generator)
     if mode=='fixed-six':
@@ -166,7 +175,8 @@ class SampledTeacherContext:
         elif config.teacher_proposal=='mutation':
             pool,sources,bases = mutation_pool(anchors,classifier.action_sizes,size,
                                                config.teacher_mutation_eps,pool_rng,
-                                               mode=config.teacher_mutation_mode)
+                                               mode=config.teacher_mutation_mode,
+                                               scope=config.teacher_mutation_scope)
             distances = (pool!=bases).sum(1).double()
             mutation_info = dict(teacher_mutation_epsilon=config.teacher_mutation_eps,
                 teacher_mutation_source_unique=len(sources.unique()),
@@ -207,6 +217,9 @@ class SampledTeacherContext:
             raise FloatingPointError('Nonfinite classifier logits')
         log_score = log_teacher_score(logits,config.teacher_score_transform,
                                      config.teacher_score_power,config.teacher_prob_floor)
+        if config.teacher_proposal=='mutation' and config.teacher_mutation_scope=='own-anchor':
+            ownership = sources[None,:]==torch.arange(len(anchors),device=device)[:,None]
+            log_score = log_score.masked_fill(~ownership,-torch.inf)
         target = proposal = 0.
         if config.teacher_prior!=config.teacher_proposal:
             log_uniform = -sum(math.log(n) for n in classifier.action_sizes)
@@ -234,8 +247,14 @@ class SampledTeacherContext:
                        teacher_candidate_novel_fraction=novel.double().mean().item(),
                        teacher_weight_ess=weights.square().sum(1).reciprocal().mean().item() if len(rows) else None,
                        teacher_max_weight=weights.max().item() if len(rows) else None,
-                       teacher_target_kl=target_kl(weights))
+                       teacher_target_kl=target_kl(weights,
+                           (weights>0).sum(1) if config.teacher_proposal=='mutation'
+                           and config.teacher_mutation_scope=='own-anchor' else None))
         metrics.update(mutation_info)
+        if config.teacher_proposal=='mutation' and config.teacher_mutation_scope=='own-anchor':
+            counts=torch.bincount(sources,minlength=len(anchors))
+            metrics.update(teacher_mutation_candidates_per_anchor_min=int(counts.min()),
+                           teacher_mutation_candidates_per_anchor_max=int(counts.max()))
         if extra_rng is not None:
             metrics.update(extra_info,teacher_extra_weight_mass=(weights[:,size:].sum(1).mean().item()
                                                                  if len(rows) and len(pool)>size else None))

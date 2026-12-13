@@ -6,7 +6,7 @@ import torch
 
 from utils.elite_replay import EliteReplayBuffer
 from utils.logging_utils import restore_rng_state
-from utils.olco_utils import make_policy
+from utils.icon_utils import make_policy
 from .classifier import ClassifierTeacher, PairwiseClassifierTeacher, far_enough, solution_keys
 from .improvement_teacher import SampledTeacherContext
 from .kernel import ImprovementKernel
@@ -25,7 +25,7 @@ DEDUP_FIELDS = ('dedup_archive_size','dedup_duplicates_initial','dedup_replaced'
 REUSE_FIELDS = ('dedup_reused','dedup_reused_reward_mean')
 
 
-class ConditionalOLCO:
+class ConditionalICON:
     def __init__(self, config, alphabet_size, device):
         self.config,self.device = config,device
         self.policy = make_policy(config,alphabet_size,device)

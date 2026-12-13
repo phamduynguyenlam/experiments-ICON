@@ -5,8 +5,8 @@ import pytest
 import torch
 
 from conditional_transfer.classifier import PairwiseClassifierTeacher, solution_keys, validation_key
-from conditional_transfer.strategy import ConditionalOLCO
-from main_olco import Config
+from conditional_transfer.strategy import ConditionalICON
+from main import Config
 
 
 def config(**changes):
@@ -25,7 +25,7 @@ def config(**changes):
 def test_only_previous_evaluated_history_trains_classifier(algorithm,mode,distance,monkeypatch):
     torch.set_num_threads(1)
     torch.manual_seed(7)
-    strategy=ConditionalOLCO(config(algorithm=algorithm,teacher_mutation_mode=mode,
+    strategy=ConditionalICON(config(algorithm=algorithm,teacher_mutation_mode=mode,
                                    classifier_min_distance=distance),2,'cpu')
     classifier=strategy.classifier
     history=torch.tensor([[int(bit) for bit in f'{i:08b}'] for i in range(32)],dtype=torch.long)

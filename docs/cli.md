@@ -1,6 +1,6 @@
-# OLCO command line
+# ICON command line
 
-Use `python -u run.py --help` for the available arguments.
+Use `python -u main.py --help` for the available arguments.
 
 | Option | Purpose |
 | --- | --- |

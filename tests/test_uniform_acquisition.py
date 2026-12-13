@@ -2,10 +2,10 @@
 import pytest
 import torch
 
-from conditional_transfer.acquisition import AcquisitionOLCO
+from conditional_transfer.acquisition import AcquisitionICON
 from environment.runner import train
-from main_olco import Config,parser
-from utils.olco_utils import policy_metadata
+from main import Config,parser
+from utils.icon_utils import policy_metadata
 
 
 @pytest.mark.parametrize('algorithm',['acquisition-ppo','acquisition-nll'])
@@ -14,7 +14,7 @@ def test_uniform_sampling_and_rank_updates(algorithm,monkeypatch):
         teacher_prior='uniform',teacher_proposal='uniform',teacher_candidates=32,
         classifier_warmup_fe=0,classifier_steps=2,classifier_batch_size=8,
         dedup_evaluations='archive',ppo_epochs=2,device='cpu').validate()
-    s=AcquisitionOLCO(cfg,2,'cpu')
+    s=AcquisitionICON(cfg,2,'cpu')
     def unexpected(*args,**kwargs):
         raise AssertionError('Uniform acquisition drew a policy sample')
     monkeypatch.setattr(type(s.policy),'sample',unexpected)

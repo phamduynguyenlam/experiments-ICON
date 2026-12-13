@@ -1,4 +1,4 @@
-"""Public OLCO training entry point."""
+"""Public ICON training entry point."""
 from .continuous_runner import train_continuous
 
 

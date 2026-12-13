@@ -26,7 +26,7 @@ from utils.rewards import rank_advantages
 from .classifier import solution_keys
 from .classifier_panel import _uniform_solutions
 from .improvement_teacher import SampledTeacherContext, joint_log_probs
-from .strategy import ConditionalOLCO
+from .strategy import ConditionalICON
 from .trainer import _step
 
 
@@ -54,13 +54,13 @@ def rank_nll_weights(rewards, reference, beta=10.):
     return (beta*normalized_archive_ranks(rewards,reference)).softmax(0)
 
 
-class AcquisitionOLCO(ConditionalOLCO):
+class AcquisitionICON(ConditionalICON):
     # Anchors are never evaluated, so pairwise teacher labels cannot be audited without extra FE.
     supports_teacher_audit = False
 
     def __init__(self, config, alphabet_size, device):
         if config.algorithm not in ACQUISITION_ALGORITHMS:
-            raise ValueError('AcquisitionOLCO requires an acquisition algorithm')
+            raise ValueError('AcquisitionICON requires an acquisition algorithm')
         super().__init__(config,alphabet_size,device)
 
     def _empty_latent(self, count):

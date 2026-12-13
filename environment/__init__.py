@@ -1,1 +1,1 @@
-"""OLCO online training and evaluation loop."""
+"""ICON online training and evaluation loop."""

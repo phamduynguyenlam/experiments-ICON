@@ -8,7 +8,7 @@ import torch
 from benchmarks.nasbench101 import ACTION_SIZES
 from conditional_transfer.classifier import ClassifierTeacher, improvement_labels, validation_key
 from conditional_transfer.classifier_panel import _uniform_solutions
-from main_olco import Config
+from main import Config
 
 
 def config(**overrides):

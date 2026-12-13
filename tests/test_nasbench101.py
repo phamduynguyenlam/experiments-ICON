@@ -6,10 +6,10 @@ import pytest
 import torch
 
 from benchmarks.nasbench101 import ACTION_SIZES, EDGE_ROWS, EDGE_COLS, INDEX_FORMAT, NASBench101, architecture_hash
-from main_olco import Config
+from main import Config
 from utils.elite_replay import EliteReplayBuffer
 from utils.loss import per_bit_surrogate_loss
-from utils.olco_utils import make_policy
+from utils.icon_utils import make_policy
 
 
 def encoded(edges=(), operations=(0,0,0,0,0)):

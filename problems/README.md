@@ -19,6 +19,6 @@ on those files, pass the archived instance directory through `--instance-path`.
 For example, choose `problems/legacy_rl_eda/nk/256/4` for an earlier NK256 K=4
 comparison. The new NK catalog uses different landscapes from earlier runs.
 
-OLCO resolves the catalog from the problem shape. `--instance-path` overrides
+ICON resolves the catalog from the problem shape. `--instance-path` overrides
 the lookup. Unbundled synthetic shapes use deterministic generation controlled
 by `--instance` and `--instance-seed`.

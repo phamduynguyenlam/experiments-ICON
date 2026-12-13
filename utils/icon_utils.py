@@ -171,6 +171,10 @@ def policy_metadata(policy, config):
             teacher_mutation_epsilon=config.teacher_mutation_eps,
             teacher_mutation_coordinate='redraw-uniform-valid-action-with-probability-epsilon',
             teacher_weight='classifier-score-transform-self-normalized-per-anchor')
+        if config.teacher_mutation_scope=='own-anchor':
+            result.update(teacher_target='per-anchor-coordinate-mutation-times-classifier-score',
+                teacher_panel='balanced-candidate-subsets-owned-by-current-evaluated-anchors',
+                teacher_weight='classifier-score-transform-normalized-over-own-anchor-candidates')
         if config.teacher_mutation_mode=='fixed-six':
             result.pop('teacher_mutation_epsilon',None)
             result.update(teacher_mutation_mode='fixed-six',teacher_mutation_selected_positions=6,

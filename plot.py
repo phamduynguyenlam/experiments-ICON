@@ -1,4 +1,4 @@
-"""Aggregate continuous OLCO logs with hierarchical instance/seed bootstrap intervals."""
+"""Aggregate continuous ICON logs with hierarchical instance/seed bootstrap intervals."""
 import argparse
 import json
 import math
@@ -86,7 +86,7 @@ def read_runs(inputs):
     if legacy:
         print(f'SKIP legacy_runs={legacy} reason=incompatible_metric_schema',flush=True)
     if not runs:
-        raise ValueError('No nonempty supported continuous OLCO training logs found')
+        raise ValueError('No nonempty supported continuous ICON training logs found')
     return runs
 
 
@@ -273,7 +273,7 @@ def algorithm_name(config):
         return 'Grouped-PPO'
     return {'continuous-posterior-ppo':'Posterior-PPO',
             'continuous-posterior-ppo-replay':'Posterior-PPO + replay',
-            'joint-ratio':'Joint-ratio','prior-ppo':'Prior-PPO'}.get(objective,objective or algorithm or 'OLCO')
+            'joint-ratio':'Joint-ratio','prior-ppo':'Prior-PPO'}.get(objective,objective or algorithm or 'ICON')
 
 
 def legend_labels(groups):

@@ -7,12 +7,12 @@ import pytest
 import torch
 
 from conditional_transfer import acquisition as acquisition_module
-from conditional_transfer.acquisition import AcquisitionOLCO, rank_nll_weights
+from conditional_transfer.acquisition import AcquisitionICON, rank_nll_weights
 from conditional_transfer.improvement_teacher import SampledTeacherContext, joint_log_probs
 from environment.runner import train
-from main_olco import Config, parser
+from main import Config, parser
 from utils.checkpoints import load_checkpoint
-from utils.olco_utils import make_policy, policy_metadata
+from utils.icon_utils import make_policy, policy_metadata
 from utils.rewards import rank_advantages
 
 
@@ -73,7 +73,7 @@ def test_rank_nll_weights():
 
 
 def test_warmup_selects_uniformly_and_skips_updates():
-    strategy = AcquisitionOLCO(acquisition(),2,'cpu')
+    strategy = AcquisitionICON(acquisition(),2,'cpu')
     before = [p.clone() for p in strategy.policy.parameters()]
     X,acquired,update = run_round(strategy)
     assert X.shape==(10,6) and acquired['anchors'] is None
@@ -85,13 +85,13 @@ def test_warmup_selects_uniformly_and_skips_updates():
 
 
 def test_warmup_can_train_when_requested():
-    strategy = AcquisitionOLCO(acquisition(acquisition_warmup_update='train'),2,'cpu')
+    strategy = AcquisitionICON(acquisition(acquisition_warmup_update='train'),2,'cpu')
     _,_,update = run_round(strategy)
     assert update['acquisition_update']=='trained' and update['generator_updates']==3
 
 
 def ready_strategy(algorithm='acquisition-ppo', **overrides):
-    strategy = AcquisitionOLCO(acquisition(algorithm,**overrides),2,'cpu')
+    strategy = AcquisitionICON(acquisition(algorithm,**overrides),2,'cpu')
     run_round(strategy)  # warmup round fills the classifier archive with 10 FE
     return strategy
 

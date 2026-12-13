@@ -3,9 +3,9 @@ requires = ["setuptools>=61"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "olco"
+name = "icon"
 version = "0.3.0"
-description = "Continuous latent autoregressive online combinatorial optimization"
+description = "ICON online combinatorial optimization"
 readme = "README.md"
 requires-python = ">=3.10"
 license = {file = "LICENSE.txt"}
@@ -17,7 +17,7 @@ ot = ["scipy"]
 nasbench101 = ["protobuf>=4.25"]
 
 [tool.setuptools]
-py-modules = ["main_olco", "run", "plot", "history_context"]
+py-modules = ["main", "run", "plot", "history_context"]
 
 [tool.setuptools.packages.find]
 include = ["environment*", "utils*", "benchmarks*", "conditional_transfer*", "quadratic_transfer*", "auxiliary_transfer*"]

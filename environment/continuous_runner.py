@@ -6,12 +6,12 @@ import torch
 
 from benchmarks import make_benchmark
 from benchmarks.bot import BOT_METRICS, OptimumCoverage
-from conditional_transfer.acquisition import ACQUISITION_ALGORITHMS, ACQUISITION_FIELDS, AcquisitionOLCO
+from conditional_transfer.acquisition import ACQUISITION_ALGORITHMS, ACQUISITION_FIELDS, AcquisitionICON
 from conditional_transfer.classifier import (CLASSIFIER_FIELDS, DISTANCE_FIELDS, EXTRA_CANDIDATE_FIELDS,
                                              PANEL_CAP_FIELDS)
 from conditional_transfer.kernel import KERNEL_EVALUATE_FIELDS, KERNEL_FIELDS, KERNEL_TRAIN_FIELDS
 from conditional_transfer.margin import MARGIN_FIELDS
-from conditional_transfer.strategy import AUDIT_FIELDS, DEDUP_FIELDS, REUSE_FIELDS, TEACHER_FIELDS, ConditionalOLCO
+from conditional_transfer.strategy import AUDIT_FIELDS, DEDUP_FIELDS, REUSE_FIELDS, TEACHER_FIELDS, ConditionalICON
 from conditional_transfer.teacher import REPLAY_FIELDS
 from conditional_transfer.trainer import LOSS_FIELDS, SEQUENTIAL_KL_FIELDS
 from utils.benchmark_protocol import REPORT_FES
@@ -19,7 +19,7 @@ from utils.checkpoints import SCHEMA_VERSION
 from utils.console_logging import progress_fields
 from utils.logging_utils import (CSVLogger, EvaluationCounter, line, output_directory, perf_counter,
                                  resolve_device, rng_state, save_checkpoint, seed_all, write_json)
-from utils.olco_utils import policy_metadata
+from utils.icon_utils import policy_metadata
 from utils.run_naming import run_start_time
 from utils.update_profile import PROFILE_FIELDS
 
@@ -30,7 +30,7 @@ METRICS = ('policy_arch','step','best','mean_reward','generator_updates','popula
 
 def train_continuous(config, resume=None, *, strategy_factory=None, extra_columns=(),
                      extra_metadata=None, run_name=None):
-    """Optional keywords let add-on packages reuse this loop; defaults keep OLCO unchanged."""
+    """Optional keywords let add-on packages reuse this loop; defaults keep ICON unchanged."""
     started_at = run_start_time()
     device = resolve_device(config.device)
     torch.set_num_threads(config.threads)
@@ -38,7 +38,7 @@ def train_continuous(config, resume=None, *, strategy_factory=None, extra_column
     benchmark = make_benchmark(config) if resume is None else resume['benchmark']
     nasbench = config.problem=='nasbench101'
     coverage = OptimumCoverage(benchmark) if config.problem=='bot' else None
-    default_factory = AcquisitionOLCO if config.algorithm in ACQUISITION_ALGORITHMS else ConditionalOLCO
+    default_factory = AcquisitionICON if config.algorithm in ACQUISITION_ALGORITHMS else ConditionalICON
     strategy = (strategy_factory or default_factory)(config,benchmark.alphabet_size,device)
     audit_benchmark = None
     if (strategy.classifier is not None and config.teacher_audit
@@ -79,6 +79,9 @@ def train_continuous(config, resume=None, *, strategy_factory=None, extra_column
         if config.teacher_proposal=='mutation':
             columns += ['teacher_mutation_epsilon','teacher_mutation_source_unique',
                         'teacher_mutation_changed_fraction','teacher_mutation_hamming_mean']
+            if config.teacher_mutation_scope=='own-anchor':
+                columns += ['teacher_mutation_candidates_per_anchor_min',
+                            'teacher_mutation_candidates_per_anchor_max']
             if config.teacher_mutation_mode=='fixed-six':
                 columns += ['teacher_mutation_selected_positions']
         if config.classifier_distance_schedule=='adaptive':

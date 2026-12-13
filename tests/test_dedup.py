@@ -6,12 +6,12 @@ from dataclasses import replace
 import pytest
 import torch
 
-from conditional_transfer.acquisition import AcquisitionOLCO
+from conditional_transfer.acquisition import AcquisitionICON
 from conditional_transfer.classifier import solution_keys
 from conditional_transfer.improvement_teacher import SampledTeacherContext
-from conditional_transfer.strategy import ConditionalOLCO
+from conditional_transfer.strategy import ConditionalICON
 from environment.runner import train
-from main_olco import Config, parser
+from main import Config, parser
 from utils.checkpoints import load_checkpoint
 
 ALGORITHMS = ('replay-ct-nll','teacher-nll','classifier-ct-nll','sequential-ct-nll','acquisition-ppo','acquisition-nll')
@@ -61,7 +61,7 @@ def test_every_evaluation_is_a_new_solution(tmp_path,algorithm):
 
 
 def test_off_does_not_track_an_archive():
-    strategy = ConditionalOLCO(small('replay-ct-nll',dedup_evaluations='off'),2,'cpu')
+    strategy = ConditionalICON(small('replay-ct-nll',dedup_evaluations='off'),2,'cpu')
     X = strategy.sample_solutions()
     update = strategy.updateDistribution(X,fitness(X))
     assert strategy.evaluated is None and 'dedup_extra_draws' not in update
@@ -69,7 +69,7 @@ def test_off_does_not_track_an_archive():
 
 
 def test_rows_stay_duplicated_when_the_block_budget_is_exhausted():
-    strategy = ConditionalOLCO(small('replay-ct-nll',dedup_max_blocks=0),2,'cpu')
+    strategy = ConditionalICON(small('replay-ct-nll',dedup_max_blocks=0),2,'cpu')
     strategy.evaluated.update(dict.fromkeys(solution_keys(torch.tensor([[0]*6]))))
     X = torch.zeros(3,6,dtype=torch.long)
     duplicates,taken = strategy._duplicate_rows(X)
@@ -79,7 +79,7 @@ def test_rows_stay_duplicated_when_the_block_budget_is_exhausted():
 
 
 def test_replacements_are_novel_behavior_draws():
-    strategy = ConditionalOLCO(small('replay-ct-nll'),2,'cpu')
+    strategy = ConditionalICON(small('replay-ct-nll'),2,'cpu')
     archived = torch.tensor([[0,0,0,0,0,0],[1,1,1,1,1,1]])
     strategy.evaluated.update(dict.fromkeys(solution_keys(archived),0.))
     X = torch.tensor([[0,0,0,0,0,0],[1,0,1,0,1,0],[1,0,1,0,1,0],[1,1,1,1,1,1]])
@@ -93,7 +93,7 @@ def test_replacements_are_novel_behavior_draws():
 
 
 def test_acquisition_masks_evaluated_and_already_picked_candidates(monkeypatch):
-    strategy = AcquisitionOLCO(small('acquisition-ppo',teacher_candidates=32),2,'cpu')
+    strategy = AcquisitionICON(small('acquisition-ppo',teacher_candidates=32),2,'cpu')
     X = strategy.sample_solutions()
     strategy.updateDistribution(X,fitness(X))
     favourite = 3
@@ -151,18 +151,18 @@ def test_resume_restores_the_archive(tmp_path,monkeypatch):
 def test_reuse_evaluates_only_new_solutions_and_trains_on_archived_proposals(tmp_path,monkeypatch,algorithm):
     sizes = []
     for name in ('_replay_update','_teacher_update','_sequential_update'):
-        original = getattr(ConditionalOLCO,name)
+        original = getattr(ConditionalICON,name)
 
         def spy(self, X, rewards, latent, old, _original=original):
             sizes.append((len(X),len(rewards),len(latent),len(old)))
             return _original(self,X,rewards,latent,old)
-        monkeypatch.setattr(ConditionalOLCO,name,spy)
-    train_spy = AcquisitionOLCO._train
+        monkeypatch.setattr(ConditionalICON,name,spy)
+    train_spy = AcquisitionICON._train
 
     def acquisition_spy(self, X, rewards, latent, old):
         sizes.append((len(X),len(rewards),len(latent),len(old)))
         return train_spy(self,X,rewards,latent,old)
-    monkeypatch.setattr(AcquisitionOLCO,'_train',acquisition_spy)
+    monkeypatch.setattr(AcquisitionICON,'_train',acquisition_spy)
     result = train(small(algorithm,dedup_evaluations='reuse',acquisition_warmup_update='train'
                          if algorithm.startswith('acquisition') else 'skip',out=str(tmp_path/algorithm)))
     assert result['fe']==40 and result['unique_solutions']==40
@@ -179,7 +179,7 @@ def test_reuse_evaluates_only_new_solutions_and_trains_on_archived_proposals(tmp
 
 
 def test_reuse_appends_archived_proposals_with_stored_fitness(monkeypatch):
-    strategy = ConditionalOLCO(small('replay-ct-nll',dedup_evaluations='reuse'),2,'cpu')
+    strategy = ConditionalICON(small('replay-ct-nll',dedup_evaluations='reuse'),2,'cpu')
     archived = torch.tensor([[0,0,0,0,0,0],[1,1,1,1,1,1]])
     strategy.evaluated.update(zip(solution_keys(archived),(3.,5.)))
     proposal = torch.tensor([[0,0,0,0,0,0],[1,0,1,0,1,0],[1,0,1,0,1,0],[1,1,1,1,1,1],[0,0,0,0,0,0]])
@@ -197,7 +197,7 @@ def test_reuse_appends_archived_proposals_with_stored_fitness(monkeypatch):
 
 
 def test_archive_mode_does_not_reuse():
-    strategy = ConditionalOLCO(small('replay-ct-nll'),2,'cpu')
+    strategy = ConditionalICON(small('replay-ct-nll'),2,'cpu')
     for _ in range(3):
         X = strategy.sample_solutions()
         update = strategy.updateDistribution(X,fitness(X))

@@ -2,9 +2,9 @@ import torch
 from torch import nn
 
 from conditional_transfer.trainer import train_sequential_nll
-from main_olco import Config
-from main_olco import parser
-from utils.olco_utils import make_policy, policy_metadata
+from main import Config
+from main import parser
+from utils.icon_utils import make_policy, policy_metadata
 
 
 class _IndependentPolicy(nn.Module):
