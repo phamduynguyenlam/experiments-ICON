@@ -21,6 +21,11 @@ and [classifier teacher](docs/teacher_actors.md). OLCO and the standalone
 [benchmark catalog](problems/README.md). NAS setup is described
 [in the NAS-Bench-101 guide](docs/nasbench101.md).
 
+The separate [auxiliary transfer add-on](auxiliary_transfer/README.md) trains
+an independent proposal policy with quality-constrained collision entropy and
+uses its classifier-weighted samples to train the main policy. Run it with
+`python -m auxiliary_transfer`.
+
 New checkpoints use schema 2. To resume a checkpoint before it reaches its
 budget, run `python -u run.py --resume PATH --device cuda:0`. Resume writes a
 new run directory, and the original run files remain available. Open a
