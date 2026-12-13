@@ -10,7 +10,7 @@ import torch
 
 from benchmarks import QUBO
 from environment.runner import train
-from main_olco import Config, parser
+from main import Config, parser
 from utils.checkpoints import load_checkpoint
 from utils.logging_utils import EvaluationCounter
 

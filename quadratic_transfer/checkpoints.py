@@ -2,7 +2,7 @@
 from conditional_transfer.classifier import ClassifierTeacher, PairwiseClassifierTeacher
 from utils.checkpoints import SCHEMA_VERSION
 from utils.logging_utils import load_checkpoint_data
-from utils.olco_utils import ARCHITECTURE, make_policy
+from utils.icon_utils import ARCHITECTURE, make_policy
 from .config import METHOD, QACTConfig
 
 

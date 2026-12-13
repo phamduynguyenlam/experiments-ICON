@@ -9,7 +9,7 @@ from scripts.patch_rl_eda_pairing import pairing_edits
 
 
 def test_old_reference_uses_rollout_prefix_after_fitness_sort():
-    # Run against the vendored utils package rather than OLCO's utils package.
+    # Run against the vendored utils package rather than ICON's utils package.
     root = Path(__file__).resolve().parents[1]
     script = """
 import sys

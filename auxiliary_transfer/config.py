@@ -2,7 +2,7 @@
 from dataclasses import dataclass, fields
 import math
 
-from main_olco import Config, parser as olco_parser
+from main import Config, parser as icon_parser
 
 METHOD = 'auxiliary-ct-nll'
 OBJECTIVE_ID = 'auxiliary-ct-nll-h2-constrained-v1'
@@ -106,7 +106,7 @@ AUX_NAMES=tuple(field.name for field in fields(AuxiliaryTransferConfig)
 
 
 def parser():
-    cli=olco_parser()
+    cli=icon_parser()
     cli.description='Auxiliary p-q conditional transfer with quality-constrained collision entropy.'
     cli.set_defaults(algorithm='sequential-ct-nll',teacher_audit=False,teacher_score_power=10.,
                      sequential_nll_epochs=50)

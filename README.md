@@ -1,6 +1,6 @@
-# OLCO
+# ICON
 
-OLCO runs online black-box combinatorial optimization with one masked
+ICON runs online black-box combinatorial optimization with one masked
 autoregressive MLP per variable. The runtime has two algorithms:
 
 - **Replay CT-NLL** fits fresh PPO and empirical conditional replay NLL
@@ -12,11 +12,11 @@ autoregressive MLP per variable. The runtime has two algorithms:
 
 ```powershell
 python -m pip install -e ".[dev]"
-python -u run.py --algorithm replay-ct-nll --device cuda:0 --seed 0
+python -u main.py --algorithm replay-ct-nll --device cuda:0 --seed 0
 ```
 
 See the [CLI](docs/cli.md), [replay formulation](docs/continuous_replay.md)
-and [classifier teacher](docs/teacher_actors.md). OLCO and the standalone
+and [classifier teacher](docs/teacher_actors.md). ICON and the standalone
 [RL-EDA baseline](baseline/RL-EDA/UPSTREAM.md) share the
 [benchmark catalog](problems/README.md). NAS setup is described
 [in the NAS-Bench-101 guide](docs/nasbench101.md).
@@ -30,7 +30,7 @@ uses its classifier-weighted samples to train the main policy. Run it with
 `python -m auxiliary_transfer`.
 
 New checkpoints use schema 2. To resume a checkpoint before it reaches its
-budget, run `python -u run.py --resume PATH --device cuda:0`. Resume writes a
+budget, run `python -u main.py --resume PATH --device cuda:0`. Resume writes a
 new run directory, and the original run files remain available. Open a
 pre-refactor checkpoint at the Git revision that produced it.
 

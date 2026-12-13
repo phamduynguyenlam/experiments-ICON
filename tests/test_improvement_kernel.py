@@ -10,8 +10,8 @@ from conditional_transfer.classifier import PairwiseClassifierTeacher
 from conditional_transfer.kernel import (KERNEL_EVALUATE_FIELDS, KERNEL_FIELDS, KERNEL_TRAIN_FIELDS,
                                          ImprovementKernel)
 from environment.runner import train
-from main_olco import Config, parser
-from utils.olco_utils import make_policy, policy_metadata
+from main import Config, parser
+from utils.icon_utils import make_policy, policy_metadata
 
 
 def config(**overrides):

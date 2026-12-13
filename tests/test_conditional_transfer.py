@@ -4,10 +4,10 @@ import csv
 import pytest
 import torch
 
-from conditional_transfer.strategy import ConditionalOLCO
+from conditional_transfer.strategy import ConditionalICON
 from conditional_transfer.teacher import ConditionalTransferContext, elite_utility
 from environment.runner import train
-from main_olco import Config
+from main import Config
 from utils.loss import fresh_prefix_kl, sampled_endpoint_nll
 
 
@@ -29,7 +29,7 @@ def test_tied_rank_prior_and_strict_raw_fitness():
 
 def test_replay_samples_once_and_adds_fresh_after_update(monkeypatch):
     config = Config(n=3,hidden=4,ppo_epochs=3,replay_coef=1,latent_dim=2)
-    strategy = ConditionalOLCO(config,2,'cpu')
+    strategy = ConditionalICON(config,2,'cpu')
     prior = torch.tensor([[0,0,0]])
     strategy.replay_buffer.add(prior,torch.tensor([100.]),torch.zeros(1,2),0)
     X = strategy.sample_solutions(2)

@@ -5,13 +5,13 @@ from time import perf_counter
 import torch
 
 from conditional_transfer.improvement_teacher import SampledTeacherContext
-from conditional_transfer.strategy import ConditionalOLCO
+from conditional_transfer.strategy import ConditionalICON
 from conditional_transfer.trainer import train_replay
 from .structure import CubeBank, difference_summary
 from .trainer import PrefixKL, train_qact_nll
 
 
-# Dedicated random streams. Existing OLCO streams (24-49) are never reused, so
+# Dedicated random streams. Existing ICON streams (24-49) are never reused, so
 # turning the structural term on or off leaves every original stream intact.
 KL_PREFIX_STREAM = 60
 BANK_MIX_STREAM = 61
@@ -27,7 +27,7 @@ def skipped_quadratic_metrics(config):
                 quadratic_extra_oracle_evaluations=0)
 
 
-class QuadraticConditionalOLCO(ConditionalOLCO):
+class QuadraticConditionalICON(ConditionalICON):
     def __init__(self, config, alphabet_size, device):
         if config.algorithm!='sequential-ct-nll':
             raise ValueError('QACT requires the sequential-ct-nll reference lifecycle')

@@ -11,9 +11,9 @@ from conditional_transfer.classifier import PairwiseClassifierTeacher
 from conditional_transfer.improvement_teacher import (SampledTeacherContext, joint_log_probs,
     target_kl, tempered_prior_log_mass)
 from environment.runner import train
-from main_olco import Config, parser
+from main import Config, parser
 from utils.checkpoints import load_checkpoint
-from utils.olco_utils import make_policy, policy_metadata
+from utils.icon_utils import make_policy, policy_metadata
 
 
 def sequential(**overrides):

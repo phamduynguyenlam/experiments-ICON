@@ -1,8 +1,8 @@
-"""Load only auxiliary method checkpoints; base OLCO loader stays unchanged."""
+"""Load only auxiliary method checkpoints; base ICON loader stays unchanged."""
 from conditional_transfer.classifier import PairwiseClassifierTeacher
 from utils.checkpoints import SCHEMA_VERSION
 from utils.logging_utils import load_checkpoint_data
-from utils.olco_utils import ARCHITECTURE,make_policy
+from utils.icon_utils import ARCHITECTURE,make_policy
 from .config import AuxiliaryTransferConfig,METHOD,OBJECTIVE_ID
 
 

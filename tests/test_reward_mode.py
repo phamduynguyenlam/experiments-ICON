@@ -4,7 +4,7 @@ import pytest
 import torch
 
 from environment.runner import train
-from main_olco import Config, parser
+from main import Config, parser
 from utils.checkpoints import load_checkpoint
 from utils.rewards import rank_advantages
 

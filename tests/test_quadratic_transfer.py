@@ -9,8 +9,8 @@ import pytest
 import torch
 
 from conditional_transfer.improvement_teacher import SampledTeacherContext
-from environment.runner import train as train_olco
-from main_olco import Config
+from environment.runner import train as train_icon
+from main import Config
 from quadratic_transfer import QACTConfig
 from quadratic_transfer import strategy as qact_strategy
 from quadratic_transfer.checkpoints import load_checkpoint
@@ -18,9 +18,9 @@ from quadratic_transfer.cli import main as qact_main
 from quadratic_transfer.runner import qact_run_directory_name, train
 from quadratic_transfer.structure import (MIXED_DIFFERENCE_COEFFICIENTS, VERTEX_FLIPS, CubeBank,
     cube_vertices, mixed_difference, sample_triples, structural_loss)
-from utils.checkpoints import load_checkpoint as load_olco_checkpoint
+from utils.checkpoints import load_checkpoint as load_icon_checkpoint
 from utils.logging_utils import EvaluationCounter
-from utils.olco_utils import make_policy
+from utils.icon_utils import make_policy
 
 
 def small(**overrides):
@@ -254,15 +254,15 @@ def test_zero_lambda_without_nll_kl_reproduces_sequential_ct_nll(tmp_path,monkey
     common = dict(n=6,epistasis=1,budget=28,batch_size=4,hidden=5,ppo_epochs=3,classifier_steps=2,
         classifier_warmup_fe=4,classifier_batch_size=6,teacher_candidates=32,sequential_teacher=teacher,
         teacher_audit=False,device='cpu')
-    reference = train_olco(Config(algorithm='sequential-ct-nll',out=str(tmp_path/'olco'),**common))
+    reference = train_icon(Config(algorithm='sequential-ct-nll',out=str(tmp_path/'icon'),**common))
     qact = train(QACTConfig(quadratic_coef=0.,sequential_kl_samples=0,nll_epochs=3,out=str(tmp_path/'qact'),**common))
     assert qact['best_solution']==reference['best_solution']
     assert qact['generator_updates']==reference['generator_updates']
-    expected,_ = load_olco_checkpoint(tmp_path/'olco'/'checkpoint.pt')
+    expected,_ = load_icon_checkpoint(tmp_path/'icon'/'checkpoint.pt')
     actual,_ = load_checkpoint(tmp_path/'qact'/'checkpoint.pt')
     for left,right in zip(expected.parameters(),actual.parameters(),strict=True):
         torch.testing.assert_close(left,right,rtol=0,atol=0)
-    left,right = rows(tmp_path/'olco'),rows(tmp_path/'qact')
+    left,right = rows(tmp_path/'icon'),rows(tmp_path/'qact')
     assert any(row['teacher_status']=='active' for row in left)
     for a,b in zip(left,right,strict=True):
         for key in ('fe','best','mean_reward','teacher_status','transfer_nll_after','grad_norm','policy_loss'):
@@ -348,7 +348,7 @@ def test_resume_reproduces_uninterrupted_run(tmp_path,monkeypatch):
     for left,right in zip(expected.parameters(),actual.parameters(),strict=True):
         torch.testing.assert_close(left,right,rtol=0,atol=0)
     with pytest.raises(ValueError):
-        load_olco_checkpoint(tmp_path/'reference'/'checkpoint.pt')
+        load_icon_checkpoint(tmp_path/'reference'/'checkpoint.pt')
 
 
 def test_cli_runs_and_resumes(tmp_path):

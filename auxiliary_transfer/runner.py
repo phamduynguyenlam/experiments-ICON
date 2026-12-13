@@ -4,7 +4,7 @@ import hashlib
 from environment.continuous_runner import train_continuous
 from utils.run_naming import experiment_name,problem_label
 from .config import METHOD,OBJECTIVE_ID
-from .strategy import AuxiliaryConditionalOLCO
+from .strategy import AuxiliaryConditionalICON
 
 
 AUX_FIELDS=('aux_status','aux_initialized','aux_steps_attempted','aux_steps_accepted',
@@ -61,7 +61,7 @@ def train(config,resume=None):
     config.validate()
     extra=metadata(config)
     def factory(settings,alphabet_size,device):
-        strategy=AuxiliaryConditionalOLCO(settings,alphabet_size,device)
+        strategy=AuxiliaryConditionalICON(settings,alphabet_size,device)
         q_count=strategy.policy.parameter_counts()['total']
         p_count=strategy.aux_policy.parameter_counts()['total']
         extra.update(q_parameter_count=q_count,p_parameter_count=p_count,

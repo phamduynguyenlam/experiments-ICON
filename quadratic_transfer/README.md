@@ -261,7 +261,7 @@ original:
 
 ```
 python -m quadratic_transfer --quadratic-coef 0 --sequential-kl-samples 0 --nll-epochs 50
-python run.py --algorithm sequential-ct-nll --no-teacher-audit
+python main.py --algorithm sequential-ct-nll --no-teacher-audit
 ```
 
 These two commands produce bit-identical weights, populations and losses for
@@ -276,7 +276,7 @@ seeds 0–4.
 
 ```powershell
 # A0  original sequential-ct-nll (no Phase-II KL, NLL steps = ppo_epochs)
-python run.py --algorithm sequential-ct-nll --no-teacher-audit --instance 1 --seed 0
+python main.py --algorithm sequential-ct-nll --no-teacher-audit --instance 1 --seed 0
 # A1  QACT, lambda_Q = 0 (NLL + post-PPO KL): the control for the structural term
 python -m quadratic_transfer --quadratic-coef 0 --instance 1 --seed 0
 # A2  QACT, lambda_Q = 0.01 (default)
@@ -302,9 +302,9 @@ python -m quadratic_transfer --resume runs/<qact-run>/checkpoint.pt
 
 | File | Role |
 |---|---|
-| `config.py` | `QACTConfig` (subclass of `main_olco.Config`), validation, CLI parser |
+| `config.py` | `QACTConfig` (subclass of `main.Config`), validation, CLI parser |
 | `structure.py` | cube vertices (scatter + XOR), mixed difference, `CubeBank` |
 | `trainer.py` | Phase II: NLL + prefix KL + chunked structural backward |
-| `strategy.py` | `QuadraticConditionalOLCO`: overrides only the sequential round |
-| `runner.py` | shared OLCO runner with QACT columns, metadata and run names |
+| `strategy.py` | `QuadraticConditionalICON`: overrides only the sequential round |
+| `runner.py` | shared ICON runner with QACT columns, metadata and run names |
 | `checkpoints.py`, `cli.py`, `__main__.py` | resume and the `python -m quadratic_transfer` entry point |

@@ -11,8 +11,8 @@ from auxiliary_transfer.config import AuxiliaryTransferConfig
 from auxiliary_transfer.runner import train
 from auxiliary_transfer.checkpoints import load_checkpoint
 from auxiliary_transfer.cli import main
-from utils.checkpoints import load_checkpoint as load_olco_checkpoint
-from utils.olco_utils import make_policy
+from utils.checkpoints import load_checkpoint as load_icon_checkpoint
+from utils.icon_utils import make_policy
 
 
 def small(**overrides):
@@ -31,7 +31,7 @@ def _rows(path):
 
 
 def test_two_phases_spend_only_q_evaluations_and_no_leak():
-    with TemporaryDirectory(prefix='olco-aux-test-') as directory:
+    with TemporaryDirectory(prefix='icon-aux-test-') as directory:
         out=Path(directory)/'run'
         result=train(small(out=str(out)))
         rows=_rows(out/'metrics.csv')
@@ -52,11 +52,11 @@ def test_two_phases_spend_only_q_evaluations_and_no_leak():
         assert payload['aux_initialized']
         assert payload['algorithm']=='auxiliary-ct-nll'
         with pytest.raises(ValueError):
-            load_olco_checkpoint(out/'checkpoint.pt')
+            load_icon_checkpoint(out/'checkpoint.pt')
 
 
 def test_rollback_restores_p_and_optimizer_state():
-    with TemporaryDirectory(prefix='olco-aux-rollback-') as directory:
+    with TemporaryDirectory(prefix='icon-aux-rollback-') as directory:
         out=Path(directory)/'run'
         train(small(out=str(out),budget=8,aux_max_prefix_kl=0.,aux_steps=3))
         rows=_rows(out/'metrics.csv')
@@ -69,7 +69,7 @@ def test_rollback_restores_p_and_optimizer_state():
 
 def test_resume_matches_uninterrupted_q_p_and_dual(monkeypatch):
     import environment.continuous_runner as runner
-    with TemporaryDirectory(prefix='olco-aux-resume-') as directory:
+    with TemporaryDirectory(prefix='icon-aux-resume-') as directory:
         base=Path(directory)
         config=small(out=str(base/'full'),budget=16)
         full=train(config)
@@ -109,14 +109,14 @@ def test_p_initializes_at_first_ready_q_and_is_not_copied_again(monkeypatch):
         with torch.no_grad():
             next(policy.parameters()).add_(.01)
         return dict(policy_loss=0.,q_prefix_kl=0.,q_grad_norm=0.)
-    with TemporaryDirectory(prefix='olco-aux-init-') as directory:
+    with TemporaryDirectory(prefix='icon-aux-init-') as directory:
         monkeypatch.setattr(module,'train_auxiliary',no_aux)
         monkeypatch.setattr(module,'train_primary',move_q)
-        original=module.AuxiliaryConditionalOLCO.__init__
+        original=module.AuxiliaryConditionalICON.__init__
         def remember(self,*args):
             original(self,*args)
             module._test_strategy=self
-        monkeypatch.setattr(module.AuxiliaryConditionalOLCO,'__init__',remember)
+        monkeypatch.setattr(module.AuxiliaryConditionalICON,'__init__',remember)
         try:
             train(small(out=str(Path(directory)/'run'),budget=12))
         finally:

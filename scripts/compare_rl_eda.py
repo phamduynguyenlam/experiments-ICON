@@ -1,4 +1,4 @@
-"""Compare completed upstream RL-EDA runs with matching saved OLCO runs."""
+"""Compare completed upstream RL-EDA runs with matching saved ICON runs."""
 import argparse
 import csv
 import hashlib
@@ -38,7 +38,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--baseline-dir", type=Path, required=True)
     parser.add_argument("--comparison-dir", type=Path, required=True)
-    parser.add_argument("--label", default="OLCO continuous (RL-EDA surrogate)")
+    parser.add_argument("--label", default="ICON continuous (RL-EDA surrogate)")
     args = parser.parse_args()
     root = Path(__file__).resolve().parents[1]
     out = args.baseline_dir
@@ -115,7 +115,7 @@ def main():
     a, b = np.array([r["rl_eda"] for r in rows]), np.array([r["comparison"] for r in rows])
     lines = [f"# RL-EDA versus {args.label}", "",
              f"Comparison source: `{args.comparison_dir}`.",
-             "The requested alias 'RL-EDA4' was not found locally; this report uses the saved OLCO PPO-4 configuration as an explicit assumption.",
+             "The requested alias 'RL-EDA4' was not found locally; this report uses the saved ICON PPO-4 configuration as an explicit assumption.",
              f"RL-EDA upstream commit: `{upstream_commit}`; local patch changes output paths and metadata only.", "",
              "QUBO n=128, t=5; instance IDs 1,2,3; seeds 0,1,2; 10,000 FE per instance; population 10.",
              "All scores maximize -(2x-1)^T Q (2x-1). RL-EDA output signs are reversed.",

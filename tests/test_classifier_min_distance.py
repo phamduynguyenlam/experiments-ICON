@@ -8,8 +8,8 @@ import torch
 from conditional_transfer.classifier import PairwiseClassifierTeacher, PairwiseImprovementClassifier, far_enough
 from conditional_transfer.improvement_teacher import SampledTeacherContext
 from environment.runner import train
-from main_olco import Config, parser
-from utils.olco_utils import make_policy, policy_metadata
+from main import Config, parser
+from utils.icon_utils import make_policy, policy_metadata
 
 
 def config(**overrides):

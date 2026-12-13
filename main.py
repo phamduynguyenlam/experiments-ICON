@@ -1,4 +1,12 @@
-"""Configuration and CLI for the two OLCO training algorithms."""
+"""Configuration and CLI for the two ICON training algorithms."""
+import os
+import sys
+
+os.environ.setdefault('KMP_DUPLICATE_LIB_OK', 'TRUE')
+# Existing checkpoints pickle Config under its former module name.
+sys.modules.setdefault('main', sys.modules[__name__])
+sys.modules.setdefault('main_olco', sys.modules[__name__])
+
 import argparse
 from dataclasses import asdict, dataclass, fields
 import math
@@ -102,6 +110,7 @@ class Config:
     teacher_uniform_prob: float = .1
     teacher_mutation_eps: float = .05
     teacher_mutation_mode: str = 'bernoulli'
+    teacher_mutation_scope: str = 'shared'
     teacher_score_transform: str | None = None
     teacher_score_power: float | None = None
     teacher_prob_floor: float | None = None
@@ -278,6 +287,10 @@ class Config:
         if self.problem=='bot' and (self.bot_k<2 or self.n%self.bot_k or self.bot_modes<1):
             raise ValueError('BoT requires n divisible by bot-k >= 2 and positive bot-modes')
         mutation = self.teacher_prior=='mutation' or self.teacher_proposal=='mutation'
+        if self.teacher_mutation_scope=='own-anchor' and not mutation:
+            raise ValueError('teacher-mutation-scope own-anchor requires a mutation teacher')
+        if self.teacher_mutation_scope=='own-anchor' and self.teacher_candidates<self.batch_size:
+            raise ValueError('own-anchor mutation needs teacher-candidates >= batch-size')
         if not math.isfinite(self.teacher_mutation_eps) or not 0<=self.teacher_mutation_eps<=1:
             raise ValueError('teacher-mutation-eps must be in [0, 1]')
         if self.teacher_mutation_mode!='bernoulli':
@@ -388,6 +401,8 @@ class Config:
             settings.pop('teacher_mutation_mode')
         else:
             settings.pop('teacher_mutation_eps')
+        if self.teacher_mutation_scope=='shared':
+            settings.pop('teacher_mutation_scope')
         if self.algorithm!='acquisition-nll':
             settings.pop('acquisition_nll_beta')
             settings.pop('acquisition_nll_reference_size')
@@ -499,6 +514,7 @@ KERNEL_DEFAULTS = dict(kernel_mode='off',kernel_train='archive',kernel_rank=8,ke
 
 CHOICES = {
     'teacher_mutation_mode': ('bernoulli','fixed-six'),
+    'teacher_mutation_scope': ('shared','own-anchor'),
     'classifier_distance_mode': ('label','train-filter'),
     'kernel_mode': ('off','distill','evaluate'),
     'kernel_train': ('none','archive'),
@@ -541,3 +557,8 @@ def parser():
             str if field.default is None else type(field.default))
         cli.add_argument(flag,type=kind,default=field.default,choices=CHOICES.get(field.name))
     return cli
+
+
+if __name__ == '__main__':
+    from conditional_transfer.cli import main as cli_main
+    cli_main()

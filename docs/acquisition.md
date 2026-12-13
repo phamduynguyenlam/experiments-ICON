@@ -93,6 +93,6 @@ picks of the unrestricted teacher also enter the update with stored fitness.
 used a different design) and `acquisition-nll-v2`.
 
 ```
-python run.py --algorithm acquisition-ppo --seed 0
-python run.py --algorithm acquisition-nll --seed 0
+python main.py --algorithm acquisition-ppo --seed 0
+python main.py --algorithm acquisition-nll --seed 0
 ```

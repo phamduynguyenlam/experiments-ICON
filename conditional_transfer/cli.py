@@ -1,7 +1,7 @@
-"""OLCO entry point."""
+"""ICON entry point."""
 import sys
 
-from main_olco import Config, parser
+from main import Config, parser
 
 
 def main():

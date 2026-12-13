@@ -5,7 +5,7 @@ import torch
 
 from conditional_transfer.margin import RetainedMassMargin
 from conditional_transfer.teacher import ConditionalTransferContext
-from main_olco import Config
+from main import Config
 
 
 def test_retained_mass_warmup_strict_grid_smoothing_and_reset():
@@ -116,7 +116,7 @@ def test_margin_modes_share_frozen_scale_and_switch_at_configured_fe(mode,expect
 def test_sequential_empirical_indicator_uses_configured_margin_and_strict_comparison():
     from conditional_transfer.improvement_teacher import SampledTeacherContext
     from conditional_transfer.classifier import ClassifierTeacher
-    from utils.olco_utils import make_policy
+    from utils.icon_utils import make_policy
     cfg = Config(algorithm='sequential-ct-nll',n=2,budget=4000,classifier_warmup_fe=2,
                  margin_mode='negative-after-fe',margin_negative_start_fe=2000).validate()
     classifier = ClassifierTeacher(cfg,(2,2),'cpu')

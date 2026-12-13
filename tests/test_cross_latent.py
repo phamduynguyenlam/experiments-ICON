@@ -2,15 +2,15 @@ from dataclasses import replace
 import pytest
 import torch
 
-from main_olco import Config
-from conditional_transfer.strategy import ConditionalOLCO
+from main import Config
+from conditional_transfer.strategy import ConditionalICON
 from conditional_transfer.teacher import ConditionalTransferContext
 
 
 def test_prior_refresh_shares_fresh_and_replay_context_and_preserves_reference(monkeypatch):
     cfg = Config(n=4,latent_dim=3,hidden=5,layers=1,ppo_epochs=6,
                  cross_training='prior',latent_refresh_every=2)
-    strategy = ConditionalOLCO(cfg,2,'cpu')
+    strategy = ConditionalICON(cfg,2,'cpu')
     strategy.replay_buffer.add(torch.zeros(1,4,dtype=torch.long),torch.tensor([100.]),torch.zeros(1,3),0)
     X = strategy.sample_solutions(2)
     generation,old = strategy._rollout[1:]
@@ -51,7 +51,7 @@ def test_cross_latent_validation():
 
 def test_uniform_batch_assigns_latent_per_endpoint_per_step(monkeypatch):
     cfg = Config(n=4,latent_dim=3,hidden=5,ppo_epochs=4,replay_latent_sampling='uniform-batch')
-    strategy = ConditionalOLCO(cfg,2,'cpu')
+    strategy = ConditionalICON(cfg,2,'cpu')
     strategy.replay_buffer.add(torch.zeros(1,4,dtype=torch.long),torch.tensor([100.]),torch.zeros(1,3),0)
     X = strategy.sample_solutions(5)
     bank = strategy._rollout[1].clone()

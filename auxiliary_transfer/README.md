@@ -36,7 +36,7 @@ L_q=-\frac1n\sum_m\bar W_m\log q(Y_m)
 
 The teacher panel retains repeated draws. It uses no archive candidate and no direct fitness from unevaluated anchors or panels. `q` uses PPO only during classifier warmup or a classifier fallback. `--ppo-epochs` controls warmup PPO steps; `--sequential-nll-epochs` controls main-phase `q` steps. The default main phase has 20 auxiliary and 50 main Adam steps, so it has more compute than a 50-step baseline.
 
-The implementation requires `--latent-dim 0`, fixed natural order, `--cross-training none`, a pairwise fitness classifier, no Hamming label gate, and `--dedup-evaluations off`. It supports the repository's binary and mixed categorical action sizes. Classifier warmup defaults to 200 FE. Checkpoint resume uses `--resume` and preserves both policies, optimizers, the dual, classifier history, and round RNG state. Existing OLCO checkpoint formats are unaffected.
+The implementation requires `--latent-dim 0`, fixed natural order, `--cross-training none`, a pairwise fitness classifier, no Hamming label gate, and `--dedup-evaluations off`. It supports the repository's binary and mixed categorical action sizes. Classifier warmup defaults to 200 FE. Checkpoint resume uses `--resume` and preserves both policies, optimizers, the dual, classifier history, and round RNG state. Existing ICON checkpoint formats are unaffected.
 
 Small verification:
 

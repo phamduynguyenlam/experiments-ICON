@@ -10,7 +10,7 @@ from conditional_transfer.classifier import PairwiseClassifierTeacher
 from conditional_transfer.improvement_teacher import (SampledTeacherContext, log_teacher_score,
     normalized_teacher_weights, whole_solution_mixture)
 from environment.runner import train
-from main_olco import Config
+from main import Config
 from utils.checkpoints import load_checkpoint
 from utils.logging_utils import EvaluationCounter
 from utils.loss import sampled_endpoint_nll

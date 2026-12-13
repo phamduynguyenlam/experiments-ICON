@@ -1,10 +1,10 @@
-"""QACT training through the shared OLCO runner, with its own run names and columns."""
+"""QACT training through the shared ICON runner, with its own run names and columns."""
 import hashlib
 
 from environment.continuous_runner import train_continuous
 from utils.run_naming import experiment_name, problem_label
 from .config import METHOD, REFERENCE_ALGORITHM
-from .strategy import QuadraticConditionalOLCO
+from .strategy import QuadraticConditionalICON
 
 
 QUADRATIC_FIELDS = ('quadratic_loss','quadratic_loss_weighted','quadratic_mixed_diff_rms',
@@ -44,6 +44,6 @@ def qact_run_directory_name(config, started_at=None):
 
 
 def train(config, resume=None):
-    return train_continuous(config.validate(),resume,strategy_factory=QuadraticConditionalOLCO,
+    return train_continuous(config.validate(),resume,strategy_factory=QuadraticConditionalICON,
                             extra_columns=QUADRATIC_FIELDS,extra_metadata=qact_metadata(config),
                             run_name=qact_run_directory_name)

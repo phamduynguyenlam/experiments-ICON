@@ -1,8 +1,8 @@
-"""Population-boundary checkpoints for the two OLCO algorithms."""
-from main_olco import Config
+"""Population-boundary checkpoints for the two ICON algorithms."""
+from main import Config
 from conditional_transfer.classifier import ClassifierTeacher, PairwiseClassifierTeacher
 from .logging_utils import load_checkpoint_data
-from .olco_utils import ARCHITECTURE, make_policy
+from .icon_utils import ARCHITECTURE, make_policy
 
 
 SCHEMA_VERSION = 2
@@ -12,9 +12,9 @@ def load_checkpoint(path, device='cpu'):
     try:
         payload = load_checkpoint_data(path,device)
     except (AttributeError,ImportError) as error:
-        raise ValueError('Legacy OLCO checkpoint. Open it with the Git revision that produced it.') from error
+        raise ValueError('Legacy ICON checkpoint. Open it with the Git revision that produced it.') from error
     if payload.get('schema_version')!=SCHEMA_VERSION or payload.get('architecture_id')!=ARCHITECTURE:
-        raise ValueError('Unsupported OLCO checkpoint schema. Use the Git revision that produced it.')
+        raise ValueError('Unsupported ICON checkpoint schema. Use the Git revision that produced it.')
     saved = dict(payload['config'])
     # Retain historical pairs; future training uses no distance upper bound.
     saved.pop('kernel_radius',None)

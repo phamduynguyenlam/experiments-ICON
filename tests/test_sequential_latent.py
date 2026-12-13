@@ -9,13 +9,13 @@ import torch
 
 from conditional_transfer.classifier import PairwiseClassifierTeacher
 from conditional_transfer.improvement_teacher import SampledTeacherContext, joint_log_probs
-from conditional_transfer.strategy import ConditionalOLCO
+from conditional_transfer.strategy import ConditionalICON
 from conditional_transfer.trainer import train_sequential_nll
 from environment.runner import train
-from main_olco import Config, parser
+from main import Config, parser
 from utils.checkpoints import load_checkpoint
 from utils.loss import sampled_endpoint_nll
-from utils.olco_utils import make_policy, policy_metadata
+from utils.icon_utils import make_policy, policy_metadata
 
 
 def sequential(**overrides):
@@ -98,7 +98,7 @@ def test_unconditional_panel_keeps_empty_latents():
 
 @pytest.mark.parametrize('mode',['anchor','panel'])
 def test_endpoint_latents_follow_the_selected_mode(mode):
-    strategy = ConditionalOLCO(sequential(sequential_latent=mode),2,'cpu')
+    strategy = ConditionalICON(sequential(sequential_latent=mode),2,'cpu')
     generation = torch.arange(12.).reshape(4,3)
     panel = SimpleNamespace(anchor_indices=torch.tensor([1,3]),latents=-torch.arange(30.).reshape(10,3))
     indices = torch.tensor([[0,2,5],[9,9,1]])
@@ -108,7 +108,7 @@ def test_endpoint_latents_follow_the_selected_mode(mode):
     else:
         expected = panel.latents[[0,2,5,9,9,1]]
     assert torch.equal(latents,expected)
-    assert ConditionalOLCO(sequential(latent_dim=0),2,'cpu')._sequential_endpoint_latents(panel,generation) is None
+    assert ConditionalICON(sequential(latent_dim=0),2,'cpu')._sequential_endpoint_latents(panel,generation) is None
 
 
 def test_nll_and_kl_are_scored_at_the_given_latents():

@@ -2,8 +2,8 @@ from dataclasses import replace
 
 import torch
 
-from conditional_transfer.strategy import ConditionalOLCO
-from main_olco import Config
+from conditional_transfer.strategy import ConditionalICON
+from main import Config
 
 
 def test_cpu_profile_preserves_updates_and_measures_each_stage():
@@ -11,7 +11,7 @@ def test_cpu_profile_preserves_updates_and_measures_each_stage():
     reference = None
     for enabled in (False,True):
         torch.manual_seed(17)
-        strategy = ConditionalOLCO(replace(cfg,debug=enabled),2,'cpu')
+        strategy = ConditionalICON(replace(cfg,debug=enabled),2,'cpu')
         strategy.replay_buffer.add(torch.zeros(1,4,dtype=torch.long),torch.tensor([100.]),torch.empty(1,0),0)
         X = strategy.sample_solutions(3)
         metrics = strategy.updateDistribution(X,torch.arange(3).float())
@@ -36,7 +36,7 @@ def test_default_updates_do_not_call_component_timers(monkeypatch):
     monkeypatch.setattr(strategy_module,'perf_counter',unexpected)
     monkeypatch.setattr(trainer,'perf_counter',unexpected)
     config = Config(n=4,hidden=5,ppo_epochs=2)
-    strategy = ConditionalOLCO(config,2,'cpu')
+    strategy = ConditionalICON(config,2,'cpu')
     X = strategy.sample_solutions(3)
     metrics = strategy.updateDistribution(X,torch.arange(3).float())
     assert not any(key.endswith('_seconds') or key.startswith('profile_') for key in metrics)

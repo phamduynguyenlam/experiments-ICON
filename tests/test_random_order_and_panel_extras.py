@@ -7,9 +7,9 @@ import torch
 
 from conditional_transfer.classifier import EXTRA_CANDIDATE_FIELDS, PANEL_CAP_FIELDS, PairwiseClassifierTeacher
 from environment.runner import train
-from main_olco import Config, parser
+from main import Config, parser
 from utils.continuous_policy import ContinuousARPolicy
-from utils.olco_utils import make_policy, policy_metadata
+from utils.icon_utils import make_policy, policy_metadata
 
 
 def config(**overrides):

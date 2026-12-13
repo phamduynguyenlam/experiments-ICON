@@ -1,6 +1,6 @@
 > Historical report. Run the commands only at the revision used for the experiment. Current commands are in the [usage guide](usage.md).
 
-> Historical document: the main OLCO DAG-latent implementation was removed on 2026-11-20. These results/design notes are preserved; use the corresponding historical Git revision for executable code. Current usage: [continuous pilot](continuous_pilot.md).
+> Historical document: the main ICON DAG-latent implementation was removed on 2026-11-20. These results/design notes are preserved; use the corresponding historical Git revision for executable code. Current usage: [continuous pilot](continuous_pilot.md).
 
 # Báo cáo PV-DAG v2 — 10/11/2026
 
@@ -14,7 +14,7 @@
 - `utils/olco_utils.py`: factory ba architectures, version IDs, metadata/capacity counts; giữ re-export DAGResidualPolicy.
 - `main_olco.py`: default mới, CLI widths/depth, gamma, sparse bound, legacy encoding và validation.
 - `utils/estimators.py`: chỉ thay interface regularization để chọn beta/gamma; không đổi PPO/REINFORCE.
-- `eda_strategies/OLCO.py`, `environment/runner.py`: logging gamma/correction, metadata và checkpoint versioning; giữ update rules/counters.
+- `eda_strategies/ICON.py`, `environment/runner.py`: logging gamma/correction, metadata và checkpoint versioning; giữ update rules/counters.
 - `utils/checkpoints.py`: suy ra shared-v1 từ checkpoint cũ và strict load cho cả ba IDs, không migrate weights.
 - `utils/diagnostics.py`, `utils/logging_utils.py`, `plot.py`: metrics/gates chung, centered logit contribution, giữ TXT và CONFIG/TRAIN/DONE.
 - `scripts/sweep_phase1.py`: sáu ablation IDs mới; aliases cũ tiếp tục shared-v1; export observed FE checkpoints.

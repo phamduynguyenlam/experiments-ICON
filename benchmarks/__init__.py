@@ -1,4 +1,4 @@
-"""Shared OLCO benchmark evaluators and instance loaders."""
+"""Shared ICON benchmark evaluators and instance loaders."""
 from .bot import BestOfTraps
 from .loaders import make_benchmark
 from .nasbench101 import NASBench101

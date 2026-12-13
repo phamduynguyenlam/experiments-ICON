@@ -8,7 +8,7 @@ import pytest
 from pathlib import Path
 from benchmarks import QUBO, NK
 from benchmarks.loaders import load_nk, load_qubo, make_benchmark, read_puboi_txt, format_puboi_txt
-from main_olco import Config
+from main import Config
 
 
 @pytest.mark.parametrize(('legacy_module','kind'),[
@@ -192,7 +192,7 @@ def test_nk_catalog_covers_all_seeds_for_both_alphabets():
 
 
 def test_nk3_catalog_supports_conditional_transfer_policy():
-    from utils.olco_utils import make_policy
+    from utils.icon_utils import make_policy
 
     config = Config(problem='nk3',n=64,epistasis=1,instance='3').validate()
     benchmark = make_benchmark(config)

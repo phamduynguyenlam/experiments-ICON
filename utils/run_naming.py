@@ -1,4 +1,4 @@
-"""Portable experiment names shared by OLCO, sweeps, and the RL-EDA adapter."""
+"""Portable experiment names shared by ICON, sweeps, and the RL-EDA adapter."""
 from datetime import datetime, timedelta, timezone
 import hashlib
 import re
@@ -54,7 +54,7 @@ def run_directory_name(config, started_at=None):
                 ('out','device','log_every','save_every','threads','seed')}
     tag = hashlib.sha256(repr(settings).encode()).hexdigest()[:6]
     classifier = f'-{config.classifier_type}' if config.algorithm=='teacher-nll' else ''
-    return experiment_name(f'olco-{config.algorithm}{classifier}-{tag}',problem,started_at)
+    return experiment_name(f'icon-{config.algorithm}{classifier}-{tag}',problem,started_at)
 
 
 def rl_eda_algorithm(config):

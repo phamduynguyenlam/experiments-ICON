@@ -3,7 +3,7 @@ import argparse
 from dataclasses import dataclass, fields
 import math
 
-from main_olco import Config, parser as olco_parser
+from main import Config, parser as icon_parser
 
 
 REFERENCE_ALGORITHM = 'sequential-ct-nll'
@@ -13,7 +13,7 @@ METHOD = 'qact'
 @dataclass
 class QACTConfig(Config):
     # QACT always runs the sequential reference algorithm internally; the
-    # reused OLCO modules branch on this value.
+    # reused ICON modules branch on this value.
     algorithm: str = REFERENCE_ALGORITHM
     # Teacher oracle audits spend extra objective calls; off for FE-matched runs.
     teacher_audit: bool = False
@@ -64,8 +64,8 @@ QACT_FIELDS = tuple(field.name for field in fields(QACTConfig) if field.name not
 
 
 def parser():
-    """Reuse every OLCO flag; add QACT flags and its defaults."""
-    cli = olco_parser()
+    """Reuse every ICON flag; add QACT flags and its defaults."""
+    cli = icon_parser()
     cli.description = 'Quadratic-Aware Conditional Transfer (QACT) for binary QUBO.'
     cli.set_defaults(algorithm=REFERENCE_ALGORITHM,teacher_audit=False)
     for action in cli._actions:

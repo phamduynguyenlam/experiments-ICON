@@ -23,7 +23,7 @@ Each valid evaluation samples one of the three official repeats uniformly
 and reports its validation accuracy. Repeated evaluations of the same
 architecture draw again. Both runners seed the oracle RNG from the run seed,
 independently of the policy RNG. Invalid graphs keep fitness 0 and do not
-draw a repeat. OLCO logs the invalid count for each population and its
+draw a repeat. ICON logs the invalid count for each population and its
 cumulative rate.
 
 Run the installer again to build `nasbench_only108_repeats.sqlite3` from an
@@ -34,7 +34,7 @@ Example for conditional transfer without latents. The replay coefficient is
 fixed at 1 and the teacher uses temperature 0.5 on signed elite ranks.
 
 ```powershell
-python -u run.py --algorithm replay-ct-nll --problem nasbench101 --n 26 --latent-dim 0 --device cuda:0 --seed 0
+python -u main.py --algorithm replay-ct-nll --problem nasbench101 --n 26 --latent-dim 0 --device cuda:0 --seed 0
 ```
 
 Set `--fresh-ppo-coef 0` to train solely with conditional teacher NLL. Use

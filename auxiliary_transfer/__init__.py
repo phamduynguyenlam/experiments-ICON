@@ -1,4 +1,4 @@
-"""Auxiliary quality-constrained collision-entropy transfer for OLCO."""
+"""Auxiliary quality-constrained collision-entropy transfer for ICON."""
 
 from .config import AuxiliaryTransferConfig
 

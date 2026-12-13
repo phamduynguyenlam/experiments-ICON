@@ -7,11 +7,11 @@ from types import SimpleNamespace
 import pytest
 import torch
 
-from conditional_transfer.strategy import ConditionalOLCO
+from conditional_transfer.strategy import ConditionalICON
 from conditional_transfer.trainer import train_replay
 from environment.runner import train
-from main_olco import Config, parser
-from utils.olco_utils import make_policy, policy_metadata
+from main import Config, parser
+from utils.icon_utils import make_policy, policy_metadata
 
 
 def sequential(**overrides):
@@ -69,10 +69,10 @@ def test_endpoint_latents_for_training_and_fresh_modes():
     training = -generation
     panel = SimpleNamespace(anchor_indices=torch.tensor([1,3]),latents=torch.zeros(10,3))
     indices = torch.tensor([[0,2,5],[9,9,1]])
-    strategy = ConditionalOLCO(sequential(sequential_latent='training'),2,'cpu')
+    strategy = ConditionalICON(sequential(sequential_latent='training'),2,'cpu')
     latents = strategy._sequential_endpoint_latents(panel,generation,training)(indices)
     assert torch.equal(latents,training[[1,1,1,3,3,3]])
-    strategy = ConditionalOLCO(sequential(sequential_latent='fresh'),2,'cpu')
+    strategy = ConditionalICON(sequential(sequential_latent='fresh'),2,'cpu')
     fresh = strategy._sequential_endpoint_latents(panel,generation,training)
     steps = [fresh(indices) for _ in range(3)]
     rng = strategy.rng(59)
@@ -95,12 +95,12 @@ def test_metadata_describes_cross_latent_sequential():
 @pytest.mark.parametrize('mode',['anchor','training','fresh'])
 def test_cross_latent_runs_refresh_ppo_latents_and_feed_the_nll_phase(tmp_path,monkeypatch,mode):
     seen = []
-    original = ConditionalOLCO._sequential_endpoint_latents
+    original = ConditionalICON._sequential_endpoint_latents
 
     def spy(self, panel, latent, training=None):
         seen.append(training)
         return original(self,panel,latent,training)
-    monkeypatch.setattr(ConditionalOLCO,'_sequential_endpoint_latents',spy)
+    monkeypatch.setattr(ConditionalICON,'_sequential_endpoint_latents',spy)
     config = sequential(sequential_latent=mode,budget=24,batch_size=4,ppo_epochs=4,sequential_nll_epochs=2,
         sequential_kl_samples=3,classifier_steps=2,classifier_warmup_fe=4,classifier_batch_size=6,
         teacher_candidates=64,classifier_margin_schedule='warmup-range',out=str(tmp_path/mode))

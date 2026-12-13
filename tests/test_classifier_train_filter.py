@@ -8,7 +8,7 @@ import torch
 
 from conditional_transfer.classifier import PairwiseClassifierTeacher
 from environment.runner import train
-from main_olco import Config
+from main import Config
 
 
 def config(**kw):

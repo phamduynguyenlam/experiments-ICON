@@ -2,8 +2,8 @@
 import torch
 
 from conditional_transfer.diagnostics import population_diagnostics
-from conditional_transfer.strategy import ConditionalOLCO
-from main_olco import Config
+from conditional_transfer.strategy import ConditionalICON
+from main import Config
 from utils.logging_utils import seed_all
 from utils.rewards import rank_advantages
 
@@ -24,7 +24,7 @@ def test_observations_preserve_parameters_rollouts_and_rng(monkeypatch):
 
     def execute():
         seed_all(17)
-        strategy = ConditionalOLCO(config,2,'cpu')
+        strategy = ConditionalICON(config,2,'cpu')
         updates, populations = [],[]
         for fitness in [torch.arange(4).float(),torch.zeros(4)]:
             X = strategy.sample_solutions()

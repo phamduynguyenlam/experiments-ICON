@@ -10,7 +10,7 @@ import torch
 from benchmarks.bot import BestOfTraps, OptimumCoverage
 from benchmarks.loaders import make_benchmark
 from environment.runner import train
-from main_olco import Config
+from main import Config
 from scripts.rl_eda_logging import BaselineLogger
 from utils.run_naming import run_directory_name
 
@@ -95,17 +95,17 @@ def test_invalid_instances(case, tmp_path):
         BestOfTraps.load(path, n=8, k=4, modes=2)
 
 
-def test_olco_duplicate_fe_partial_batch_and_exact_coverage(tmp_path, monkeypatch):
-    from conditional_transfer.strategy import ConditionalOLCO
+def test_icon_duplicate_fe_partial_batch_and_exact_coverage(tmp_path, monkeypatch):
+    from conditional_transfer.strategy import ConditionalICON
 
     config = Config(problem='bot', n=8, bot_k=4, bot_modes=2, instance='0', budget=5,
                     batch_size=4, ppo_epochs=1, device='cpu', hidden=4,
-                    latent_dim=0, out=str(tmp_path / 'olco'))
+                    latent_dim=0, out=str(tmp_path / 'icon'))
     benchmark = make_benchmark(config)
     off_target = next(row for row in product((0, 1), repeat=8) if list(row) not in benchmark.optima.tolist())
     scripted = torch.stack([torch.tensor(off_target), benchmark.optima[0], benchmark.optima[0],
                             torch.tensor(off_target), benchmark.optima[1]])
-    method = ConditionalOLCO.sample_solutions
+    method = ConditionalICON.sample_solutions
     batches = iter((scripted[:4], scripted[4:]))
 
     def sample(self, count):
@@ -118,7 +118,7 @@ def test_olco_duplicate_fe_partial_batch_and_exact_coverage(tmp_path, monkeypatc
         finally:
             self.policy.sample = original
 
-    monkeypatch.setattr(ConditionalOLCO, 'sample_solutions', sample)
+    monkeypatch.setattr(ConditionalICON, 'sample_solutions', sample)
     result = train(config)
     assert result['fe'] == result['objective_evaluations'] == 5
     assert result['generator_updates'] == result['duplicates'] == 2

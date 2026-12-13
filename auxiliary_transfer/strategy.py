@@ -5,14 +5,14 @@ from copy import deepcopy
 import torch
 
 from conditional_transfer.classifier import solution_keys
-from conditional_transfer.strategy import ConditionalOLCO
+from conditional_transfer.strategy import ConditionalICON
 from conditional_transfer.trainer import train_replay
 from .proposal import empty_context, collision_holdout
 from .teacher import candidate_utility, sample_policy, teacher_panel
 from .trainer import train_auxiliary, train_primary
 
 
-class AuxiliaryConditionalOLCO(ConditionalOLCO):
+class AuxiliaryConditionalICON(ConditionalICON):
     supports_teacher_audit=False
 
     def __init__(self,config,alphabet_size,device):

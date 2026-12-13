@@ -18,7 +18,7 @@ import torch
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT))
 from environment.runner import train
-from main_olco import Config
+from main import Config
 from utils.run_naming import experiment_name, problem_label
 
 

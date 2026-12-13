@@ -1,7 +1,7 @@
 import torch
 
 from environment.runner import train
-from main_olco import Config
+from main import Config
 from utils.checkpoints import load_checkpoint
 from utils.continuous_policy import ContinuousARPolicy
 

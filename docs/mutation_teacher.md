@@ -30,6 +30,16 @@ panel **for that anchor**. The mutation mixture is both proposal and prior,
 so its density cancels; the code does not multiply by policy likelihood.
 NLL endpoint sampling and all actor losses retain their existing behavior.
 
+Set `--teacher-mutation-scope own-anchor` to restrict each anchor to the
+candidates mutated from that same anchor. The total panel size stays
+`--teacher-candidates`; candidates are allocated as evenly as possible, with
+at least one per anchor. The classifier still computes the panel score matrix,
+but weights for other anchors' candidates are exactly zero. The default
+`shared` scope lets every anchor choose from the entire panel. This scope
+works with both mutation modes and both training algorithms. It requires
+`--teacher-candidates` to be at least `--batch-size`. The min/max candidate
+counts per anchor are recorded in the metrics.
+
 `--classifier-min-distance 6` gives pairs with Hamming distance below six
 a negative supervised label, even when their fitness improves. The
 classifier also receives the normalized distance as an input. This is a
