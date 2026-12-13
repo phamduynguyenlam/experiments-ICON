@@ -171,4 +171,8 @@ def policy_metadata(policy, config):
             teacher_mutation_epsilon=config.teacher_mutation_eps,
             teacher_mutation_coordinate='redraw-uniform-valid-action-with-probability-epsilon',
             teacher_weight='classifier-score-transform-self-normalized-per-anchor')
+        if config.teacher_mutation_mode=='fixed-six':
+            result.pop('teacher_mutation_epsilon',None)
+            result.update(teacher_mutation_mode='fixed-six',teacher_mutation_selected_positions=6,
+                teacher_mutation_coordinate='six-uniform-distinct-positions-redraw-uniform-valid-action')
     return result

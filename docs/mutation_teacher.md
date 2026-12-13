@@ -12,6 +12,17 @@ redraw can return the original value. This works for binary and mixed
 categorical encodings. Repeated source solutions and repeated teacher
 encodings remain in the panel. Teacher candidates use no objective calls.
 
+Set `--teacher-mutation-mode fixed-six` to select exactly six distinct
+positions uniformly without replacement per candidate, then redraw their
+values from the valid uniform action sets. The default `bernoulli` mode
+keeps the epsilon rule. `--teacher-mutation-eps` has no effect in fixed-six
+mode and is omitted from its effective configuration; custom epsilon values
+are rejected in this mode. The source remains the current evaluated batch.
+The six selected positions may keep their original values after redraw:
+binary candidates change three variables on average. The metric
+`teacher_mutation_selected_positions=6` records the number selected;
+`teacher_mutation_hamming_mean` records the number actually changed.
+
 For each evaluated anchor `x_i`, the pairwise classifier scores every panel
 candidate `x'_m`. When `--teacher-score-transform exponential`, the teacher
 weight is proportional to `exp(beta * c(x'_m,x_i))` and normalized across the

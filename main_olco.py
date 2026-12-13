@@ -101,6 +101,7 @@ class Config:
     teacher_proposal: str | None = None
     teacher_uniform_prob: float = .1
     teacher_mutation_eps: float = .05
+    teacher_mutation_mode: str = 'bernoulli'
     teacher_score_transform: str | None = None
     teacher_score_power: float | None = None
     teacher_prob_floor: float | None = None
@@ -279,6 +280,11 @@ class Config:
         mutation = self.teacher_prior=='mutation' or self.teacher_proposal=='mutation'
         if not math.isfinite(self.teacher_mutation_eps) or not 0<=self.teacher_mutation_eps<=1:
             raise ValueError('teacher-mutation-eps must be in [0, 1]')
+        if self.teacher_mutation_mode!='bernoulli':
+            if not mutation or self.n<6:
+                raise ValueError('fixed-six mutation requires a mutation teacher and n >= 6')
+            if self.teacher_mutation_eps!=.05:
+                raise ValueError('teacher-mutation-eps is unused by fixed-six mutation')
         if self.algorithm=='replay-ct-nll' and (mutation or self.teacher_mutation_eps!=.05):
             raise ValueError('Mutation teacher only applies to sequential-ct-nll and classifier-ct-nll')
         if self.algorithm=='replay-ct-nll':
@@ -378,6 +384,10 @@ class Config:
 
     def to_dict(self):
         settings = asdict(self)
+        if self.teacher_mutation_mode=='bernoulli':
+            settings.pop('teacher_mutation_mode')
+        else:
+            settings.pop('teacher_mutation_eps')
         if self.algorithm!='acquisition-nll':
             settings.pop('acquisition_nll_beta')
             settings.pop('acquisition_nll_reference_size')
@@ -424,7 +434,7 @@ class Config:
             if self.teacher_proposal!='mixture':
                 settings.pop('teacher_uniform_prob')
             if self.teacher_proposal!='mutation':
-                settings.pop('teacher_mutation_eps')
+                settings.pop('teacher_mutation_eps',None)
             if self.teacher_score_transform=='identity':
                 settings.pop('teacher_score_power')
             if self.teacher_prior_temperature==1:
@@ -488,6 +498,7 @@ KERNEL_DEFAULTS = dict(kernel_mode='off',kernel_train='archive',kernel_rank=8,ke
 
 
 CHOICES = {
+    'teacher_mutation_mode': ('bernoulli','fixed-six'),
     'classifier_distance_mode': ('label','train-filter'),
     'kernel_mode': ('off','distill','evaluate'),
     'kernel_train': ('none','archive'),
