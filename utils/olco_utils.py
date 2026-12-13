@@ -164,4 +164,11 @@ def policy_metadata(policy, config):
                                           if config.sequential_teacher=='classifier'
                                           else f'post-ppo^{tau}-restricted-to-known-improving-fitness'),
                           teacher_weight=f'score^{tau}*post-ppo^({tau}-1), self-normalized per anchor')
+    if config.teacher_proposal=='mutation':
+        result.update(teacher_target='evaluated-anchor-mutation-mixture-times-classifier-score',
+            teacher_panel='fixed-size-coordinate-mutation-panel-of-current-evaluated-batch',
+            teacher_proposal_snapshot='current-evaluated-batch-before-classifier-observe',
+            teacher_mutation_epsilon=config.teacher_mutation_eps,
+            teacher_mutation_coordinate='redraw-uniform-valid-action-with-probability-epsilon',
+            teacher_weight='classifier-score-transform-self-normalized-per-anchor')
     return result

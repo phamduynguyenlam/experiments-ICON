@@ -100,6 +100,7 @@ class Config:
     teacher_prior: str | None = None
     teacher_proposal: str | None = None
     teacher_uniform_prob: float = .1
+    teacher_mutation_eps: float = .05
     teacher_score_transform: str | None = None
     teacher_score_power: float | None = None
     teacher_prob_floor: float | None = None
@@ -137,7 +138,7 @@ class Config:
         if self.teacher_prior is None:
             self.teacher_prior = 'behavior'
         if self.teacher_proposal is None:
-            self.teacher_proposal = 'behavior'
+            self.teacher_proposal = 'mutation' if self.teacher_prior=='mutation' else 'behavior'
         if self.classifier_type is None:
             self.classifier_type = ('pairwise' if self.algorithm in ('classifier-ct-nll','sequential-ct-nll',
                                                                      *ACQUISITION_ALGORITHMS) else 'threshold')
@@ -275,6 +276,11 @@ class Config:
             raise ValueError('NAS-Bench-101 requires --n 26 and instance 0')
         if self.problem=='bot' and (self.bot_k<2 or self.n%self.bot_k or self.bot_modes<1):
             raise ValueError('BoT requires n divisible by bot-k >= 2 and positive bot-modes')
+        mutation = self.teacher_prior=='mutation' or self.teacher_proposal=='mutation'
+        if not math.isfinite(self.teacher_mutation_eps) or not 0<=self.teacher_mutation_eps<=1:
+            raise ValueError('teacher-mutation-eps must be in [0, 1]')
+        if self.algorithm=='replay-ct-nll' and (mutation or self.teacher_mutation_eps!=.05):
+            raise ValueError('Mutation teacher only applies to sequential-ct-nll and classifier-ct-nll')
         if self.algorithm=='replay-ct-nll':
             if not self.replay_pool_size>=self.replay_capacity>=1:
                 raise ValueError('Replay requires pool size >= capacity >= 1')
@@ -291,8 +297,20 @@ class Config:
         else:
             if self.latent_dim and self.algorithm!='sequential-ct-nll':
                 raise ValueError('Classifier teacher requires --latent-dim 0 outside sequential-ct-nll')
-            if self.algorithm=='sequential-ct-nll' and (self.teacher_prior!='behavior' or self.teacher_proposal!='behavior'):
-                raise ValueError('Sequential teacher samples from the post-PPO policy; prior and proposal must be behavior')
+            if mutation:
+                if (self.teacher_prior!='mutation' or self.teacher_proposal!='mutation'
+                        or self.algorithm not in ('sequential-ct-nll','classifier-ct-nll')
+                        or self.classifier_type!='pairwise'
+                        or self.algorithm=='sequential-ct-nll' and self.sequential_teacher!='classifier'
+                        or self.conditioned or self.cross_training!='none'
+                        or self.kernel_mode!='off' or self.teacher_perturb_candidates
+                        or self.teacher_best_neighbors or self.teacher_prior_temperature!=1):
+                    raise ValueError('Mutation teacher requires matching mutation prior/proposal, pairwise classifier, '
+                                     'fixed-order no-latent policy, and no kernel or extra candidates')
+            elif self.algorithm=='sequential-ct-nll' and (self.teacher_prior!='behavior' or self.teacher_proposal!='behavior'):
+                raise ValueError('Sequential teacher requires matching behavior prior/proposal unless mutation is selected')
+            if not mutation and self.teacher_mutation_eps!=.05:
+                raise ValueError('teacher-mutation-eps only applies to mutation teacher')
             if self.algorithm in ACQUISITION_ALGORITHMS:
                 if self.teacher_prior!=self.teacher_proposal or self.teacher_prior not in ('behavior','uniform'):
                     raise ValueError('Acquisition prior and proposal must match: both behavior or both uniform')
@@ -405,6 +423,8 @@ class Config:
                 settings.pop('fresh_ppo_coef')
             if self.teacher_proposal!='mixture':
                 settings.pop('teacher_uniform_prob')
+            if self.teacher_proposal!='mutation':
+                settings.pop('teacher_mutation_eps')
             if self.teacher_score_transform=='identity':
                 settings.pop('teacher_score_power')
             if self.teacher_prior_temperature==1:
@@ -491,8 +511,8 @@ CHOICES = {
     'classifier_type': ('threshold','pairwise'),
     'classifier_signal': ('fitness','rank'),
     'classifier_margin_schedule': ('auto','warmup-range','fixed'),
-    'teacher_prior': ('behavior','uniform'),
-    'teacher_proposal': ('behavior','uniform','mixture'),
+    'teacher_prior': ('behavior','uniform','mutation'),
+    'teacher_proposal': ('behavior','uniform','mixture','mutation'),
     'teacher_score_transform': ('identity','power','exponential'),
     'teacher_warmup_actor': ('fresh-ppo','skip'),
 }

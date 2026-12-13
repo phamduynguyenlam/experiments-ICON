@@ -76,6 +76,9 @@ def train_continuous(config, resume=None, *, strategy_factory=None, extra_column
         columns += [*REPLAY_FIELDS,*MARGIN_FIELDS]
     else:
         columns += [*CLASSIFIER_FIELDS,*TEACHER_FIELDS]
+        if config.teacher_proposal=='mutation':
+            columns += ['teacher_mutation_epsilon','teacher_mutation_source_unique',
+                        'teacher_mutation_changed_fraction','teacher_mutation_hamming_mean']
         if config.classifier_distance_schedule=='adaptive':
             columns += DISTANCE_FIELDS
         if config.classifier_distance_panel_quantile:
