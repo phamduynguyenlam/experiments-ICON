@@ -7,7 +7,7 @@ from main import Config
 
 
 def test_cpu_profile_preserves_updates_and_measures_each_stage():
-    cfg = Config(n=4,hidden=5,layers=1,ppo_epochs=3)
+    cfg = Config(algorithm='replay-ct-nll',n=4,hidden=5,layers=1,ppo_epochs=3)
     reference = None
     for enabled in (False,True):
         torch.manual_seed(17)
@@ -35,7 +35,7 @@ def test_default_updates_do_not_call_component_timers(monkeypatch):
         raise AssertionError('Component timer used without --debug')
     monkeypatch.setattr(strategy_module,'perf_counter',unexpected)
     monkeypatch.setattr(trainer,'perf_counter',unexpected)
-    config = Config(n=4,hidden=5,ppo_epochs=2)
+    config = Config(algorithm='replay-ct-nll',n=4,hidden=5,ppo_epochs=2)
     strategy = ConditionalICON(config,2,'cpu')
     X = strategy.sample_solutions(3)
     metrics = strategy.updateDistribution(X,torch.arange(3).float())

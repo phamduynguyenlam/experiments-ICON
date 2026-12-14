@@ -15,7 +15,7 @@ def test_tied_rank_prior_and_strict_raw_fitness():
     fitness = torch.tensor([1.,3.,3.,5.],dtype=torch.double)
     torch.testing.assert_close(elite_utility(fitness,'rank'),torch.tensor([-1.,0.,0.,1.],dtype=torch.double))
     elites = [dict(solution=x,fitness=f) for x,f in zip(torch.tensor([[0,0],[0,1],[1,0],[1,1]]),fitness,strict=True)]
-    config = Config(n=2,transfer_delta=2,transfer_samples=7)
+    config = Config(algorithm='replay-ct-nll',n=2,transfer_delta=2,transfer_samples=7)
     diagnostics = {}
     context = ConditionalTransferContext.prepare(torch.tensor([1.,3.]),torch.empty(2,0),elites,config,
                                                   torch.Generator().manual_seed(1),diagnostics)
@@ -28,7 +28,7 @@ def test_tied_rank_prior_and_strict_raw_fitness():
 
 
 def test_replay_samples_once_and_adds_fresh_after_update(monkeypatch):
-    config = Config(n=3,hidden=4,ppo_epochs=3,replay_coef=1)
+    config = Config(algorithm='replay-ct-nll',n=3,hidden=4,ppo_epochs=3,replay_coef=1)
     strategy = ConditionalICON(config,2,'cpu')
     prior = torch.tensor([[0,0,0]])
     strategy.replay_buffer.add(prior,torch.tensor([100.]),torch.empty(1,0),0)
@@ -63,7 +63,7 @@ def test_prefix_kl_and_endpoint_reductions_detach_old():
 
 
 def test_zero_fresh_actor_keeps_kl(tmp_path):
-    cfg = Config(n=5,budget=12,batch_size=4,hidden=5,ppo_epochs=4,fresh_ppo_coef=0,
+    cfg = Config(algorithm='replay-ct-nll',n=5,budget=12,batch_size=4,hidden=5,ppo_epochs=4,fresh_ppo_coef=0,
                  ppo_kl_coef=2,out=str(tmp_path/'run'),device='cpu')
     train(cfg)
     with (tmp_path/'run'/'metrics.csv').open() as f:

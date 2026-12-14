@@ -9,7 +9,7 @@ from main import Config
 
 
 def test_retained_mass_warmup_strict_grid_smoothing_and_reset():
-    config = Config(transfer_margin_schedule='retained-mass',transfer_margin_warmup_fe=200).validate()
+    config = Config(algorithm='replay-ct-nll',transfer_margin_schedule='retained-mass',transfer_margin_warmup_fe=200).validate()
     schedule = RetainedMassMargin(config)
     gaps = torch.tensor([[10,20,40,80,90],[20,30,50,70,90],[30,40,60,80,100]],dtype=torch.double)
     prior = torch.zeros(5,dtype=torch.double)
@@ -27,7 +27,7 @@ def test_retained_mass_warmup_strict_grid_smoothing_and_reset():
 
 
 def test_teacher_reuses_actual_prior_and_counts_unique_endpoints():
-    cfg = Config(transfer_margin_schedule='retained-mass',transfer_margin_warmup_fe=0,
+    cfg = Config(algorithm='replay-ct-nll',transfer_margin_schedule='retained-mass',transfer_margin_warmup_fe=0,
                  transfer_margin_rise=1.,transfer_teacher_normalization='raw',replay_temperature=10.,
                  transfer_samples=32).validate()
     # Middle and high fitness dominate the low endpoint under the actual prior.
@@ -70,7 +70,7 @@ def test_positive_half_scale_shared_by_replay_and_classifier(problem,values):
 
 def test_positive_margin_degenerate_range_and_strict_empirical_cutoff():
     from conditional_transfer.margin import WarmupRangeMargin
-    cfg = Config(n=2,transfer_margin_warmup_fe=2,budget=10).validate()
+    cfg = Config(algorithm='replay-ct-nll',n=2,transfer_margin_warmup_fe=2,budget=10).validate()
     schedule = WarmupRangeMargin(cfg)
     schedule.observe(torch.tensor([1.,1.]))
     assert schedule.margin>0
@@ -85,7 +85,7 @@ def test_positive_margin_degenerate_range_and_strict_empirical_cutoff():
 
 def test_replay_default_filters_using_same_positive_margin_for_every_anchor():
     from conditional_transfer.margin import WarmupRangeMargin
-    cfg = Config(n=2,transfer_margin_warmup_fe=2,budget=10).validate()
+    cfg = Config(algorithm='replay-ct-nll',n=2,transfer_margin_warmup_fe=2,budget=10).validate()
     schedule = WarmupRangeMargin(cfg)
     schedule.observe(torch.tensor([0.,100.]))
     elites = [dict(solution=torch.tensor([0,0]),fitness=10.),

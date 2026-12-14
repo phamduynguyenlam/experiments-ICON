@@ -20,7 +20,7 @@ ACQUISITION_ALGORITHMS = ('acquisition-ppo','acquisition-nll')
 
 @dataclass
 class Config:
-    algorithm: str = 'replay-ct-nll'
+    algorithm: str = 'classifier-ct-nll'
     problem: str = 'qubo'
     n: int = 128
     epistasis: int = 5
