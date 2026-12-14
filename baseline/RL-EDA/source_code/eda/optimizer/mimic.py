@@ -81,7 +81,7 @@ class MIMIC(EDABase):
         for m in range(1, dim):
             joint_entropy = np.where(used == 0,
                                      -np.sum(bi_freq[cur_bit] * self.safe_log(bi_freq[cur_bit]), axis=1),
-                                     np.Infinity)
+                np.inf)
             cond_entropy = joint_entropy - uni_entropy[cur_bit]
             order[m] = np.argmin(cond_entropy)
             cur_bit = order[m]

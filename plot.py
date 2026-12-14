@@ -51,6 +51,13 @@ def read_runs(inputs):
     runs, legacy = [], 0
     for path in sorted(paths):
         config = json.loads(path.read_text(encoding='utf-8-sig'))
+        if config.get('baseline_family') in ('nevergrad','eda') and config.get('score_direction')=='max':
+            metrics = path.parent/'metrics.csv'
+            if metrics.is_file():
+                frame = pd.read_csv(metrics)
+                if not frame.empty:
+                    runs.append({'config':config,'metrics':frame,'path':path.parent})
+            continue
         baseline = config.get('type_strategy')=='RL_EDA' and 'type_problem' in config
         if baseline:
             config.update(problem=config['type_problem'].lower(),n=config['dim'],
