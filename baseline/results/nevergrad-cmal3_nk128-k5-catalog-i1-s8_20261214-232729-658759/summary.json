@@ -1,0 +1,16 @@
+{
+  "fe": 10000,
+  "best": 0.7270363569259644,
+  "mean_reward": 0.7122666239738464,
+  "objective_evaluations": 10000,
+  "step": 10000,
+  "elapsed": 66.7722563999996,
+  "best_by_fe": {
+    "1000": 0.6799701452255249,
+    "2000": 0.6886153817176819,
+    "5000": 0.7221235036849976,
+    "10000": 0.7270363569259644
+  },
+  "out": "C:\\Users\\dauma\\Documents\\HUST\\Research\\code\\onlinelatentco\\baseline\\results\\nevergrad-cmal3_nk128-k5-catalog-i1-s8_20261214-232729-658759",
+  "score_direction": "max"
+}

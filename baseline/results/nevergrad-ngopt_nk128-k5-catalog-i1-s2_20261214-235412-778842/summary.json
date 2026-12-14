@@ -1,0 +1,16 @@
+{
+  "fe": 10000,
+  "best": 0.7252082824707031,
+  "mean_reward": 0.7094610929489136,
+  "objective_evaluations": 10000,
+  "step": 10000,
+  "elapsed": 26.31535950000398,
+  "best_by_fe": {
+    "1000": 0.6784910559654236,
+    "2000": 0.7178947925567627,
+    "5000": 0.7249317169189453,
+    "10000": 0.7252082824707031
+  },
+  "out": "C:\\Users\\dauma\\Documents\\HUST\\Research\\code\\onlinelatentco\\baseline\\results\\nevergrad-ngopt_nk128-k5-catalog-i1-s2_20261214-235412-778842",
+  "score_direction": "max"
+}
