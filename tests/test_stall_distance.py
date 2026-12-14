@@ -12,15 +12,15 @@ def test_classifier_defaults_and_fixed_override():
     config = Config().validate()
     assert (config.classifier_min_distance,config.classifier_distance_mode,
             config.classifier_distance_schedule,config.classifier_distance_stall_rounds)==(
-                6,'train-filter','stall-increment',50)
+                6,'train-filter','fixed',50)
     assert Config(algorithm='replay-ct-nll').validate().classifier_min_distance==0
-    fixed = Config(classifier_distance_schedule='fixed',classifier_min_distance=6,
-                   classifier_distance_mode='train-filter').validate()
-    assert fixed.classifier_distance_schedule=='fixed'
+    scheduled = Config(classifier_distance_schedule='stall-increment').validate()
+    assert (scheduled.classifier_min_distance,scheduled.classifier_distance_mode)==(6,'train-filter')
 
 
 def test_stall_increments_once_per_50_rounds_and_resume():
-    config = Config(n=11,epistasis=1,classifier_warmup_fe=0).validate()
+    config = Config(n=11,epistasis=1,classifier_warmup_fe=0,
+                    classifier_distance_schedule='stall-increment').validate()
     classifier = PairwiseClassifierTeacher(config,(2,)*11,'cpu')
 
     def observe(round_index, best):
@@ -51,7 +51,8 @@ def test_stall_increments_once_per_50_rounds_and_resume():
 def test_stall_distance_logged_in_smoke(tmp_path):
     config = Config(n=8,epistasis=1,budget=12,batch_size=4,ppo_epochs=1,
                     classifier_warmup_fe=4,classifier_steps=1,classifier_batch_size=8,
-                    classifier_distance_stall_rounds=2,device='cpu',out=str(tmp_path/'smoke')).validate()
+                    classifier_distance_schedule='stall-increment',classifier_distance_stall_rounds=2,
+                    device='cpu',out=str(tmp_path/'smoke')).validate()
     assert train(config)['fe']==12
     with (tmp_path/'smoke'/'metrics.csv').open() as stream:
         rows = list(csv.DictReader(stream))
