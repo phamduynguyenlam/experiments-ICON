@@ -13,6 +13,8 @@ def parser():
     cli.add_argument('--budget',type=int,default=10000)
     cli.add_argument('--log-every',type=int,default=100,help='Record every N FE and at final FE')
     cli.add_argument('--seed',type=int,default=0)
+    cli.add_argument('--instance-path',default=None,help='Exact file or catalog directory override, as in main.py')
+    cli.add_argument('--out',default=None,help='Exact output directory override (one instance only)')
     return cli
 
 
