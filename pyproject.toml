@@ -17,7 +17,7 @@ ot = ["scipy"]
 nasbench101 = ["protobuf>=4.25"]
 
 [tool.setuptools]
-py-modules = ["main", "run", "plot", "history_context"]
+py-modules = ["main", "run", "plot"]
 
 [tool.setuptools.packages.find]
 include = ["environment*", "utils*", "benchmarks*", "conditional_transfer*", "quadratic_transfer*", "auxiliary_transfer*"]
