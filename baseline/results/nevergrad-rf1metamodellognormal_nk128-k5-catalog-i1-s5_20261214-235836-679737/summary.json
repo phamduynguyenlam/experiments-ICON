@@ -1,0 +1,16 @@
+{
+  "fe": 10000,
+  "best": 0.760464608669281,
+  "mean_reward": 0.7451807856559753,
+  "objective_evaluations": 10000,
+  "step": 10000,
+  "elapsed": 56.19456689999788,
+  "best_by_fe": {
+    "1000": 0.7192552089691162,
+    "2000": 0.7435837388038635,
+    "5000": 0.760464608669281,
+    "10000": 0.760464608669281
+  },
+  "out": "C:\\Users\\dauma\\Documents\\HUST\\Research\\code\\onlinelatentco\\baseline\\results\\nevergrad-rf1metamodellognormal_nk128-k5-catalog-i1-s5_20261214-235836-679737",
+  "score_direction": "max"
+}

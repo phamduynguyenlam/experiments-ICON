@@ -1,0 +1,42 @@
+{
+  "algorithm": "DiscreteLengler2OnePlusOne",
+  "problem": "nk",
+  "n": 128,
+  "epistasis": 5,
+  "instance": "1",
+  "instances": 1,
+  "budget": 10000,
+  "log_every": 100,
+  "seed": 6,
+  "instance_path": null,
+  "out": "C:\\Users\\dauma\\Documents\\HUST\\Research\\code\\onlinelatentco\\baseline\\results\\nevergrad-discretelengler2oneplusone_nk128-k5-catalog-i1-s6_20261214-235202-259505",
+  "instance_id": "nk_128_5_1",
+  "instance_source": "catalog",
+  "instance_metadata": {
+    "epistasis": 5,
+    "alphabet_size": 2,
+    "normalization": "mean",
+    "source": "C:\\Users\\dauma\\Documents\\HUST\\Research\\code\\onlinelatentco\\problems\\nk\\128\\5\\nk_128_5_1.txt",
+    "sha256": "b62572767dffe83e8635bec357aa8c770ca9b530de2c3ac5eddfc578a69e8ec3",
+    "generation": {
+      "source": "generated-random-NK; not original paper dataset",
+      "n": 128,
+      "k": 5,
+      "instance": 1,
+      "instance_seed": 1,
+      "sha256": "b62572767dffe83e8635bec357aa8c770ca9b530de2c3ac5eddfc578a69e8ec3",
+      "alphabet_size": 2,
+      "rng": "NumPy PCG64, seeded by instance ID"
+    },
+    "instance_seed": 1
+  },
+  "baseline_family": "nevergrad",
+  "objective": "nevergrad",
+  "objective_id": "nevergrad-maximize-v1",
+  "score_direction": "max",
+  "optimizer_loss": "negative-fitness",
+  "mean_reward_scope": "current-evaluated-population",
+  "schema_version": 2,
+  "started_at": "2026-12-14T23:52:02.259505+07:00",
+  "time_zone": "Asia/Saigon"
+}
