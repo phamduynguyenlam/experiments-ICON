@@ -39,10 +39,8 @@ The pilot commands keep 50 Adam updates per population and use
 pairwise loss in each population, including the final singleton with one
 archive pair. The shared CLI learning-rate default remains 0.001.
 
-```powershell
-python -u run.py --problem qubo --n 128 --epistasis 5 --instance 1 --training-objective pairwise --pairwise-source fresh --budget 5000 --lr 0.00003 --device cuda:0 --seed 0
-python -u run.py --problem qubo --n 128 --epistasis 5 --instance 1 --training-objective pairwise --pairwise-source fresh-replay --budget 5000 --lr 0.00003 --device cuda:0 --seed 0
-```
+This describes a retired training objective. The current `main.py` does not
+offer `pairwise`; reproduce historical runs with the revision that created them.
 
 The logs record pair counts, the round scale, target RMS, MSE before and
 after Adam, and the RMS change in joint log-likelihood on the scored endpoints.

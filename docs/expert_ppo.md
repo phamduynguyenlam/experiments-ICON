@@ -22,6 +22,5 @@ The log reports gate weights and maximum applied increments. Adam resets
 once per population. The tables persist across populations and checkpoints.
 With 50 PPO epochs, each population takes 50 simultaneous network updates.
 
-```powershell
-python -u run.py --problem qubo --n 128 --epistasis 5 --instance 1 --training-objective expert-ppo --hidden 20 --layers 1 --budget 5000 --device cuda:0 --seed 0
-```
+This describes a retired training objective. The current `main.py` does not
+offer `expert-ppo`; reproduce historical runs with the revision that created them.

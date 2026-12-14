@@ -1,6 +1,6 @@
 # Benchmark catalog
 
-Both `run.py` and the vendored RL-EDA runner load benchmark data here.
+Both `main.py` and the vendored RL-EDA runner load benchmark data here.
 
 | Directory | Coverage | Instance IDs |
 | --- | --- | --- |
