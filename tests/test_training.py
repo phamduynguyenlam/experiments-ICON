@@ -16,16 +16,15 @@ from utils.logging_utils import EvaluationCounter
 
 
 @pytest.mark.parametrize('problem',['qubo','nk'])
-@pytest.mark.parametrize('latent_dim',[0,16])
-def test_training_and_checkpoint(tmp_path,problem,latent_dim):
-    config = Config(problem=problem,n=4,epistasis=1,latent_dim=latent_dim,
+def test_training_and_checkpoint(tmp_path,problem):
+    config = Config(problem=problem,n=4,epistasis=1,
                     hidden=5,layers=1,embedding_dim=2,budget=7,batch_size=3,
                     ppo_epochs=2,device='cpu',out=str(tmp_path/'run'))
     summary = train(config)
     assert summary['fe']==summary['objective_evaluations']==7
     assert summary['generator_updates']==6
     policy,payload = load_checkpoint(tmp_path/'run/checkpoint.pt')
-    U = torch.randn(3,latent_dim)
+    U = torch.empty(3,0)
     assert torch.isfinite(policy.log_prob(policy.sample(U),U)).all()
     assert payload['population']==3
     assert payload['benchmark'].evaluate(torch.tensor([summary['best_solution']])).item()==summary['best']
@@ -55,7 +54,7 @@ def test_caching_repeats_and_budget():
             counter.evaluate(torch.zeros(1,4,dtype=torch.long))
 
 
-@pytest.mark.parametrize('changes',[{'latent_dim':-1},{'ppo_epochs':0},
+@pytest.mark.parametrize('changes',[{'ppo_epochs':0},
                                    {'problem':'nk','n':2,'epistasis':2},{'budget':0}])
 def test_invalid_configuration(changes):
     with pytest.raises(ValueError):
@@ -67,7 +66,8 @@ def test_invalid_configuration(changes):
     '--ratio-reference','--kl-reference','--latent-pairing','--posterior-mh-steps',
     '--trajectory-training','--diffusion-steps','--prior-mode','--instance-source',
     '--graph-mode','--gamma-mode','--posterior-perm-moves','--diag-every',
-    '--optimizer','--cache','--mode','--lookahead-bestof',
+    '--optimizer','--cache','--mode','--lookahead-bestof','--latent-dim',
+    '--cross-training','--latent-refresh-every','--sequential-latent','--kernel-mode',
 ])
 def test_removed_cli_flags(flag,capsys):
     with pytest.raises(SystemExit):
@@ -99,7 +99,7 @@ def test_checkpoint_rejects_unknown_and_active_retired_options(tmp_path):
     path = tmp_path/'unsupported.pt'
     for extra,message in (
         ({'unknown_future_option':1},'unexpected keyword'),
-        ({'cross_training':'posterior','fresh_latent':'posterior'},'unexpected keyword'),
+        ({'cross_training':'posterior','fresh_latent':'posterior'},'removed latent/order/kernel'),
         ({'latent_conditioning':'bilinear'},'unexpected keyword'),
     ):
         torch.save({**payload,'config':{**payload['config'],**extra}},path)

@@ -69,13 +69,13 @@ def test_repeat_draws_are_per_valid_attempt_seeded_and_pickleable(tmp_path):
 
 @pytest.mark.parametrize('uniform', [0.,.005])
 def test_mixed_action_support_sampling_scoring_and_gradients(uniform):
-    kwargs = dict(hidden=5,layers=1,latent_dim=2)
+    kwargs = dict(hidden=5,layers=1)
     cfg = Config(problem='nasbench101',n=26,
                  ppo_uniform_mix=uniform,**kwargs)
     if uniform:
         cfg.validate()
     policy = make_policy(cfg,3)
-    z = torch.randn(32,2)
+    z = torch.empty(32,0)
     x,observed = policy.sample(z,return_action_log_probs=True)
     logs = policy.action_logits(x,z).log_softmax(-1)
     assert torch.isneginf(logs[:,:21,2]).all() and torch.isfinite(logs[:,21:]).all()
@@ -98,11 +98,11 @@ def test_mixed_action_support_sampling_scoring_and_gradients(uniform):
 def test_mixed_replay_state_and_validation():
     row = torch.tensor([encoded([(0,6)],(2,2,0,2,0))])
     buffer = EliteReplayBuffer(4,4,2,action_sizes=ACTION_SIZES)
-    buffer.add(row,torch.ones(1),torch.zeros(1,2),0)
+    buffer.add(row,torch.ones(1),torch.empty(1,0),0)
     restored = EliteReplayBuffer(4,4,2,action_sizes=ACTION_SIZES)
     restored.load_state_dict(buffer.state_dict())
     assert torch.equal(restored.select_elites()[0]['solution'],row[0])
     with pytest.raises(ValueError,match='categorical actions'):
-        EliteReplayBuffer(4,4,2).add(row,torch.ones(1),torch.zeros(1,2),0)
+        EliteReplayBuffer(4,4,2).add(row,torch.ones(1),torch.empty(1,0),0)
     with pytest.raises(ValueError,match='--n 26'):
         Config(problem='nasbench101',n=25).validate()

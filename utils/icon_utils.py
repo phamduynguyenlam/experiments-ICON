@@ -13,9 +13,9 @@ def make_policy(config, alphabet_size, device='cpu'):
         sizes = (alphabet_size,)*config.n
     elif alphabet_size!=2:
         raise ValueError('This benchmark requires binary actions')
-    return ContinuousARPolicy(config.n,config.latent_dim,config.hidden,config.layers,
-        config.embedding_dim,uniform_mix=config.ppo_uniform_mix,conditioning_seed=config.seed,
-        action_sizes=sizes,random_order=config.generation_order=='random').to(device)
+    return ContinuousARPolicy(config.n,config.hidden,config.layers,
+        config.embedding_dim,uniform_mix=config.ppo_uniform_mix,action_sizes=sizes).to(device)
+
 
 
 def policy_metadata(policy, config):
@@ -32,16 +32,7 @@ def policy_metadata(policy, config):
         effective_reward=config.reward if replay or hybrid else 'classifier-teacher',
         effective_baseline='none',
         warmup_kl_reduction='mean-variables-mean-batch' if not replay and config.teacher_warmup_actor=='fresh-ppo' else None,
-        order='fixed-natural',effective_latent_dim=config.latent_dim)
-    if config.generation_order=='random':
-        result.update(order='random-per-sample-argsort-of-gaussian-keys',
-                      order_keys='n keys appended to the latent; every latent draw or refresh also draws a new order')
-    if replay:
-        result.update(training_latent=config.cross_training,
-                      ratio_reference='generation',kl_reference='generation',
-                      replay_latent=('uniform-training-batch-per-endpoint-per-step'
-                                     if config.replay_latent_sampling=='uniform-batch' else
-                                     'training-anchor' if config.cross_training=='prior' else 'generation-anchor'))
+        order='fixed-natural',fresh_ppo_scope='all-rounds-including-warmup')
     if hybrid:
         result.update(teacher_target='behavior-times-exp-beta-classifier',
                       teacher_panel='frozen-behavior-per-population',
@@ -119,45 +110,6 @@ def policy_metadata(policy, config):
                       nll_phase_kl='frozen-post-ppo-sampled-prefixes',
                       teacher_target=('post-ppo-times-classifier-score' if config.sequential_teacher=='classifier'
                                       else 'post-ppo-restricted-to-known-improving-fitness'))
-        if config.latent_dim or config.generation_order=='random':
-            result.update(teacher_panel_latent='fresh-gaussian-per-candidate',
-                          teacher_endpoint_latent={'anchor':'generation-anchor','panel':'panel-candidate',
-                                                   'training':'ppo-cross-training-anchor',
-                                                   'fresh':'fresh-gaussian-per-anchor-refreshed'}[config.sequential_latent],
-                          nll_phase_kl_latent='fresh-gaussian-per-prefix-sample')
-            if config.cross_training=='prior':
-                result.update(training_latent='prior',ratio_reference='generation',kl_reference='generation')
-        if config.kernel_mode!='off':
-            lora = config.kernel_train=='archive'
-            result.update(kernel_id='anchor-lora-kernel-v1',
-                kernel_model=("logit K(x'_j=1|x'_<j,x) = frozen-policy logit_j + gamma*(2x_j-1)"
-                              +(f' + rank-{config.kernel_rank} conditional LoRA offset B_j A (2x-1) on the first '
-                                'per-variable layer (A shared, B_j per variable, B=0 at start)' if lora else '')),
-                kernel_gamma_rule=('init log((n-D_K)/D_K); after each kernel draw gamma += 0.5*log((mean '
-                                   'hamming(x\',x)+0.5)/(D_K+0.5)), clamped to [-10, 20]'),
-                kernel_target_distance=(str(config.kernel_distance) if config.kernel_distance else
-                                        'classifier D, else max(1, round(0.02 n))'),
-                kernel_teacher="K(x'|x_a) * classifier-score-transform, kernel-candidates draws per anchor",
-                kernel_adapter_training=(
-                    "NLL of verified archive pairs f(x')>f(x)+tau, no distance upper bound, "
-                    "policy frozen, adapter only, Adam reset each population"
-                    if lora else 'none (untrained kernel K0)'))
-            if config.kernel_mode=='distill':
-                result.update(teacher_target='post-ppo-kernel-K(x\'|x_a)-times-classifier-score',
-                              teacher_panel='kernel-candidates-per-evaluated-anchor',
-                              teacher_weight='score transform, self-normalized within each anchor block')
-                if config.kernel_skip_ppo:
-                    result.update(training_phases='kernel-nll-only',
-                                  teacher_target='frozen-pre-nll-kernel-K(x\'|x_a)-times-classifier-score',
-                                  teacher_proposal_snapshot='pre-nll')
-            else:
-                result.update(training_phases='ppo-only',teacher_target=None,teacher_panel=None,
-                    teacher_proposal_snapshot=None,nll_phase_kl=None,
-                    kernel_rows=(f'{config.batch_size-config.kernel_q_rows} of {config.batch_size} evaluated rows '
-                                 'once the classifier is fitted: one K*score candidate per top-archive elite, '
-                                 'unevaluated and new in the batch; fallback rows are behavior draws'),
-                    kernel_ppo_rows=('behavior rows only' if config.kernel_ppo_rows=='behavior'
-                                     else 'all evaluated rows, ratio to the frozen behavior'))
         if config.teacher_prior_temperature!=1:
             tau = f'{config.teacher_prior_temperature:g}'
             result.update(teacher_target=(f'(post-ppo-times-classifier-score)^{tau}'

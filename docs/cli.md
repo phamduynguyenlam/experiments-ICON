@@ -30,18 +30,8 @@ Use `python -u main.py --help` for the available arguments.
 | `--transfer-samples` | Endpoints per eligible anchor, with replacement |
 | `--teacher-warmup-actor fresh-ppo\|skip` | Action before a valid classifier teacher is available |
 | `--fresh-ppo-coef`, `--replay-coef` | Independent coefficients for fresh PPO actor and endpoint NLL |
-| `--latent-dim` | Optional Gaussian policy latent: replay latent shared with the fresh anchor, or sequential-ct-nll latent conditioning |
-| `--sequential-latent anchor\|panel\|training\|fresh` | Sequential NLL endpoint latent when `--latent-dim > 0` or `--generation-order random`: the anchor's generation latent (default), the latent that drew the panel candidate, the anchor's PPO cross-training latent (needs `--cross-training prior`), or a fresh per-anchor latent redrawn every `--latent-refresh-every` NLL steps |
-| `--cross-training prior` | replay-ct-nll with `--latent-dim > 0`, or sequential-ct-nll with `--latent-dim > 0` or `--generation-order random`: PPO trains at fresh latents (and fresh orders) redrawn every `--latent-refresh-every` epochs. Ratios and KL keep the generation probabilities |
-| `--generation-order random` | sequential-ct-nll only (default `natural`). Each sample is generated in its own uniformly random variable order, as in RL-EDA. The order is the argsort of n Gaussian keys appended to the latent, so every place that draws or refreshes a latent also draws a new order: the population, dedup refills, panel candidates, NLL KL prefixes, PPO cross-training (`--cross-training prior`; `--latent-refresh-every 1` matches RL-EDA's fresh permutation each epoch) and NLL endpoints (`--sequential-latent anchor` = generation order of the anchor, `training` = the PPO training order, `fresh` = new orders, `panel` = the order that drew the candidate). With `--latent-dim 0` only the order is crossed. With a latent, latent and order are redrawn together |
 | `--classifier-distance-panel-quantile q` | Needs a minimum distance (`--classifier-min-distance` or adaptive). Caps D at the floor of the q-quantile of candidate-anchor Hamming distances on the latest teacher panel, so D never exceeds what the panel can reach. The pair head then also receives `D/n`. `metrics.csv` adds `transfer_classifier_scheduled_distance` and `transfer_classifier_panel_distance_cap` |
 | `--teacher-best-neighbors` | sequential-ct-nll pairwise classifier teacher: append all unevaluated Hamming-1 neighbours of the best solution (every alternative category per variable) to the teacher panel |
-| `--teacher-perturb-candidates M` | sequential-ct-nll pairwise classifier teacher: append M copies of uniformly chosen top-10 elites, each with `max(1, D)` distinct random mutable variables changed, capped by the number of mutable variables; each replacement is uniform over the other valid categories. Supports NAS binary edges and ternary operations; binary draws retain their original RNG sequence. `teacher_perturb_bits` counts changed variables. With adaptive D, this starts only once `stall_level > 0`. Added candidates get fresh latents (so `--sequential-latent panel` is rejected) and share the classifier-score weighting of the behavior draws. `metrics.csv` adds `teacher_best_neighbor_candidates`, `teacher_perturb_candidates`, `teacher_perturb_bits` and `teacher_extra_weight_mass` (mean teacher weight on added candidates) |
-| `--kernel-mode off\|distill\|evaluate` | sequential-ct-nll with the pairwise classifier teacher, `--latent-dim 0`, natural order, binary problems; see [kernel.md](kernel.md). `distill`: as sequential-ct-nll, but the NLL teacher draws `--kernel-candidates` candidates per evaluated anchor from the anchor-conditioned kernel `K(x'\|x)` and weights them by the classifier score (nothing extra is evaluated). `evaluate`: once the classifier is fitted, `--kernel-q-rows` rows of each population come from the policy and the rest are one `K * score` candidate per top-archive elite, all evaluated; the policy is trained by PPO only, without an NLL phase. Default `off` |
-| `--kernel-skip-ppo` | With `--kernel-mode distill`, skip policy PPO, including warmup; train the policy through kernel teacher NLL + KL only. LoRA verified-pair NLL still runs when `--kernel-train archive` |
-| `--kernel-train none\|archive` | `none`: untrained kernel K0 = frozen policy times a copy bias toward the anchor. `archive` (default): add a conditional LoRA adapter (`--kernel-rank`, default 8) trained each population for `--kernel-steps` (50) Adam steps, lr `--kernel-lr` (0.001), batch `--kernel-batch-size` (128) on verified archive pairs with `f(x') > f(x) + tau` regardless of Hamming distance (distinct solutions) |
-| `--kernel-distance D_K` | Target mean Hamming distance of kernel draws; the copy bias is adapted online to track it. 0 (default) = the classifier's D, else `max(1, round(0.02 n))` |
-| `--kernel-ppo-rows behavior\|all` | Evaluate mode: PPO on the behavior rows only (default) or on every evaluated row, including kernel rows, with ratios to the frozen behavior |
 | `--resume` | Resume a schema-2 population checkpoint into a new run directory |
 | `--debug` | Enable detailed timing and replay update/GPU profiling; disabled by default |
 
@@ -103,3 +93,12 @@ with their previous scale and zero floor, rather than changing objectives
 silently; start a new run to use the new defaults.
 
 For `acquisition-nll`, `--acquisition-nll-reference-size` (128) selects the top evaluated archive solutions used for fitness percentiles; `--acquisition-nll-beta` (10) controls normalized exponential NLL weights. These settings are independent of classifier teacher score settings.
+
+## Disabling fresh PPO
+
+`--fresh-ppo-coef 0` disables fresh actor PPO, including classifier warmup
+and fallback and the sequential PPO phase. Warmup still evaluates samples
+and fills classifier history. NLL keeps its own `--ppo-kl-coef` regularizer.
+Threshold/rank classifiers and `--sequential-teacher empirical` remain supported.
+Latent/cross-latent, learned kernels, and auxiliary/QACT add-ons are removed.
+Use the original Git revision for checkpoints that enabled those paths.

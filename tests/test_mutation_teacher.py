@@ -145,7 +145,7 @@ def test_mutation_teacher_runs_with_exact_fes_and_distance_penalty(algorithm):
 
 def test_mutation_only_allowed_for_matching_pairwise_teacher():
     for changes in (dict(teacher_proposal='behavior'),dict(classifier_type='threshold'),
-                    dict(latent_dim=4),dict(teacher_mutation_eps=-.01),
+                    dict(teacher_mutation_eps=-.01),
                     dict(teacher_prior='behavior',teacher_mutation_eps=.2),
                     dict(sequential_teacher='empirical')):
         with pytest.raises(ValueError):

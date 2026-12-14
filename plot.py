@@ -98,7 +98,7 @@ def method(config):
                 f"/replay={config.get('replay_coef',0)}/history={config.get('history_context',False)}"
                 f"/fitness={config.get('instance_metadata',{}).get('fitness','default')}")
     if config.get('algorithm')=='replay-ct-nll':
-        return (f"replay-ct-nll/h={config['hidden']}/layers={config['layers']}/d={config['latent_dim']}"
+        return (f"replay-ct-nll/h={config['hidden']}/layers={config['layers']}/d={config.get('latent_dim',0)}"
                 f"/prior={config['transfer_teacher_normalization']}/T={config['replay_temperature']:g}"
                 f"/density={config['transfer_density_lambda']:g}/margin={config['transfer_margin_schedule']}"
                 f"/selection={config['replay_selection']}/capacity={config['replay_capacity']}"
