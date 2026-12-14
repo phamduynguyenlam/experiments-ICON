@@ -7,7 +7,7 @@ import torch
 from benchmarks import make_benchmark
 from benchmarks.bot import BOT_METRICS, OptimumCoverage
 from conditional_transfer.acquisition import ACQUISITION_ALGORITHMS, ACQUISITION_FIELDS, AcquisitionICON
-from conditional_transfer.classifier import (CLASSIFIER_FIELDS, DISTANCE_FIELDS, EXTRA_CANDIDATE_FIELDS,
+from conditional_transfer.classifier import (CLASSIFIER_FIELDS, DISTANCE_FIELDS, STALL_DISTANCE_FIELDS, EXTRA_CANDIDATE_FIELDS,
                                              PANEL_CAP_FIELDS)
 from conditional_transfer.margin import MARGIN_FIELDS
 from conditional_transfer.strategy import AUDIT_FIELDS, DEDUP_FIELDS, REUSE_FIELDS, TEACHER_FIELDS, ConditionalICON
@@ -83,6 +83,8 @@ def train_continuous(config, resume=None, *, strategy_factory=None, extra_column
                             'teacher_mutation_candidates_per_anchor_max']
         if config.classifier_distance_schedule=='adaptive':
             columns += DISTANCE_FIELDS
+        if config.classifier_distance_schedule=='stall-increment':
+            columns += STALL_DISTANCE_FIELDS
         if config.classifier_distance_panel_quantile:
             columns += PANEL_CAP_FIELDS
         if config.teacher_perturb_candidates or config.teacher_best_neighbors:

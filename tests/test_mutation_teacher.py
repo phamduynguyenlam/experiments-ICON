@@ -19,7 +19,8 @@ def _config(algorithm='sequential-ct-nll', **changes):
         hidden=5,layers=1,budget=12,batch_size=4,ppo_epochs=2,sequential_nll_epochs=2,
         classifier_steps=1,classifier_batch_size=6,classifier_warmup_fe=4,
         teacher_prior='mutation',teacher_candidates=12,teacher_mutation_eps=.05,
-        classifier_min_distance=6,teacher_audit=False,device='cpu',seed=1)
+        classifier_min_distance=6,classifier_distance_schedule='fixed',classifier_distance_mode='label',
+        teacher_audit=False,device='cpu',seed=1)
     values.update(changes)
     return Config(**values).validate()
 

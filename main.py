@@ -79,9 +79,10 @@ class Config:
     classifier_rank_rho: float = .05
     classifier_rank_kappa: float = .5
     classifier_margin_schedule: str = 'auto'
-    classifier_min_distance: int = 0
-    classifier_distance_mode: str = 'label'
-    classifier_distance_schedule: str = 'fixed'
+    classifier_min_distance: int | None = None
+    classifier_distance_mode: str | None = None
+    classifier_distance_schedule: str | None = None
+    classifier_distance_stall_rounds: int = 50
     classifier_distance_step_fraction: float = .02
     classifier_distance_max_fraction: float = .25
     classifier_distance_fe_fraction: float = .02
@@ -134,6 +135,15 @@ class Config:
         if self.classifier_type is None:
             self.classifier_type = ('pairwise' if self.algorithm in ('classifier-ct-nll','sequential-ct-nll',
                                                                      *ACQUISITION_ALGORITHMS) else 'threshold')
+        default_stall_distance = self.algorithm=='classifier-ct-nll' and self.classifier_type=='pairwise' and self.n>=6
+        if self.classifier_min_distance is None:
+            self.classifier_min_distance = 6 if default_stall_distance else 0
+        if self.classifier_distance_schedule is None:
+            self.classifier_distance_schedule = ('stall-increment' if default_stall_distance
+                                                 and self.classifier_min_distance>0 else 'fixed')
+        if self.classifier_distance_mode is None:
+            self.classifier_distance_mode = ('train-filter' if self.classifier_distance_schedule=='stall-increment'
+                                             else 'label')
         if self.teacher_score_transform is None:
             self.teacher_score_transform = 'exponential' if self.algorithm in ('classifier-ct-nll','sequential-ct-nll') else 'identity'
         if self.teacher_score_power is None:
@@ -164,7 +174,7 @@ class Config:
             raise ValueError('Invalid classifier-distance-mode')
         if self.classifier_distance_mode=='train-filter' and not (
                 self.classifier_type=='pairwise' and self.classifier_signal=='fitness'
-                and self.classifier_min_distance>0 and self.classifier_distance_schedule=='fixed'
+                and self.classifier_min_distance>0 and self.classifier_distance_schedule in ('fixed','stall-increment')
                 and not self.classifier_distance_panel_quantile
                 and self.algorithm!='replay-ct-nll'
                 and (self.algorithm!='sequential-ct-nll' or self.sequential_teacher=='classifier')):
@@ -217,6 +227,12 @@ class Config:
                 raise ValueError('Adaptive distance fractions must lie in [0, 1], with positive step and max')
             if type(self.classifier_distance_stall_fe) is not int or self.classifier_distance_stall_fe<1:
                 raise ValueError('classifier-distance-stall-fe must be a positive integer')
+        if self.classifier_distance_schedule=='stall-increment':
+            if (self.classifier_type!='pairwise' or self.algorithm=='replay-ct-nll'
+                    or self.classifier_min_distance<1 or self.classifier_distance_mode!='train-filter'):
+                raise ValueError('stall-increment requires pairwise train-filter with positive min distance')
+            if type(self.classifier_distance_stall_rounds) is not int or self.classifier_distance_stall_rounds<1:
+                raise ValueError('classifier-distance-stall-rounds must be a positive integer')
         if type(self.dedup_max_blocks) is not int or self.dedup_max_blocks<0:
             raise ValueError('dedup-max-blocks must be a nonnegative integer')
         for name, choices in CHOICES.items():
@@ -352,8 +368,14 @@ class Config:
             if self.classifier_distance_schedule=='fixed':
                 for name in ('classifier_distance_schedule','classifier_distance_step_fraction',
                              'classifier_distance_max_fraction','classifier_distance_fe_fraction',
-                             'classifier_distance_stall_fe'):
+                             'classifier_distance_stall_fe','classifier_distance_stall_rounds'):
                     settings.pop(name)
+            elif self.classifier_distance_schedule=='stall-increment':
+                for name in ('classifier_distance_step_fraction','classifier_distance_max_fraction',
+                             'classifier_distance_fe_fraction','classifier_distance_stall_fe'):
+                    settings.pop(name)
+            else:
+                settings.pop('classifier_distance_stall_rounds')
             if self.teacher_warmup_actor=='skip' and self.algorithm=='teacher-nll':
                 for name in ('ppo_clip','ppo_entropy_coef','surrogate_clipping','reward','utility_scale'):
                     settings.pop(name)
@@ -398,7 +420,7 @@ CHOICES = {
     'algorithm': ('replay-ct-nll','teacher-nll','classifier-ct-nll','sequential-ct-nll',*ACQUISITION_ALGORITHMS),
     'acquisition_warmup_update': ('skip','train'),
     'dedup_evaluations': ('off','archive','reuse'),
-    'classifier_distance_schedule': ('fixed','adaptive'),
+    'classifier_distance_schedule': ('fixed','adaptive','stall-increment'),
     'sequential_teacher': ('classifier','empirical'),
     'problem': ('qubo','nk','nk3','bot','nasbench101'),
     'surrogate_clipping': ('on','off'),
@@ -424,7 +446,7 @@ def parser():
         if isinstance(field.default,bool):
             cli.add_argument(flag,action=argparse.BooleanOptionalAction,default=field.default)
             continue
-        kind = int if field.name in ('hidden','layers','sequential_nll_epochs') else float if field.name in ('teacher_score_power','teacher_prob_floor','teacher_prior_temperature') else (
+        kind = int if field.name in ('hidden','layers','sequential_nll_epochs','classifier_min_distance') else float if field.name in ('teacher_score_power','teacher_prob_floor','teacher_prior_temperature') else (
             str if field.default is None else type(field.default))
         cli.add_argument(flag,type=kind,default=field.default,choices=CHOICES.get(field.name))
     return cli

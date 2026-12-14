@@ -28,6 +28,8 @@ CLASSIFIER_FIELDS = (
 
 DISTANCE_FIELDS = ('transfer_classifier_min_distance','transfer_classifier_stall_level',
                    'transfer_classifier_distance_from_fe','transfer_classifier_fe_since_improvement')
+STALL_DISTANCE_FIELDS = ('transfer_classifier_min_distance','transfer_classifier_stall_rounds',
+                         'transfer_classifier_distance_raises','transfer_classifier_rounds_since_improvement')
 PANEL_CAP_FIELDS = ('transfer_classifier_min_distance','transfer_classifier_scheduled_distance',
                     'transfer_classifier_panel_distance_cap')
 EXTRA_CANDIDATE_FIELDS = ('teacher_best_neighbor_candidates','teacher_perturb_candidates','teacher_perturb_bits',
@@ -386,6 +388,7 @@ class PairwiseClassifierTeacher(ClassifierTeacher):
         self.best_fitness = None
         self.last_improvement_fe = self.last_raise_fe = 0
         self.stall_level = 0
+        self.stall_rounds = self.distance_raises = self.rounds_since_improvement = 0
         # classifier-distance-panel-quantile: D is capped by the given quantile of the
         # candidate-anchor Hamming distances of the latest teacher panel.
         self.panel_distance_cap = None
@@ -397,7 +400,8 @@ class PairwiseClassifierTeacher(ClassifierTeacher):
     @property
     def conditioned_distance(self):
         """The pair head receives D/n because D changes during the run."""
-        return self.adaptive_distance or bool(self.config.classifier_distance_panel_quantile)
+        return (self.adaptive_distance or self.config.classifier_distance_schedule=='stall-increment'
+                or bool(self.config.classifier_distance_panel_quantile))
 
     def _make_model(self):
         if self.conditioned_distance:
@@ -423,6 +427,8 @@ class PairwiseClassifierTeacher(ClassifierTeacher):
 
     @property
     def scheduled_distance(self):
+        if self.config.classifier_distance_schedule=='stall-increment':
+            return min(len(self.action_sizes),self.config.classifier_min_distance+self.distance_raises)
         if not self.adaptive_distance:
             return self.config.classifier_min_distance
         return min(self.distance_cap,self.distance_from_fe+self.stall_level*self.distance_step)
@@ -502,9 +508,20 @@ class PairwiseClassifierTeacher(ClassifierTeacher):
 
     def observe(self, solutions, rewards):
         super().observe(solutions,rewards)
-        if not self.adaptive_distance or not len(rewards):
+        if self.config.classifier_distance_schedule not in ('adaptive','stall-increment') or not len(rewards):
             return
         batch_best = rewards.detach().double().max().item()
+        if self.config.classifier_distance_schedule=='stall-increment':
+            if self.best_fitness is None or batch_best>self.best_fitness:
+                self.best_fitness = batch_best
+                self.stall_rounds = self.rounds_since_improvement = 0
+            else:
+                self.stall_rounds += 1
+                self.rounds_since_improvement += 1
+                if self.stall_rounds>=self.config.classifier_distance_stall_rounds:
+                    self.distance_raises += 1
+                    self.stall_rounds = 0
+            return
         if self.best_fitness is None or batch_best>self.best_fitness:
             self.best_fitness = batch_best
             self.last_improvement_fe = self.last_raise_fe = self.past_fe
@@ -520,6 +537,11 @@ class PairwiseClassifierTeacher(ClassifierTeacher):
                            transfer_classifier_stall_level=self.stall_level,
                            transfer_classifier_distance_from_fe=self.distance_from_fe,
                            transfer_classifier_fe_since_improvement=self.past_fe-self.last_improvement_fe)
+        elif self.config.classifier_distance_schedule=='stall-increment':
+            metrics.update(transfer_classifier_min_distance=self.min_distance,
+                           transfer_classifier_stall_rounds=self.stall_rounds,
+                           transfer_classifier_distance_raises=self.distance_raises,
+                           transfer_classifier_rounds_since_improvement=self.rounds_since_improvement)
         if self.config.classifier_distance_panel_quantile:
             metrics.update(transfer_classifier_min_distance=self.min_distance,
                            transfer_classifier_scheduled_distance=self.scheduled_distance,
@@ -532,6 +554,9 @@ class PairwiseClassifierTeacher(ClassifierTeacher):
             state['distance_mode'] = self.config.classifier_distance_mode
         if self.adaptive_distance:
             state['distance_schedule'] = (self.best_fitness,self.last_improvement_fe,self.last_raise_fe,self.stall_level)
+        elif self.config.classifier_distance_schedule=='stall-increment':
+            state['stall_distance_schedule'] = (self.best_fitness,self.stall_rounds,
+                                                 self.distance_raises,self.rounds_since_improvement)
         if self.config.classifier_distance_panel_quantile:
             state['panel_distance_cap'] = self.panel_distance_cap
         return state
@@ -544,6 +569,11 @@ class PairwiseClassifierTeacher(ClassifierTeacher):
             if 'distance_schedule' not in state:
                 raise ValueError('Classifier checkpoint is missing the adaptive distance schedule')
             self.best_fitness,self.last_improvement_fe,self.last_raise_fe,self.stall_level = state['distance_schedule']
+        elif self.config.classifier_distance_schedule=='stall-increment':
+            if 'stall_distance_schedule' not in state:
+                raise ValueError('Classifier checkpoint is missing the stall distance schedule')
+            (self.best_fitness,self.stall_rounds,self.distance_raises,
+             self.rounds_since_improvement) = state['stall_distance_schedule']
         if self.config.classifier_distance_panel_quantile:
             if 'panel_distance_cap' not in state:
                 raise ValueError('Classifier checkpoint is missing the panel distance cap')

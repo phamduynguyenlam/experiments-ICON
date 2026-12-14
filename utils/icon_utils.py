@@ -74,13 +74,20 @@ def policy_metadata(policy, config):
                 f'floor({config.classifier_distance_fe_fraction}*{n}*FE/budget)'
                 f'+stall_level*round({config.classifier_distance_step_fraction}*{n})); stall_level+=1 every '
                 f'{config.classifier_distance_stall_fe} FE without best improvement, reset to 0 on improvement'))
+    if config.classifier_distance_schedule=='stall-increment':
+        result.update(classifier_distance_feature='normalized-hamming-and-D_t/n-inputs-to-pair-head',
+            classifier_distance_rule=(f'D_t=min(n,{config.classifier_min_distance}+raises); raises+=1 after '
+                f'{config.classifier_distance_stall_rounds} consecutive rounds without a new best; '
+                'the stall counter resets on improvement and D_t remains at its current value'))
     if config.classifier_distance_panel_quantile:
         result.update(classifier_distance_cap=(f'D=min(scheduled D, floor(q{config.classifier_distance_panel_quantile:g} '
                                                "of hamming(panel candidate, anchor) on the latest panel))"),
                       classifier_distance_feature='normalized-hamming-and-D/n-inputs-to-pair-head')
     if config.classifier_distance_mode=='train-filter':
         result.update(improvement_label="f(x')>f(x)+tau",
-                      classifier_training_filter=f"hamming(x',x)>={config.classifier_min_distance}",
+                      classifier_training_filter=("hamming(x',x)>=D_t" if
+                          config.classifier_distance_schedule=='stall-increment' else
+                          f"hamming(x',x)>={config.classifier_min_distance}"),
                       classifier_validation_filter='same as training',
                       classifier_distance_mode='train-filter')
     if config.teacher_best_neighbors:
