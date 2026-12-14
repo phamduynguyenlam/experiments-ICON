@@ -404,9 +404,6 @@ class RL_EDA_generator(torch.nn.Module):
             else:
 
                 out = self.input_layer(data_input, order_variables)
-                if hasattr(self,'history'):
-                    bias = self.history.biases()
-                    out = out+bias[torch.arange(len(bias),device=bias.device)[:,None],order_variables]
                 out = self.activation(out)
                 
                 for hidden_layer in self.list_hidden_layer:
@@ -447,8 +444,6 @@ class RL_EDA_generator(torch.nn.Module):
                 output = self.input_layer(data_input)
             else:
                 out = self.input_layer(data_input)
-                if hasattr(self,'history'):
-                    out = out+self.history.biases()[:,None]
                 out = self.activation(out)
                 
                 for hidden_layer in self.list_hidden_layer:

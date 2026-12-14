@@ -1,4 +1,4 @@
-"""Portable experiment names shared by OLCO, sweeps, and the RL-EDA adapter."""
+"""Portable experiment names shared by ICON, sweeps, and the RL-EDA adapter."""
 from datetime import datetime, timedelta, timezone
 import hashlib
 import re
@@ -50,72 +50,15 @@ def run_directory_name(config, started_at=None):
     bot = dict(bot_k=config.bot_k,bot_modes=config.bot_modes) if config.problem=='bot' else {}
     problem = problem_label(config.problem,config.n,config.epistasis,
                             config.instance_source,config.instance,config.seed,**bot)
-    if config.training_objective=='expert-ppo':
-        fields = (config.value_expert_lr,config.gate_expert_lr,config.ppo_kl_coef,config.ppo_clip,config.resolved_surrogate_clipping,config.ppo_entropy_coef,
-                  config.ppo_epochs,config.ppo_uniform_mix,config.lr,config.hidden,config.layers,config.latent_dim)
-        tag = hashlib.sha256(repr(fields).encode()).hexdigest()[:6]
-        return experiment_name(f'olco-expert-ppo-{tag}',problem,started_at)
-    if config.uses_teacher_actor:
-        fields = ('transfer_samples','transfer_delta','ppo_kl_coef','ppo_uniform_mix',
-                  'ppo_epochs','hidden','layers','lr','grad_clip','batch_size')
-        settings = tuple((key,value) for key,value in config.to_dict().items()
-                         if key in fields or key.startswith(('classifier_','teacher_')) and
-                         key!='teacher_order')
-        settings += (config.trainer_objective_id,)
-        if config.history_context:
-            settings += (config.history_window,config.history_hidden,config.history_dim)
-        if config.actor_objective=='teacher-ppo' or config.teacher_warmup_actor=='fresh-ppo':
-            settings += (config.resolved_surrogate_clipping,config.ppo_clip)
-        tag = hashlib.sha256(repr(settings).encode()).hexdigest()[:6]
-        order = '-random-order' if config.teacher_order=='random' else ''
-        prior = f'-{config.teacher_prior}' if config.actor_objective=='teacher-nll' else ''
-        history = '-history' if config.history_context else ''
-        return experiment_name(f'olco-{config.actor_objective}{order}{prior}{history}-{tag}',problem,started_at)
-    if config.training_objective=='pairwise':
-        fields = ('transfer_eta','transfer_scale_mode','transfer_scale_window','transfer_scale_eps',
-                  'transfer_scale_fallback','transfer_scale','hidden','layers','ppo_uniform_mix')
-        if config.uses_replay_buffer:
-            fields += ('replay_pool_size','replay_capacity','replay_selection','replay_topk')
-        settings = tuple(getattr(config,key) for key in fields)
-        tag = hashlib.sha256(repr(settings).encode()).hexdigest()[:6]
-        return experiment_name(f'olco-pairwise-{config.pairwise_source}-{tag}',problem,started_at)
-    ignored = {'transfer_teacher'}
-    if config.transfer_margin_schedule=='fixed':
-        ignored.update(key for key in config.to_dict() if key.startswith('transfer_margin_'))
-    if config.transfer_density_lambda==0:
-        ignored.update(('transfer_density_lambda','transfer_density_bandwidth'))
-    if config.transfer_teacher=='classifier':
-        ignored.update(('replay_temperature','transfer_teacher_normalization'))
-    settings = tuple((key,value) for key,value in config.to_dict().items()
-                     if key.startswith(('replay_','transfer_')) and key not in ignored)
-    if config.transfer_teacher=='classifier':
-        settings += tuple((key,value) for key,value in config.to_dict().items()
-                          if key.startswith(('classifier_','teacher_')) and
-                          key not in ('teacher_actor_samples','teacher_warmup_actor','teacher_order'))
+    settings = {k:v for k,v in config.to_dict().items() if k not in
+                ('out','device','log_every','save_every','threads','seed')}
     tag = hashlib.sha256(repr(settings).encode()).hexdigest()[:6]
-    mode = 'ct-relative' if config.transfer_loss=='relative' else 'replay-conditional-transfer'
-    if config.transfer_teacher=='classifier':
-        sampling = 'verified' if config.teacher_evaluation=='verified' else 'sampled'
-        mode = f'ct-classifier-{sampling}-{config.teacher_prior}'
-    elif config.transfer_density_lambda>0:
-        mode = f'{mode}-density' if config.transfer_loss=='relative' else 'ct-nll-density'
-    if config.transfer_margin_schedule=='retained-mass':
-        mode = f'ct-{config.transfer_loss}-margin'
-    prefix = 'olco-pv'
-    if config.fresh_ppo_coef!=1:
-        prefix += f'-ppo{config.fresh_ppo_coef:g}'
-    if config.resolved_surrogate_clipping=='off':
-        prefix += '-nc'
-    algorithm = f'{prefix}-{mode}-d{config.latent_dim}-{tag}'
-    if config.hidden!=64:
-        algorithm += f'-h{config.hidden}'
-    return experiment_name(algorithm,problem,started_at)
+    classifier = f'-{config.classifier_type}' if config.algorithm=='teacher-nll' else ''
+    return experiment_name(f'icon-{config.algorithm}{classifier}-{tag}',problem,started_at)
 
 
 def rl_eda_algorithm(config):
     """Compact soft label; digest distinguishes iteration/chunk settings on Windows."""
-    if getattr(config,'history_context',False):
-        return f'rl-eda-history-w{config.history_window}-h{config.history_hidden}-d{config.history_dim}'
     if getattr(config,'replay_coef',0)>0:
         return 'rl-eda-preference-transfer'
     if config.train_pairing!='sinkhorn-soft':

@@ -18,8 +18,6 @@ def config_log_values(config, out):
         values.update(classifier_distance_mode='train-filter',
                       classifier_training_filter=config.get('classifier_training_filter'),
                       improvement_label=config.get('improvement_label'))
-    if config.get('history_context'):
-        values.update({key:config[key] for key in ('history_context','history_window','history_hidden','history_dim')})
     if config['problem']=='bot':
         values.update({key:config[key] for key in ('n','bot_k','bot_modes','raw_optimum','instance_sha256')})
     if config.get('training_objective')=='expert-ppo':

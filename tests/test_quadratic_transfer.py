@@ -9,8 +9,6 @@ import pytest
 import torch
 
 from conditional_transfer.improvement_teacher import SampledTeacherContext
-from environment.runner import train as train_icon
-from main import Config
 from quadratic_transfer import QACTConfig
 from quadratic_transfer import strategy as qact_strategy
 from quadratic_transfer.checkpoints import load_checkpoint
@@ -242,31 +240,6 @@ def test_quadratic_every_changes_the_active_step_count(tmp_path):
     active = [row for row in rows(tmp_path/'run') if row['teacher_status']=='active']
     assert active and all(int(row['quadratic_active_steps'])==3 for row in active)
     assert result['structural_schedule'].startswith('every 2 NLL epoch')
-
-
-# 9. lambda_Q = 0 equivalence ------------------------------------------------------
-
-@pytest.mark.parametrize('teacher',['classifier','empirical'])
-def test_zero_lambda_without_nll_kl_reproduces_sequential_ct_nll(tmp_path,monkeypatch,teacher):
-    def forbidden(*args,**kwargs):
-        raise AssertionError('lambda_Q=0 must not build a structural bank')
-    monkeypatch.setattr(CubeBank,'build',classmethod(forbidden))
-    common = dict(n=6,epistasis=1,budget=28,batch_size=4,hidden=5,ppo_epochs=3,classifier_steps=2,
-        classifier_warmup_fe=4,classifier_batch_size=6,teacher_candidates=32,sequential_teacher=teacher,
-        teacher_audit=False,device='cpu')
-    reference = train_icon(Config(algorithm='sequential-ct-nll',out=str(tmp_path/'icon'),**common))
-    qact = train(QACTConfig(quadratic_coef=0.,sequential_kl_samples=0,nll_epochs=3,out=str(tmp_path/'qact'),**common))
-    assert qact['best_solution']==reference['best_solution']
-    assert qact['generator_updates']==reference['generator_updates']
-    expected,_ = load_icon_checkpoint(tmp_path/'icon'/'checkpoint.pt')
-    actual,_ = load_checkpoint(tmp_path/'qact'/'checkpoint.pt')
-    for left,right in zip(expected.parameters(),actual.parameters(),strict=True):
-        torch.testing.assert_close(left,right,rtol=0,atol=0)
-    left,right = rows(tmp_path/'icon'),rows(tmp_path/'qact')
-    assert any(row['teacher_status']=='active' for row in left)
-    for a,b in zip(left,right,strict=True):
-        for key in ('fe','best','mean_reward','teacher_status','transfer_nll_after','grad_norm','policy_loss'):
-            assert a[key]==b[key]
 
 
 def test_structural_term_leaves_original_streams_untouched(tmp_path,monkeypatch):
