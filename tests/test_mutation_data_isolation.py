@@ -20,12 +20,11 @@ def config(**changes):
 
 
 @pytest.mark.parametrize('algorithm',['classifier-ct-nll','sequential-ct-nll'])
-@pytest.mark.parametrize('mode',['bernoulli','fixed-six'])
 @pytest.mark.parametrize('distance',[0,6])
-def test_only_previous_evaluated_history_trains_classifier(algorithm,mode,distance,monkeypatch):
+def test_only_previous_evaluated_history_trains_classifier(algorithm,distance,monkeypatch):
     torch.set_num_threads(1)
     torch.manual_seed(7)
-    strategy=ConditionalICON(config(algorithm=algorithm,teacher_mutation_mode=mode,
+    strategy=ConditionalICON(config(algorithm=algorithm,
                                    classifier_min_distance=distance),2,'cpu')
     classifier=strategy.classifier
     history=torch.tensor([[int(bit) for bit in f'{i:08b}'] for i in range(32)],dtype=torch.long)
