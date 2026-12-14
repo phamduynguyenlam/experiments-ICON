@@ -20,7 +20,7 @@ To run a nervergrad algorithm such as DiscreteDE the command line is :
 
 From the ICON repository root (the Nevergrad runner now lives in `baseline/`):
 
-python baseline/main_nevergrad.py DiscreteDE QUBO 128 0
+python baseline/main_nevergrad.py --algorithm DiscreteDE --problem qubo --n 128 --epistasis 0 --instance 1
 
 
 ## Other EDAs
