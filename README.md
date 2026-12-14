@@ -4,16 +4,18 @@ ICON runs online black-box combinatorial optimization with one masked
 autoregressive MLP per variable. The runtime supports empirical replay, classifier NLL, simultaneous PPO + NLL,
 sequential PPO then NLL, and evaluated teacher acquisition:
 
+- **Classifier CT-NLL** fits fresh PPO and conditional NLL from a
+  classifier-weighted teacher panel. This is the default algorithm; it uses
+  hidden 20, one layer and fixed natural order.
 - **Replay CT-NLL** fits fresh PPO and empirical conditional replay NLL
-  with prefix KL. The default replay preset uses hidden 20, one layer
-  and fixed natural order.
+  with prefix KL.
 - **Teacher NLL** fits the joint NLL of endpoints drawn from a frozen
   classifier-weighted panel, with prefix KL. The classifier can use either
   a fitness threshold or a pair of encodings.
 
 ```powershell
 python -m pip install -e ".[dev]"
-python -u main.py --algorithm replay-ct-nll --device cuda:0 --seed 0
+python -u main.py --device cuda:0 --seed 0
 ```
 
 See the [CLI](docs/cli.md), [replay formulation](docs/continuous_replay.md)
