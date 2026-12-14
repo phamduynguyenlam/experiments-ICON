@@ -1,11 +1,12 @@
 # ICON
 
 ICON runs online black-box combinatorial optimization with one masked
-autoregressive MLP per variable. The runtime has two algorithms:
+autoregressive MLP per variable. The runtime supports empirical replay, classifier NLL, simultaneous PPO + NLL,
+sequential PPO then NLL, and evaluated teacher acquisition:
 
 - **Replay CT-NLL** fits fresh PPO and empirical conditional replay NLL
   with prefix KL. The default replay preset uses hidden 20, one layer
-  and no latent. Optional generation latents are available for replay.
+  and fixed natural order.
 - **Teacher NLL** fits the joint NLL of endpoints drawn from a frozen
   classifier-weighted panel, with prefix KL. The classifier can use either
   a fitness threshold or a pair of encodings.
@@ -23,11 +24,6 @@ and [classifier teacher](docs/teacher_actors.md). ICON and the standalone
 
 The classifier teacher also supports an [evaluated-batch mutation
 panel](docs/mutation_teacher.md) for sequential and simultaneous PPO + NLL.
-
-The separate [auxiliary transfer add-on](auxiliary_transfer/README.md) trains
-an independent proposal policy with quality-constrained collision entropy and
-uses its classifier-weighted samples to train the main policy. Run it with
-`python -m auxiliary_transfer`.
 
 New checkpoints use schema 2. To resume a checkpoint before it reaches its
 budget, run `python -u main.py --resume PATH --device cuda:0`. Resume writes a

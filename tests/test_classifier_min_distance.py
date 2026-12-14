@@ -80,7 +80,7 @@ def test_model_sees_the_distance_and_panel_matches_pairs():
 
 
 def test_empirical_teacher_skips_close_improvements():
-    cfg = config(sequential_teacher='empirical',latent_dim=0)
+    cfg = config(sequential_teacher='empirical')
     classifier = PairwiseClassifierTeacher(cfg,(2,)*6,'cpu')
     pool = torch.tensor([[1,0,0,0,0,0],[1,1,1,0,0,0]])
     for row,fitness in zip(pool.tolist(),(1.,3.)):

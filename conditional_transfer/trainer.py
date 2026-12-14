@@ -17,7 +17,7 @@ LOSS_FIELDS = ('policy_loss','grad_norm','fresh_policy_loss','ppo_actor_loss','f
     'teacher_nll_joint_before','teacher_nll_joint_after','teacher_fresh_prefix_kl_before',
     'teacher_fresh_prefix_kl_after','teacher_train_endpoints','teacher_train_endpoints_unique',
     'teacher_selected_novel_count','teacher_selected_novel_fraction','teacher_selected_score_mean',
-    'teacher_resampling_seconds','actor_update_seconds','latent_refreshes','training_latent_l2')
+    'teacher_resampling_seconds','actor_update_seconds')
 SEQUENTIAL_KL_FIELDS = ('sequential_nll_kl_before','sequential_nll_kl_after',
                         'sequential_nll_kl_penalty','sequential_kl_samples',
                         'sequential_kl_entropy_before','sequential_kl_entropy_after')
@@ -38,10 +38,9 @@ def _step(loss, policy, optimizer, clip, profile=None):
 
 
 def train_replay(policy, optimizer, X, rewards, latents, old, config, transfer=None, *, warmup=False,
-                 latent_rng=None, replay_latent_rng=None, latent_out=None):
-    """latent_out, when a list, receives the final training latents (the generation latents
-    unless prior cross-training refreshed them)."""
-    actor_coef = 1. if warmup else config.fresh_ppo_coef
+                 ):
+    """Fresh actor and optional empirical replay; a zero actor coefficient also skips warmup."""
+    actor_coef = config.fresh_ppo_coef
     if config.reward=='rank':
         advantages = rank_advantages(rewards)
     elif len(rewards)>1:
@@ -51,7 +50,6 @@ def train_replay(policy, optimizer, X, rewards, latents, old, config, transfer=N
         advantages = torch.zeros_like(rewards)
 
     train_latents = latents
-    refreshes = 0
     profile = None
 
     def losses():
@@ -67,25 +65,13 @@ def train_replay(policy, optimizer, X, rewards, latents, old, config, transfer=N
             nll = transfer.loss(policy) if transfer is not None else None
         return fresh,actor,entropy,kl,ratio,clip_fraction,nll
 
-    if not (actor_coef or config.ppo_kl_coef or config.ppo_entropy_coef or transfer is not None):
+    if not actor_coef and transfer is None:
         return 0,dict(policy_loss=0.,grad_norm=0.)
     started = perf_counter() if config.debug else None
     if config.debug and config.algorithm=='replay-ct-nll':
         profile = UpdateProfile(X.device)
     try:
         for epoch in range(config.ppo_epochs):
-            if config.cross_training=='prior' and epoch%config.latent_refresh_every==0:
-                if latent_rng is None:
-                    raise ValueError('Prior cross-training needs an independent latent RNG')
-                train_latents = torch.randn(latents.shape,generator=latent_rng,dtype=latents.dtype).to(latents.device)
-                if transfer is not None:
-                    transfer.anchor_latents = train_latents[transfer.anchor_rows].detach()
-                refreshes += 1
-            if transfer is not None and config.replay_latent_sampling=='uniform-batch':
-                if replay_latent_rng is None:
-                    raise ValueError('Uniform batch replay latents need an independent RNG')
-                indices = torch.randint(len(train_latents),(transfer.columns.numel(),),generator=replay_latent_rng)
-                transfer.endpoint_latents = train_latents[indices.to(train_latents.device)].detach()
             optimizer.zero_grad(set_to_none=True)
             fresh,_,_,_,_,_,nll = losses()
             loss = fresh if nll is None else fresh+config.replay_coef*nll
@@ -105,14 +91,9 @@ def train_replay(policy, optimizer, X, rewards, latents, old, config, transfer=N
             ppo_clip_fraction=clip_fraction.item())
         if config.debug:
             metrics['actor_update_seconds'] = perf_counter()-started
-        if config.cross_training=='prior':
-            metrics.update(latent_refreshes=refreshes,
-                           training_latent_l2=(train_latents-latents).norm(dim=-1).mean().item())
         if nll is not None:
             metrics.update(transfer_nll_before=transfer.old_nll,transfer_nll_after=nll.item(),
                            transfer_loss_weighted=weighted)
-    if latent_out is not None:
-        latent_out.append(train_latents.detach())
     return config.ppo_epochs,{**metrics,**profile_metrics}
 
 

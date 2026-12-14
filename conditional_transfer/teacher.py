@@ -35,7 +35,6 @@ class ConditionalTransferContext:
     anchor_latents: torch.Tensor
     chunk_size: int
     old_nll: float | None = None
-    endpoint_latents: torch.Tensor | None = None
 
     @classmethod
     @torch.no_grad()
@@ -85,19 +84,8 @@ class ConditionalTransferContext:
 
     def loss(self, policy):
         columns = self.columns.flatten()
-        if self.endpoint_latents is not None:
-            picks = columns
-            final_inverse = torch.arange(len(columns),device=columns.device)
-            latents = self.endpoint_latents
-        elif self.anchor_latents.shape[-1]==0:
-            picks,inverse = columns.unique(return_inverse=True)
-            final_inverse = inverse
-            latents = self.anchor_latents[:1].expand(len(picks),-1)
-        else:
-            row_ids = torch.arange(len(self.anchor_rows),device=columns.device).repeat_interleave(self.columns.shape[1])
-            pairs,final_inverse = torch.stack((row_ids,columns),dim=1).unique(dim=0,return_inverse=True)
-            picks = pairs[:,1]
-            latents = self.anchor_latents[pairs[:,0]]
+        picks,final_inverse = columns.unique(return_inverse=True)
+        latents = self.anchor_latents[:1].expand(len(picks),-1)
         logs = torch.cat([policy.log_prob(x,z).double() for x,z in zip(
             self.solutions[picks].split(self.chunk_size),latents.split(self.chunk_size),strict=True)])
         return sampled_endpoint_nll(logs[final_inverse],dimension=self.solutions.shape[1])

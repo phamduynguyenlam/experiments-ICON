@@ -24,34 +24,6 @@ skip NLL when the policy mostly generates novel solutions. Neither panel nor
 fresh anchor fitness is added to classifier history until both phases finish;
 only the fresh batch costs FE.
 
-With `--latent-dim d > 0`, sequential-ct-nll uses the latent-conditioned
-policy `q(x) = E_{z~N(0,I)} q(x|z)` in both phases. PPO trains each fresh
-solution at its generation latent, as before, unless `--cross-training prior`
-is set: then PPO trains at fresh Gaussian latents redrawn every
-`--latent-refresh-every` epochs, while ratios and KL keep the frozen
-generation-latent probabilities, exactly as in replay-ct-nll. Each panel candidate is drawn
-from the post-PPO policy at its own fresh Gaussian latent. Prior and proposal
-are both the post-PPO marginal, so the self-normalized weights depend only on
-the score and no marginal density is needed. The NLL-phase KL samples prefixes
-at fresh latents and compares `q_new(.|z)` with `q_theta(.|z)` at the same `z`.
-`--sequential-latent` chooses the latent under which an endpoint is scored:
-- `anchor` (default) trains `-log q_theta(x'|z_a)` for endpoints drawn for
-  anchor `a`, so the anchor's generation latent learns the anchor-conditional
-  teacher `T(.|x_a)`;
-- `panel` trains `-log q_theta(x'|z')` at the latent that generated `x'`,
-  i.e. distillation of the joint `(z, x')` teacher;
-- `training` (requires `--cross-training prior`) uses anchor `a`'s final PPO
-  cross-training latent, so both phases condition on the same training latent;
-- `fresh` gives the endpoints of anchor `a` a new shared Gaussian latent,
-  independent of the generation and PPO latents and redrawn every
-  `--latent-refresh-every` NLL steps (works with or without cross-training).
-
-Example: cross-latent PPO with NLL at independent latents:
-`--latent-dim 16 --cross-training prior --sequential-latent fresh`.
-Latent random streams are only drawn when `d > 0`, so unconditional runs keep
-their trajectories. Tempering (`tau < 1`) needs the marginal density and
-therefore requires `--latent-dim 0`.
-
 `--teacher-prior-temperature tau` (sequential only, `0 < tau <= 1`, default 1)
 tempers the teacher target to `p_a ∝ (q_new(x) * s_a(x))^tau`. This is the
 closed-form solution of `min_q KL(q || q_new) - E_q[log s_a] - alpha * H(q)`
@@ -89,7 +61,7 @@ Every Adam update resamples two endpoints per anchor from that fixed panel.
 The total loss is fresh per-bit PPO plus coefficient 1 times endpoint joint
 NLL divided by the problem dimension, plus coefficient 1 times the exact
 behavior-to-live categorical KL on fresh prefixes, averaged over variables.
-The KL appears once. Fresh PPO continues during classifier warmup. The
+The KL appears once. Fresh PPO continues during classifier warmup unless `--fresh-ppo-coef 0` is set. The
 classifier only sees the current evaluated batch after the actor update.
 No classifier credibility cutoff is applied to the exponential target.
 
@@ -111,20 +83,6 @@ The archive retains a pool of 512 unique encodings with a top-128 elite view.
 Each eligible anchor draws two endpoints once per round. The current
 population is inserted into the archive after updates. Repeated evaluations
 continue to follow the selected benchmark's oracle semantics.
-
-Use `--latent-dim 16 --cross-training prior --latent-refresh-every 5` for
-cross-latent training. Generation always draws from the original Gaussian.
-Fresh PPO and replay endpoints share each anchor's new training latent,
-refreshed every five Adam steps. The ratio denominator and KL reference
-remain the frozen probabilities at the generation latent. Replay endpoint
-indices remain fixed through the population. The independent training RNG
-is derived from the run seed and population index.
-
-`--replay-latent-sampling uniform-batch` draws a latent index uniformly
-with replacement for every replay endpoint at every Adam step. The pool is
-the full current training batch, including anchors without eligible replay.
-With cross-training disabled, this is the generation-latent batch. With prior
-cross-training enabled, this is the refreshed Gaussian training batch.
 
 Use `--debug` on a short replay run to log accumulated wall and CUDA
 milliseconds over the Adam steps in each population. Fresh timing includes

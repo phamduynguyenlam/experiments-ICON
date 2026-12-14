@@ -29,11 +29,6 @@ class Config:
     instance: str | None = None
     instance_path: str | None = None
     instance_seed: int = 123
-    latent_dim: int = 0
-    generation_order: str = 'natural'
-    cross_training: str = 'none'
-    latent_refresh_every: int = 5
-    replay_latent_sampling: str = 'anchor'
     hidden: int | None = None
     layers: int | None = None
     embedding_dim: int = 16
@@ -94,17 +89,6 @@ class Config:
     classifier_distance_panel_quantile: float = 0.
     teacher_perturb_candidates: int = 0
     teacher_best_neighbors: bool = False
-    kernel_mode: str = 'off'
-    kernel_train: str = 'archive'
-    kernel_rank: int = 8
-    kernel_candidates: int = 32
-    kernel_distance: int = 0
-    kernel_steps: int = 50
-    kernel_lr: float = .001
-    kernel_batch_size: int = 128
-    kernel_q_rows: int = 5
-    kernel_ppo_rows: str = 'behavior'
-    kernel_skip_ppo: bool = False
     teacher_prior: str | None = None
     teacher_proposal: str | None = None
     teacher_uniform_prob: float = .1
@@ -119,7 +103,6 @@ class Config:
     sequential_teacher: str = 'classifier'
     sequential_kl_samples: int = 10
     teacher_prior_temperature: float = 1.
-    sequential_latent: str = 'anchor'
     acquisition_warmup_update: str = 'skip'
     acquisition_nll_beta: float = 10.
     acquisition_nll_reference_size: int = 128
@@ -169,10 +152,6 @@ class Config:
     def instance_source(self):
         return resolve_instance_source(self)
 
-    @property
-    def conditioned(self):
-        """The policy takes a per-row conditioning vector: a latent, order keys, or both."""
-        return self.latent_dim>0 or self.generation_order=='random'
 
     def validate(self):
         if not math.isfinite(self.acquisition_nll_beta) or self.acquisition_nll_beta<0:
@@ -206,23 +185,6 @@ class Config:
             raise ValueError('Use fixed replay margin schedule with nonzero transfer delta')
         if self.acquisition_warmup_update!='skip' and self.algorithm not in ACQUISITION_ALGORITHMS:
             raise ValueError('acquisition-warmup-update applies only to acquisition algorithms')
-        if self.generation_order=='random' and self.algorithm!='sequential-ct-nll':
-            raise ValueError('Random generation order is implemented for sequential-ct-nll')
-        if self.sequential_latent!='anchor' and (self.algorithm!='sequential-ct-nll' or not self.conditioned):
-            raise ValueError('Non-anchor sequential latents require sequential-ct-nll with positive latent-dim '
-                             'or random generation order')
-        if self.sequential_latent=='training' and self.cross_training!='prior':
-            raise ValueError('Training sequential latents require --cross-training prior')
-        if self.algorithm=='sequential-ct-nll' and self.conditioned and self.teacher_prior_temperature!=1:
-            raise ValueError('teacher-prior-temperature below 1 needs the marginal post-PPO density; '
-                             'use --latent-dim 0 and natural generation order')
-        if self.replay_latent_sampling=='uniform-batch' and (self.algorithm!='replay-ct-nll' or self.latent_dim<1):
-            raise ValueError('Uniform batch replay latents require replay-ct-nll and positive latent-dim')
-        if self.cross_training=='prior' and not (
-                (self.algorithm=='replay-ct-nll' and self.latent_dim>=1)
-                or (self.algorithm=='sequential-ct-nll' and self.conditioned)):
-            raise ValueError('Prior cross-training requires replay-ct-nll with positive latent-dim, or '
-                             'sequential-ct-nll with positive latent-dim or random generation order')
         if (not math.isfinite(self.classifier_distance_panel_quantile)
                 or not 0<=self.classifier_distance_panel_quantile<=1):
             raise ValueError('classifier-distance-panel-quantile must lie in [0, 1]')
@@ -239,10 +201,6 @@ class Config:
                 and self.classifier_type=='pairwise'):
             raise ValueError('Perturbation and best-neighbour candidates require sequential-ct-nll with the '
                              'pairwise classifier teacher')
-        if (self.teacher_perturb_candidates or self.teacher_best_neighbors) and self.sequential_latent=='panel':
-            raise ValueError('Added panel candidates have no generating latent; use a non-panel sequential latent')
-        if self.latent_refresh_every<1:
-            raise ValueError('latent-refresh-every must be positive')
         if type(self.classifier_min_distance) is not int or not 0<=self.classifier_min_distance<=self.n:
             raise ValueError('classifier-min-distance must be an integer in [0, n]')
         if self.classifier_min_distance and (self.algorithm=='replay-ct-nll' or self.classifier_type!='pairwise'):
@@ -275,8 +233,8 @@ class Config:
         for name in ('ppo_kl_coef','ppo_entropy_coef','fresh_ppo_coef','replay_coef','grad_clip','transfer_delta'):
             if not math.isfinite(getattr(self,name)) or getattr(self,name)<0:
                 raise ValueError(f'{name} must be finite and nonnegative')
-        if not 0<self.ppo_uniform_mix<1 or not 0<self.ppo_clip<1 or self.latent_dim<0:
-            raise ValueError('Invalid PPO mix, clip, or latent dimension')
+        if not 0<self.ppo_uniform_mix<1 or not 0<self.ppo_clip<1:
+            raise ValueError('Invalid PPO mix or clip')
         if not 0<=self.seed<2**32 or not 0<=self.instance_seed<2**32:
             raise ValueError('Seeds must lie in [0, 2**32)')
         if self.problem in ('nk','nk3') and not 0<=self.epistasis<self.n:
@@ -308,15 +266,12 @@ class Config:
                     (self.transfer_margin_retain,self.transfer_margin_anchor_fraction,self.transfer_margin_rise))):
                 raise ValueError('Invalid retained-mass margin settings')
         else:
-            if self.latent_dim and self.algorithm!='sequential-ct-nll':
-                raise ValueError('Classifier teacher requires --latent-dim 0 outside sequential-ct-nll')
             if mutation:
                 if (self.teacher_prior!='mutation' or self.teacher_proposal!='mutation'
                         or self.algorithm not in ('sequential-ct-nll','classifier-ct-nll')
                         or self.classifier_type!='pairwise'
                         or self.algorithm=='sequential-ct-nll' and self.sequential_teacher!='classifier'
-                        or self.conditioned or self.cross_training!='none'
-                        or self.kernel_mode!='off' or self.teacher_perturb_candidates
+                        or self.teacher_perturb_candidates
                         or self.teacher_best_neighbors or self.teacher_prior_temperature!=1):
                     raise ValueError('Mutation teacher requires matching mutation prior/proposal, pairwise classifier, '
                                      'fixed-order no-latent policy, and no kernel or extra candidates')
@@ -350,44 +305,8 @@ class Config:
                 raise ValueError('Invalid teacher probability floor or score exponent')
             if self.teacher_proposal=='mixture' and not 0<self.teacher_uniform_prob<1:
                 raise ValueError('Mixture proposal requires uniform probability in (0, 1)')
-        self._validate_kernel()
         return self
 
-    def _validate_kernel(self):
-        if self.kernel_mode=='off':
-            changed = [name for name,default in KERNEL_DEFAULTS.items() if getattr(self,name)!=default]
-            if changed:
-                raise ValueError('Kernel options need --kernel-mode distill or evaluate: '+', '.join(changed))
-            return
-        if (self.algorithm!='sequential-ct-nll' or self.sequential_teacher!='classifier'
-                or self.classifier_type!='pairwise'):
-            raise ValueError('The improvement kernel requires sequential-ct-nll with the pairwise classifier teacher')
-        if self.conditioned or self.cross_training!='none':
-            raise ValueError('The improvement kernel conditions on the anchor; use --latent-dim 0, natural '
-                             'generation order and no cross-training')
-        if self.problem not in ('qubo','nk','bot'):
-            raise ValueError('The improvement kernel copies binary anchor bits')
-        if (self.teacher_prior_temperature!=1 or self.teacher_perturb_candidates or self.teacher_best_neighbors
-                or self.classifier_distance_panel_quantile):
-            raise ValueError('Kernel candidates replace the behavior panel; prior tempering, panel extras and the '
-                             'panel distance cap do not apply')
-        for name in ('kernel_rank','kernel_candidates','kernel_steps','kernel_batch_size','kernel_q_rows'):
-            if type(getattr(self,name)) is not int or getattr(self,name)<1:
-                raise ValueError(f'{name} must be a positive integer')
-        for name in ('kernel_distance',):
-            if type(getattr(self,name)) is not int or not 0<=getattr(self,name)<=self.n:
-                raise ValueError(f'{name} must be an integer in [0, n] (0 = automatic)')
-        if not math.isfinite(self.kernel_lr) or self.kernel_lr<=0:
-            raise ValueError('kernel-lr must be finite and positive')
-        if self.kernel_mode=='evaluate':
-            if self.kernel_skip_ppo:
-                raise ValueError('kernel-skip-ppo requires --kernel-mode distill')
-            if not self.kernel_q_rows<self.batch_size:
-                raise ValueError('kernel-q-rows must leave at least one kernel row in the batch')
-            if self.dedup_evaluations=='reuse':
-                raise ValueError('Kernel evaluation selects unevaluated candidates; use --dedup-evaluations off or archive')
-        elif self.kernel_q_rows!=KERNEL_DEFAULTS['kernel_q_rows'] or self.kernel_ppo_rows!='behavior':
-            raise ValueError('kernel-q-rows and kernel-ppo-rows apply to --kernel-mode evaluate')
 
     def to_dict(self):
         settings = asdict(self)
@@ -396,25 +315,6 @@ class Config:
         if self.algorithm!='acquisition-nll':
             settings.pop('acquisition_nll_beta')
             settings.pop('acquisition_nll_reference_size')
-        if self.kernel_mode=='off':
-            # Off: keep earlier run tags and checkpoint configs unchanged.
-            for name in KERNEL_DEFAULTS:
-                settings.pop(name)
-        else:
-            if not self.kernel_skip_ppo:
-                settings.pop('kernel_skip_ppo')
-            if self.kernel_train=='none':
-                for name in ('kernel_rank','kernel_steps','kernel_lr','kernel_batch_size'):
-                    settings.pop(name)
-            if self.kernel_mode!='evaluate':
-                settings.pop('kernel_q_rows')
-                settings.pop('kernel_ppo_rows')
-            else:
-                # PPO only: no NLL phase, no NLL-phase KL samples, no endpoint draws, no teacher audit.
-                for name in ('sequential_nll_epochs','sequential_kl_samples','transfer_samples','teacher_audit'):
-                    settings.pop(name)
-        if self.cross_training=='none' and self.sequential_latent!='fresh':
-            settings.pop('latent_refresh_every')
         if self.algorithm=='replay-ct-nll':
             for name in tuple(settings):
                 if name.startswith(('teacher_','classifier_')):
@@ -434,8 +334,6 @@ class Config:
                         and not (self.algorithm in ('classifier-ct-nll','sequential-ct-nll') and name=='replay_coef')) or name in (
                         'transfer_teacher_normalization',):
                     settings.pop(name)
-            if self.algorithm=='teacher-nll':
-                settings.pop('fresh_ppo_coef')
             if self.teacher_proposal!='mixture':
                 settings.pop('teacher_uniform_prob')
             if self.teacher_proposal!='mutation':
@@ -469,14 +367,8 @@ class Config:
                     settings.pop(name,None)
         else:
             settings.pop('acquisition_warmup_update')
-        if self.algorithm!='sequential-ct-nll' or not self.conditioned:
-            # Only latent- or order-conditioned sequential runs choose endpoint latents.
-            settings.pop('sequential_latent')
         if self.classifier_distance_mode=='label':
             settings.pop('classifier_distance_mode',None)
-        if self.generation_order=='natural':
-            # Off: keep earlier run tags and checkpoint configs unchanged.
-            settings.pop('generation_order')
         for name,default in (('classifier_distance_panel_quantile',0.),('teacher_perturb_candidates',0),
                              ('teacher_best_neighbors',False)):
             if getattr(self,name)==default:
@@ -497,27 +389,17 @@ class Config:
         return settings
 
 
-KERNEL_DEFAULTS = dict(kernel_mode='off',kernel_train='archive',kernel_rank=8,kernel_candidates=32,
-                       kernel_distance=0,kernel_steps=50,kernel_lr=.001,kernel_batch_size=128,
-                       kernel_q_rows=5,kernel_ppo_rows='behavior',kernel_skip_ppo=False)
 
 
 CHOICES = {
     'teacher_mutation_scope': ('shared','own-anchor'),
     'classifier_distance_mode': ('label','train-filter'),
-    'kernel_mode': ('off','distill','evaluate'),
-    'kernel_train': ('none','archive'),
-    'kernel_ppo_rows': ('behavior','all'),
     'margin_mode': ('positive','zero','negative-after-fe'),
-    'replay_latent_sampling': ('anchor','uniform-batch'),
-    'cross_training': ('none','prior'),
-    'generation_order': ('natural','random'),
     'algorithm': ('replay-ct-nll','teacher-nll','classifier-ct-nll','sequential-ct-nll',*ACQUISITION_ALGORITHMS),
     'acquisition_warmup_update': ('skip','train'),
     'dedup_evaluations': ('off','archive','reuse'),
     'classifier_distance_schedule': ('fixed','adaptive'),
     'sequential_teacher': ('classifier','empirical'),
-    'sequential_latent': ('anchor','panel','training','fresh'),
     'problem': ('qubo','nk','nk3','bot','nasbench101'),
     'surrogate_clipping': ('on','off'),
     'reward': ('rank','raw'),

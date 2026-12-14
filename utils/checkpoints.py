@@ -16,12 +16,19 @@ def load_checkpoint(path, device='cpu'):
     if payload.get('schema_version')!=SCHEMA_VERSION or payload.get('architecture_id')!=ARCHITECTURE:
         raise ValueError('Unsupported ICON checkpoint schema. Use the Git revision that produced it.')
     saved = dict(payload['config'])
+    inactive = dict(latent_dim=0,cross_training='none',generation_order='natural',
+                    replay_latent_sampling='anchor',sequential_latent='anchor',kernel_mode='off')
+    if any(saved.get(key,value)!=value for key,value in inactive.items()):
+        raise ValueError('Checkpoint uses removed latent/order/kernel training; use its original Git revision')
+    if saved.get('fresh_ppo_coef',1)==0 and payload.get('fresh_ppo_scope')!='all-rounds-including-warmup':
+        raise ValueError('Checkpoint used legacy warmup PPO semantics; use its original Git revision')
+    for key in list(saved):
+        if key in inactive or key=='latent_refresh_every' or key.startswith('kernel_'):
+            saved.pop(key)
+
     if saved.pop('teacher_mutation_mode','bernoulli')!='bernoulli':
         raise ValueError('Fixed-six mutation was removed; load this checkpoint with its original Git revision.')
-    # Retain historical pairs; future training uses no distance upper bound.
-    saved.pop('kernel_radius',None)
-    if (saved.get('algorithm')=='sequential-ct-nll' and saved.get('kernel_mode')!='evaluate'
-            and 'sequential_kl_samples' not in saved):
+    if (saved.get('algorithm')=='sequential-ct-nll' and 'sequential_kl_samples' not in saved):
         raise ValueError('Sequential checkpoint predates NLL-phase KL; resume with its original Git revision')
     if saved.get('algorithm')=='sequential-ct-nll' and 'sequential_nll_epochs' not in saved:
         saved['sequential_nll_epochs'] = saved['ppo_epochs']

@@ -100,7 +100,7 @@ def test_icon_duplicate_fe_partial_batch_and_exact_coverage(tmp_path, monkeypatc
 
     config = Config(problem='bot', n=8, bot_k=4, bot_modes=2, instance='0', budget=5,
                     batch_size=4, ppo_epochs=1, device='cpu', hidden=4,
-                    latent_dim=0, out=str(tmp_path / 'icon'))
+                    out=str(tmp_path / 'icon'))
     benchmark = make_benchmark(config)
     off_target = next(row for row in product((0, 1), repeat=8) if list(row) not in benchmark.optima.tolist())
     scripted = torch.stack([torch.tensor(off_target), benchmark.optima[0], benchmark.optima[0],

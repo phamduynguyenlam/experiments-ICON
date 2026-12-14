@@ -55,7 +55,7 @@ def test_existing_algorithms_keep_their_config():
 
 
 @pytest.mark.parametrize('overrides',[dict(classifier_type='threshold'),dict(reward='raw'),
-    dict(teacher_prior='uniform'),dict(teacher_proposal='mixture'),dict(latent_dim=4),
+    dict(teacher_prior='uniform'),dict(teacher_proposal='mixture'),
     dict(teacher_prior_temperature=.9),dict(algorithm='sequential-ct-nll',acquisition_warmup_update='train')])
 def test_invalid_settings_are_rejected(overrides):
     with pytest.raises(ValueError):

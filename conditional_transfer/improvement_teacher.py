@@ -16,15 +16,10 @@ def joint_log_probs(policy, solutions, latent=None):
     return policy.log_prob(solutions,latent)
 
 
-def panel_latents(policy, size, latent_rng):
-    """Fresh N(0, I) latents for panel draws; empty when the policy is unconditional."""
+def panel_latents(policy, size):
+    """Empty context rows for the unconditional policy API."""
     reference = next(policy.parameters())
-    dimension = getattr(policy,'conditioning_dim',0)
-    if not dimension:
-        return reference.new_empty(size,0)
-    if latent_rng is None:
-        raise ValueError('Latent panel sampling needs an independent latent RNG')
-    return torch.randn(size,dimension,generator=latent_rng,dtype=reference.dtype).to(reference.device)
+    return reference.new_empty(size,0)
 
 
 def log_teacher_score(logits, transform, beta, floor):
@@ -114,10 +109,10 @@ class SampledTeacherContext:
 
     @classmethod
     @torch.no_grad()
-    def from_known_fitness(cls, classifier, policy, anchors, rewards, pool_rng, *, latent_rng=None):
+    def from_known_fitness(cls, classifier, policy, anchors, rewards, pool_rng):
         """Exact indicator on already evaluated q_new draws; unknown draws carry zero mass."""
         size = classifier.config.teacher_candidates
-        latents = panel_latents(policy,size,latent_rng)
+        latents = panel_latents(policy,size)
         pool = policy.sample(latents,generator=pool_rng)
         keys = solution_keys(pool)
         known = classifier.known_fitness
@@ -150,15 +145,14 @@ class SampledTeacherContext:
 
     @classmethod
     @torch.no_grad()
-    def prepare(cls, classifier, behavior, anchors, thresholds, pool_rng, component_rng, *, latent_rng=None,
-                extra_rng=None):
+    def prepare(cls, classifier, behavior, anchors, thresholds, pool_rng, component_rng, *, extra_rng=None):
         """extra_rng enables the pairwise classifier's added candidates (best-solution neighbours and
         elite perturbations), appended after the behavior draws with fresh latents; the teacher
         normalizes classifier-score weights over the whole panel."""
         config = classifier.config
         size,device = config.teacher_candidates,anchors.device
         started = perf_counter() if config.debug else None
-        latent = panel_latents(behavior,size,latent_rng)
+        latent = panel_latents(behavior,size)
         mutation_info = {}
         if config.teacher_proposal=='behavior':
             pool = behavior.sample(latent,generator=pool_rng)
@@ -187,7 +181,7 @@ class SampledTeacherContext:
             extras,extra_info = classifier.panel_extras(extra_rng)
             if extras is not None:
                 pool = torch.cat([pool,extras.to(pool)])
-                latent = torch.cat([latent,panel_latents(behavior,len(extras),extra_rng).to(latent)])
+                latent = torch.cat([latent,panel_latents(behavior,len(extras)).to(latent)])
         if config.debug and pool.is_cuda:
             torch.cuda.synchronize(device)
         sampling_seconds = perf_counter()-started if config.debug else None

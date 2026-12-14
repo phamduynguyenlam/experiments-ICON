@@ -34,13 +34,12 @@ Example for conditional transfer without latents. The replay coefficient is
 fixed at 1 and the teacher uses temperature 0.5 on signed elite ranks.
 
 ```powershell
-python -u main.py --algorithm replay-ct-nll --problem nasbench101 --n 26 --latent-dim 0 --device cuda:0 --seed 0
+python -u main.py --algorithm replay-ct-nll --problem nasbench101 --n 26 --device cuda:0 --seed 0
 ```
 
 Set `--fresh-ppo-coef 0` to train solely with conditional teacher NLL. Use
 `--instance-path` to select an index installed outside the default path.
-Use `--device cpu` for CPU training. Replay can reuse the generation latent
-of each anchor by setting a positive `--latent-dim`.
+Use `--device cpu` for CPU training. The policy uses a fixed natural order without latent conditioning.
 
 The RL-EDA baseline can use the same validation oracle through
 `main_rl_eda.py nasbench101 26`. The `independent` mode uses independent
