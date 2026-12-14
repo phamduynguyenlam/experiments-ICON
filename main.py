@@ -135,14 +135,14 @@ class Config:
         if self.classifier_type is None:
             self.classifier_type = ('pairwise' if self.algorithm in ('classifier-ct-nll','sequential-ct-nll',
                                                                      *ACQUISITION_ALGORITHMS) else 'threshold')
-        default_stall_distance = self.algorithm=='classifier-ct-nll' and self.classifier_type=='pairwise' and self.n>=6
+        default_filter_distance = self.algorithm=='classifier-ct-nll' and self.classifier_type=='pairwise' and self.n>=6
         if self.classifier_min_distance is None:
-            self.classifier_min_distance = 6 if default_stall_distance else 0
+            self.classifier_min_distance = 6 if default_filter_distance else 0
         if self.classifier_distance_schedule is None:
-            self.classifier_distance_schedule = ('stall-increment' if default_stall_distance
-                                                 and self.classifier_min_distance>0 else 'fixed')
+            self.classifier_distance_schedule = 'fixed'
         if self.classifier_distance_mode is None:
-            self.classifier_distance_mode = ('train-filter' if self.classifier_distance_schedule=='stall-increment'
+            self.classifier_distance_mode = ('train-filter' if self.classifier_min_distance>0
+                                             and (default_filter_distance or self.classifier_distance_schedule=='stall-increment')
                                              else 'label')
         if self.teacher_score_transform is None:
             self.teacher_score_transform = 'exponential' if self.algorithm in ('classifier-ct-nll','sequential-ct-nll') else 'identity'
