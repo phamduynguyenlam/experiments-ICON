@@ -65,7 +65,7 @@ def test_checkpoint_mode_and_old_default():
     old=PairwiseClassifierTeacher(replace(config(),classifier_distance_mode='label'),(2,)*6,'cpu')
     with pytest.raises(ValueError,match='distance mode'):
         old.load_state_dict(state)
-    assert 'classifier_distance_mode' not in Config().to_dict()
+    assert 'classifier_distance_mode' not in Config(algorithm='sequential-ct-nll').to_dict()
 
 
 def test_sequential_filter_metadata_and_budget(tmp_path):

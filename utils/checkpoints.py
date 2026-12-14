@@ -34,6 +34,11 @@ def load_checkpoint(path, device='cpu'):
         saved['sequential_nll_epochs'] = saved['ppo_epochs']
     if 'profile_updates' in saved:
         saved.setdefault('debug',saved.pop('profile_updates'))
+    # Old compact configs omitted fixed distance fields; keep their original semantics.
+    if saved.get('algorithm')=='classifier-ct-nll' and 'classifier_distance_schedule' not in saved:
+        saved.setdefault('classifier_distance_schedule','fixed')
+        saved.setdefault('classifier_min_distance',0)
+        saved.setdefault('classifier_distance_mode','label')
     # Preserve the margin semantics of older checkpoints instead of silently halving them.
     if 'margin_start_fraction' not in saved:
         saved.update(margin_start_fraction=.1,margin_end_fraction=.02,margin_floor=0.)

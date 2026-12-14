@@ -14,7 +14,8 @@ def config(**changes):
         teacher_prior='mutation',teacher_candidates=8,classifier_warmup_fe=4,
         classifier_hidden=8,classifier_steps=2,classifier_batch_size=8,
         ppo_epochs=2,sequential_nll_epochs=2,sequential_kl_samples=2,
-        teacher_audit=False,margin_mode='zero',device='cpu')
+        teacher_audit=False,margin_mode='zero',device='cpu',
+        classifier_distance_schedule='fixed',classifier_distance_mode='label')
     values.update(changes)
     return Config(**values).validate()
 

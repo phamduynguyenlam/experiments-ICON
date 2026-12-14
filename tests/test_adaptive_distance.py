@@ -34,9 +34,10 @@ def feed(classifier, best, count=50):
 
 
 def test_flags_default_off_and_hidden():
-    for algorithm in ('sequential-ct-nll','classifier-ct-nll','acquisition-ppo','replay-ct-nll'):
+    for algorithm in ('sequential-ct-nll','acquisition-ppo','replay-ct-nll'):
         saved = Config(algorithm=algorithm).validate().to_dict()
         assert not any(key.startswith('classifier_distance_') for key in saved)
+    assert Config(algorithm='classifier-ct-nll').validate().to_dict()['classifier_distance_schedule']=='stall-increment'
     saved = config().to_dict()
     assert saved['classifier_distance_schedule']=='adaptive' and saved['classifier_distance_stall_fe']==100
     args = parser().parse_args(['--classifier-distance-schedule','adaptive','--classifier-distance-stall-fe','200'])
