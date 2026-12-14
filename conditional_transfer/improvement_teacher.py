@@ -62,7 +62,7 @@ def target_kl(weights, support_size=None):
     return terms.sum(1).mean().item()
 
 
-def mutation_pool(anchors, action_sizes, count, epsilon, generator, *, mode='bernoulli', scope='shared'):
+def mutation_pool(anchors, action_sizes, count, epsilon, generator, *, scope='shared'):
     """Draw from the uniform mixture of independent coordinate mutations of evaluated anchors.
 
     A selected coordinate is redrawn uniformly over its valid actions, so it may keep its
@@ -83,17 +83,7 @@ def mutation_pool(anchors, action_sizes, count, epsilon, generator, *, mode='ber
         raise ValueError('Unknown mutation scope')
     bases = anchors[source_rows]
     replacements = _uniform_solutions(count,action_sizes,device,generator)
-    if mode=='fixed-six':
-        if anchors.shape[1]<6:
-            raise ValueError('fixed-six mutation requires at least six variables')
-        # First six of a random permutation: a uniform subset without replacement per row.
-        positions=torch.stack([torch.randperm(anchors.shape[1],device=device,generator=generator)[:6]
-                               for _ in range(count)])
-        resample=torch.zeros_like(bases,dtype=torch.bool).scatter_(1,positions,True)
-    elif mode=='bernoulli':
-        resample = torch.rand((count,anchors.shape[1]),device=device,generator=generator)<epsilon
-    else:
-        raise ValueError('Unknown mutation mode')
+    resample = torch.rand((count,anchors.shape[1]),device=device,generator=generator)<epsilon
     pool = torch.where(resample,replacements,bases)
     return pool,source_rows,bases
 
@@ -175,15 +165,12 @@ class SampledTeacherContext:
         elif config.teacher_proposal=='mutation':
             pool,sources,bases = mutation_pool(anchors,classifier.action_sizes,size,
                                                config.teacher_mutation_eps,pool_rng,
-                                               mode=config.teacher_mutation_mode,
                                                scope=config.teacher_mutation_scope)
             distances = (pool!=bases).sum(1).double()
             mutation_info = dict(teacher_mutation_epsilon=config.teacher_mutation_eps,
                 teacher_mutation_source_unique=len(sources.unique()),
                 teacher_mutation_changed_fraction=(distances/anchors.shape[1]).mean().item(),
                 teacher_mutation_hamming_mean=distances.mean().item())
-            if config.teacher_mutation_mode=='fixed-six':
-                mutation_info.update(teacher_mutation_epsilon=None,teacher_mutation_selected_positions=6)
         elif config.teacher_proposal=='uniform':
             pool = _uniform_solutions(size,classifier.action_sizes,device,pool_rng)
         else:

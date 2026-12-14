@@ -16,6 +16,8 @@ def load_checkpoint(path, device='cpu'):
     if payload.get('schema_version')!=SCHEMA_VERSION or payload.get('architecture_id')!=ARCHITECTURE:
         raise ValueError('Unsupported ICON checkpoint schema. Use the Git revision that produced it.')
     saved = dict(payload['config'])
+    if saved.pop('teacher_mutation_mode','bernoulli')!='bernoulli':
+        raise ValueError('Fixed-six mutation was removed; load this checkpoint with its original Git revision.')
     # Retain historical pairs; future training uses no distance upper bound.
     saved.pop('kernel_radius',None)
     if (saved.get('algorithm')=='sequential-ct-nll' and saved.get('kernel_mode')!='evaluate'
