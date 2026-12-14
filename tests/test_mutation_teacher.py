@@ -36,38 +36,6 @@ def test_mutation_draws_from_evaluated_anchors_with_valid_categorical_actions():
     assert 0<changed<all_redrawn.numel()  # Uniform redraw may return the original action.
 
 
-def test_fixed_six_selects_six_distinct_uniform_positions(monkeypatch):
-    import conditional_transfer.improvement_teacher as teacher
-    anchors=torch.zeros(2,12,dtype=torch.long)
-    with monkeypatch.context() as patch:
-        patch.setattr(teacher,'_uniform_solutions',lambda count,sizes,device,rng:
-                      torch.ones(count,len(sizes),device=device,dtype=torch.long))
-        draws,_,bases=mutation_pool(anchors,(2,)*12,3000,.05,
-            torch.Generator().manual_seed(3),mode='fixed-six')
-        assert ((draws!=bases).sum(1)==6).all()
-        assert ((draws!=bases).float().mean(0)-.5).abs().max()<.04
-    draws,_,bases=mutation_pool(anchors,(2,)*12,3000,.05,
-        torch.Generator().manual_seed(3),mode='fixed-six')
-    assert (draws!=bases).sum(1).double().mean().item()==pytest.approx(3.,abs=.1)
-    assert ((draws!=bases).sum(1)<=6).all()
-
-
-@pytest.mark.parametrize('algorithm',['sequential-ct-nll','classifier-ct-nll'])
-def test_fixed_six_smoke(algorithm):
-    with TemporaryDirectory(prefix='icon-fixed-six-smoke-') as directory:
-        out=Path(directory)/'run'
-        config=_config(algorithm,out=str(out),teacher_mutation_mode='fixed-six')
-        assert 'teacher_mutation_eps' not in config.to_dict()
-        assert config.to_dict()['teacher_mutation_mode']=='fixed-six'
-        result=train(config)
-        with (out/'metrics.csv').open(newline='') as stream:
-            rows=list(csv.DictReader(stream))
-        assert result['fe']==12
-        assert rows[1]['teacher_mutation_selected_positions']=='6'
-        assert rows[1]['teacher_mutation_epsilon']==''
-        assert 0<=float(rows[1]['teacher_mutation_hamming_mean'])<=6
-
-
 def test_panel_weights_use_classifier_and_keep_duplicate_mutations():
     cfg=_config(teacher_mutation_eps=0.)
     anchors=torch.tensor([[0]*8,[1]*8],dtype=torch.long)
@@ -100,10 +68,9 @@ def test_panel_weights_use_classifier_and_keep_duplicate_mutations():
 
 
 @pytest.mark.parametrize('algorithm',['sequential-ct-nll','classifier-ct-nll'])
-@pytest.mark.parametrize('mode',['bernoulli','fixed-six'])
-def test_own_anchor_scope_restricts_endpoint_sampling(algorithm,mode,monkeypatch):
+def test_own_anchor_scope_restricts_endpoint_sampling(algorithm,monkeypatch):
     import conditional_transfer.improvement_teacher as teacher
-    cfg=_config(algorithm,teacher_mutation_scope='own-anchor',teacher_mutation_mode=mode,
+    cfg=_config(algorithm,teacher_mutation_scope='own-anchor',
                 teacher_candidates=13,batch_size=4)
     anchors=torch.tensor([[0]*8,[1]*8,[0,1]*4,[1,0]*4],dtype=torch.long)
     observed={}

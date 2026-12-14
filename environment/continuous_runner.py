@@ -82,8 +82,6 @@ def train_continuous(config, resume=None, *, strategy_factory=None, extra_column
             if config.teacher_mutation_scope=='own-anchor':
                 columns += ['teacher_mutation_candidates_per_anchor_min',
                             'teacher_mutation_candidates_per_anchor_max']
-            if config.teacher_mutation_mode=='fixed-six':
-                columns += ['teacher_mutation_selected_positions']
         if config.classifier_distance_schedule=='adaptive':
             columns += DISTANCE_FIELDS
         if config.classifier_distance_panel_quantile:
