@@ -43,3 +43,15 @@ TRAIN fe=4100 best=0.75679 mean_reward=0.744139 objective_evaluations=4100 step=
 TRAIN fe=4200 best=0.75679 mean_reward=0.747593 objective_evaluations=4200 step=4200 elapsed=14.3573
 TRAIN fe=4300 best=0.75679 mean_reward=0.752999 objective_evaluations=4300 step=4300 elapsed=14.6874
 TRAIN fe=4400 best=0.75679 mean_reward=0.73177 objective_evaluations=4400 step=4400 elapsed=14.9993
+TRAIN fe=4500 best=0.75679 mean_reward=0.741908 objective_evaluations=4500 step=4500 elapsed=15.4058
+TRAIN fe=4600 best=0.75679 mean_reward=0.745661 objective_evaluations=4600 step=4600 elapsed=15.7148
+TRAIN fe=4700 best=0.75679 mean_reward=0.731139 objective_evaluations=4700 step=4700 elapsed=16.1509
+TRAIN fe=4800 best=0.75679 mean_reward=0.746858 objective_evaluations=4800 step=4800 elapsed=16.5865
+TRAIN fe=4900 best=0.75679 mean_reward=0.738283 objective_evaluations=4900 step=4900 elapsed=17.2439
+TRAIN fe=5000 best=0.75679 mean_reward=0.740318 objective_evaluations=5000 step=5000 elapsed=17.8636
+TRAIN fe=5100 best=0.75679 mean_reward=0.746863 objective_evaluations=5100 step=5100 elapsed=18.158
+TRAIN fe=5200 best=0.75679 mean_reward=0.744841 objective_evaluations=5200 step=5200 elapsed=18.5997
+TRAIN fe=5300 best=0.75679 mean_reward=0.739853 objective_evaluations=5300 step=5300 elapsed=19.0125
+TRAIN fe=5400 best=0.75679 mean_reward=0.739991 objective_evaluations=5400 step=5400 elapsed=19.4342
+TRAIN fe=5500 best=0.75679 mean_reward=0.739681 objective_evaluations=5500 step=5500 elapsed=19.7291
+TRAIN fe=5600 best=0.75679 mean_reward=0.741908 objective_evaluations=5600 step=5600 elapsed=20.0716
