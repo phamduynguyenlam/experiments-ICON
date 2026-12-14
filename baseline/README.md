@@ -3,13 +3,19 @@
 Run Nevergrad from the repository root:
 
 ```powershell
-python baseline/main_nevergrad.py DiscreteDE QUBO 128 5 --nb_instances 1 --budget 10000 --seed 0
+python baseline/main_nevergrad.py --algorithm DiscreteDE --problem qubo --n 128 --epistasis 5 --instance 1 --budget 10000 --seed 0
 ```
 
 Install `nevergrad` in the execution environment first. The runner reads
 `problems/` and writes under `baseline/results/results_nevergrad_final/`,
 independently of the working directory. Result names use the common naming
 helper and Asia/Saigon timestamps. QUBO starts at instance 1; NK/NK3 at 0.
+Use `--instance 1` to run only instance 1 on either benchmark (one instance is
+the default). `--instances N` runs N consecutive instances, each with its own
+FE budget. Common flags match `main.py`: `--algorithm`, `--problem`, `--n`,
+`--epistasis`, `--instance`, `--budget`, `--seed`. `--log-every` counts FE
+for this sequential ask/tell runner; it defaults to 100 and includes final FE.
+The old positional arguments and underscore flags have been removed.
 The runner reuses the upstream Walsh and NK evaluators by explicit file imports.
 Its legacy NAS branch still requires `bbdob` and reads the local 108-epoch TFRecord.
 

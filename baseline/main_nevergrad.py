@@ -18,44 +18,32 @@ def load_helper(name, relative_path):
 
 import numpy as np
 import os
-import argparse
 import random
 import warnings
 warnings.filterwarnings("ignore")
 import sys
 sys.path.insert(0, str(REPO_ROOT))
 from utils.run_naming import experiment_name, problem_label
+from baseline.nevergrad_cli import parse_args
 
 
 
-parser = argparse.ArgumentParser(description='Nevergrad')
-
-parser.add_argument('name_algo', type=str, help='name Nevergrad algo')
-parser.add_argument('type_problem', type=str, help='type_problem : QUBO, NK or nasbench')
-parser.add_argument('dim', type=int, help='Instance size')
-parser.add_argument('type_instance', type=int, help='Type instance. Corresponding to the K for NK landscape or to the type of distribution for PUBOi instances')
-parser.add_argument('--nb_instances', type=int, default= 10, help="nb instances")
-
-parser.add_argument('--seed', type=int, default=0, help='Seed')
-parser.add_argument('--budget', type=int, default=10000, help='num function')
-
-parser.add_argument('--step_record', type=int, default=100, help="nb instances")
-
-args = parser.parse_args()
+args = parse_args()
+first_instance = args.instance
 
 import nevergrad as ng
 WalshExpansion = load_helper('nevergrad_walsh', 'utils/walsh_expansion.py').WalshExpansion
 problem_NKlandscape = load_helper('nevergrad_nk', 'environment/nk.py').problem_NKlandscape
 
-type_problem = args.type_problem
-name_algo = args.name_algo
-dim = args.dim
-type_instance = args.type_instance
+type_problem = 'nasbench' if args.problem=='nasbench101' else args.problem.upper()
+name_algo = args.algorithm
+dim = args.n
+type_instance = args.epistasis
 seed = args.seed
 
-nb_instances = args.nb_instances
+nb_instances = args.instances
 budget = args.budget
-step_record = args.step_record
+step_record = args.log_every
 
 
 np.random.seed(seed)
@@ -69,7 +57,7 @@ list_problem = []
 if(type_problem == "QUBO"):
 
     path = str(PROBLEMS_DIR / 'QUBO') + '/'
-    for num_instance in range(1, nb_instances + 1):
+    for num_instance in range(first_instance, first_instance + nb_instances):
         filename = path + "puboi_evo_n_" + str(dim) + "_t_" + str(type_instance) + "_i_" + str(num_instance) + ".json"
         f = WalshExpansion()
         f.load(filename)
@@ -81,7 +69,7 @@ if(type_problem == "QUBO"):
 elif(type_problem == "NK"):
 
     path = str(PROBLEMS_DIR / 'nk' / str(dim) / str(type_instance)) + '/'
-    for num_instance in range(nb_instances):
+    for num_instance in range(first_instance, first_instance + nb_instances):
         name_instance = path + "nk_" + str(dim) + "_" + str(type_instance) + "_" + str(num_instance) + ".txt"
         list_problem.append(problem_NKlandscape(name_instance))
 
@@ -93,18 +81,12 @@ elif(type_problem == "NK3"):
     D = 3
 
     path = str(PROBLEMS_DIR / 'nk3' / str(dim) / str(type_instance)) + '/'
-    for num_instance in range(nb_instances):
+    for num_instance in range(first_instance, first_instance + nb_instances):
         name_instance = path + "nk_" + str(dim) + "_" + str(type_instance) + "_" + str(D) + "_" + str(num_instance) + ".txt"
         list_problem.append(problem_NKlandscape(name_instance))
 
     param = ng.p.TransitionChoice(range(D), repetitions=dim, ordered=False)
 
-elif (type_problem == "Bonnans"):
-
-    list_problem = getListInstance_Bonnans(nb_instances, dim)
-    
-    param = ng.p.TransitionChoice(range(2), repetitions=dim, ordered=False)
-    
 elif (type_problem == "nasbench"):
 
     from bbdob import NasBench101
@@ -141,7 +123,6 @@ if not os.path.exists(RESULTS_PREFIX + name_algo + "/" + type_problem + "/" + st
     
 
 path_result = RESULTS_PREFIX + name_algo + "/" + type_problem + "/" + str(dim) + "/" + str(type_instance) + "/"
-first_instance = 1 if type_problem=='QUBO' else 0
 instance_range = f'{first_instance}to{first_instance+nb_instances-1}'
 label = problem_label('nasbench101' if type_problem=='nasbench' else type_problem.lower(),
                       dim,type_instance,'rl-eda' if type_problem=='QUBO' else 'catalog',instance_range,seed)
@@ -153,7 +134,10 @@ f_results.write("runtime, mean, median, std, 2%, 5%, 10%, 25%, 50%, 75%, 90%, 95
 f_results.close()
 
 
-table_scores = np.zeros((budget//step_record, nb_instances ))
+record_fes = list(range(step_record,budget+1,step_record))
+if not record_fes or record_fes[-1]!=budget:
+    record_fes.append(budget)
+table_scores = np.zeros((len(record_fes), nb_instances ))
 
 
 def get_Score_Problem(optimizer, problem, type_problem, id):
@@ -188,7 +172,7 @@ def get_Score_Problem(optimizer, problem, type_problem, id):
 
         optimizer.tell(x, loss)
 
-        if(cpt%step_record == 0):
+        if(cpt%step_record == 0 or cpt==optimizer.budget):
             table_scores[index, id] = best_loss
             
 
@@ -256,7 +240,7 @@ for index in range(table_scores.shape[0]):
 
 
     f_results = open(path_result + name_file_result, "a")
-    f_results.write(str((index + 1)*step_record) + "," +  str(mean) + "," +  str(median) + "," +  str(std) + "," +  str(_2per) + "," +  str(_5per) + "," +  str(_10per) + "," +  str(_25per) + "," +  str(median) + "," +  str(_75per) + "," +  str(_90per) + "," +  str(_95per) + "," +  str(_98per) + "\n")
+    f_results.write(str(record_fes[index]) + "," +  str(mean) + "," +  str(median) + "," +  str(std) + "," +  str(_2per) + "," +  str(_5per) + "," +  str(_10per) + "," +  str(_25per) + "," +  str(median) + "," +  str(_75per) + "," +  str(_90per) + "," +  str(_95per) + "," +  str(_98per) + "\n")
     f_results.close()
 
 sys.exit(0)
