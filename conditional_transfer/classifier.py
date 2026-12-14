@@ -23,6 +23,7 @@ CLASSIFIER_FIELDS = (
     'transfer_classifier_rank_reference_size','transfer_classifier_rank_percentile_mean',
     'transfer_classifier_rank_margin_mean',
     'transfer_classifier_filtered_train_pairs','transfer_classifier_filtered_validation_pairs',
+    'transfer_classifier_far_train_pairs','transfer_classifier_recent_train_pairs',
 )
 
 
@@ -86,6 +87,8 @@ class ClassifierTeacher:
         self.mu0 = self.s0 = None
         self.rank_config = None
         self.rank_history = None
+        self.recent_observations = (deque(maxlen=config.classifier_recent_window)
+                                    if config.classifier_pair_sampling=='mixed-recent' else None)
         if config.classifier_signal=='rank':
             self.rank_config = (config.classifier_rank_window,config.classifier_rank_rho,config.classifier_rank_kappa)
             self.rank_history = deque(maxlen=config.classifier_rank_window)
@@ -115,6 +118,8 @@ class ClassifierTeacher:
     def observe(self, solutions, rewards):
         observations = list(zip(solution_keys(solutions),rewards.detach().double().cpu().tolist(),strict=True))
         self._record(observations)
+        if self.recent_observations is not None:
+            self.recent_observations.extend(observations)
         remaining = max(0,self.config.classifier_warmup_fe-self.past_fe)
         if remaining and self.adaptive_margin:
             for _,value in observations[:remaining]:
@@ -231,7 +236,7 @@ class ClassifierTeacher:
             training_fitness = torch.tensor([value for _,value in self.training],dtype=torch.double)
             self.model.train()
             train_metrics = torch.zeros(3,device=self.device,dtype=torch.double)
-            completed = retained = 0
+            completed = retained = far_pairs = recent_pairs = 0
             for _ in range(self.config.classifier_steps):
                 self.optimizer.zero_grad(set_to_none=True)
                 pair_metrics = self._pair_metrics(self.training,anchor_thresholds,generator,training_fitness)
@@ -243,6 +248,8 @@ class ClassifierTeacher:
                 train_metrics += torch.stack((bce.detach(),brier,accuracy))
                 completed += 1
                 retained += getattr(self,'_filtered_pair_count',0)
+                far_pairs += getattr(self,'_mixed_far_count',0)
+                recent_pairs += getattr(self,'_mixed_recent_count',0)
             self.optimizer.zero_grad(set_to_none=True)
             self.model.eval()
             bce,brier,accuracy = (train_metrics/max(1,completed)).tolist()
@@ -252,6 +259,9 @@ class ClassifierTeacher:
                            transfer_classifier_train_bce=bce,transfer_classifier_train_brier=brier,
                            transfer_classifier_train_accuracy=accuracy)
             if self.config.classifier_distance_mode=='train-filter':
+                if self.config.classifier_pair_sampling=='mixed-recent':
+                    metrics.update(transfer_classifier_far_train_pairs=far_pairs,
+                                   transfer_classifier_recent_train_pairs=recent_pairs)
                 metrics['transfer_classifier_filtered_train_pairs'] = retained
                 if not completed:
                     metrics.update(transfer_classifier_ready=False,transfer_classifier_status='no-eligible-training-pairs',
@@ -280,6 +290,8 @@ class ClassifierTeacher:
             state['warmup_extrema'] = (self.warmup_min,self.warmup_max)
         if self.rank_history is not None:
             state.update(rank_config=self.rank_config,rank_history=list(self.rank_history))
+        if self.recent_observations is not None:
+            state['recent_observations'] = list(self.recent_observations)
         return state
 
     def load_state_dict(self, state):
@@ -309,6 +321,12 @@ class ClassifierTeacher:
                 raise ValueError('Invalid classifier rank reference history')
             self.rank_history.clear()
             self.rank_history.extend(history)
+        if self.recent_observations is not None:
+            recent = state.get('recent_observations')
+            if recent is None or len(recent)!=min(self.config.classifier_recent_window,state['past_fe']):
+                raise ValueError('Missing or invalid recent evaluation window in classifier checkpoint')
+            self.recent_observations.clear()
+            self.recent_observations.extend(recent)
         self.model.load_state_dict(state['model'])
         self.optimizer.load_state_dict(deepcopy(state['optimizer']))
         self.training,self.validation,self.known_fitness = [],[],{}
@@ -531,6 +549,7 @@ class PairwiseClassifierTeacher(ClassifierTeacher):
             self.last_raise_fe = self.past_fe
 
     def fit(self, anchor_thresholds, generator, validation_generator):
+        self._mixed_pools = {}
         metrics = super().fit(anchor_thresholds,generator,validation_generator)
         if self.adaptive_distance:
             metrics.update(transfer_classifier_min_distance=self.min_distance,
@@ -589,8 +608,54 @@ class PairwiseClassifierTeacher(ClassifierTeacher):
             self.mu0,self.s0 = 0.,max(fitness.std(unbiased=False).item(),1e-7)
         return 'ready'
 
+    def _mixed_pair_batch(self, split, generator):
+        """Equal quotas from distant history and nonidentical recent evaluated pairs."""
+        training = split is self.training
+        recent = [item for item in self.recent_observations if validation_key(item[0])!=training]
+        quota = self.config.classifier_batch_size//2
+        components = []
+        self._mixed_far_count = self._mixed_recent_count = self._filtered_pair_count = 0
+        for pool,distance in ((split,self.min_distance),(recent,1)):
+            if len(pool)<2:
+                return None
+            cache = getattr(self,'_mixed_pools',{})
+            cache_key = (training,distance,pool is split)
+            if cache_key not in cache:
+                cache[cache_key] = (torch.tensor([list(key) for key,_ in pool],dtype=torch.long),
+                                    torch.tensor([value for _,value in pool],dtype=torch.double))
+            solutions,fitness = cache[cache_key]
+            accepted = []
+            count = 0
+            # Rejection from uniform pair draws: fixed quotas, no relabeling or quota substitution.
+            for _ in range(64):
+                rows = torch.randint(len(pool),(2,max(64,2*(quota-count))),generator=generator)
+                mask = (solutions[rows[0]]!=solutions[rows[1]]).sum(-1)>=distance
+                take = rows[:,mask][:,:quota-count]
+                if take.shape[1]:
+                    accepted.append(take)
+                    count += take.shape[1]
+                if count==quota:
+                    break
+            if count<quota:
+                return None
+            rows = torch.cat(accepted,dim=1)
+            components.append((solutions[rows[0]],solutions[rows[1]],fitness[rows[0]],fitness[rows[1]]))
+        self._mixed_far_count = self._mixed_recent_count = quota
+        self._filtered_pair_count = 2*quota
+        return tuple(torch.cat([part[i] for part in components]) for i in range(4))
+
     def _pair_metrics(self, split, _anchors, generator, _training_fitness):
         count = self.config.classifier_batch_size
+        if self.config.classifier_pair_sampling=='mixed-recent':
+            batch = self._mixed_pair_batch(split,generator)
+            if batch is None:
+                return None
+            x,y,fx,fy = batch
+            x,y = x.to(self.device),y.to(self.device)
+            labels = (fx>fy+self.margin).float().to(self.device)
+            logits = self.model(x,y,self.margin/self.s0,**self.distance_inputs())
+            probs = logits.detach().sigmoid()
+            return self.bce(logits,labels),(probs-labels).square().mean(),((probs>=.5)==labels.bool()).float().mean()
         indices = torch.randint(len(split),(2,count),generator=generator).flatten().tolist()
         keys,fitness = zip(*(split[row] for row in indices),strict=True)
         solutions = torch.frombuffer(bytearray(b''.join(keys)),dtype=torch.uint8).reshape(2*count,-1).to(self.device)

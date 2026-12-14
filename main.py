@@ -76,6 +76,8 @@ class Config:
     classifier_warmup_fe: int = 200
     classifier_signal: str = 'fitness'
     classifier_rank_window: int = 512
+    classifier_pair_sampling: str = 'history'
+    classifier_recent_window: int = 1000
     classifier_rank_rho: float = .05
     classifier_rank_kappa: float = .5
     classifier_margin_schedule: str = 'auto'
@@ -137,7 +139,8 @@ class Config:
                                                                      *ACQUISITION_ALGORITHMS) else 'threshold')
         default_filter_distance = self.algorithm=='classifier-ct-nll' and self.classifier_type=='pairwise' and self.n>=6
         if self.classifier_min_distance is None:
-            self.classifier_min_distance = 6 if default_filter_distance else 0
+            self.classifier_min_distance = (7 if self.classifier_pair_sampling=='mixed-recent' else
+                                            6 if default_filter_distance else 0)
         if self.classifier_distance_schedule is None:
             self.classifier_distance_schedule = 'fixed'
         if self.classifier_distance_mode is None:
@@ -164,6 +167,13 @@ class Config:
 
 
     def validate(self):
+        if self.classifier_pair_sampling=='mixed-recent':
+            if (self.classifier_type!='pairwise' or self.classifier_signal!='fitness'
+                    or self.classifier_distance_mode!='train-filter' or self.classifier_distance_schedule!='fixed'
+                    or self.algorithm=='replay-ct-nll' or self.classifier_min_distance<1):
+                raise ValueError('mixed-recent requires pairwise fitness train-filter and fixed positive distance')
+            if self.classifier_recent_window<2 or self.classifier_batch_size<2 or self.classifier_batch_size%2:
+                raise ValueError('mixed-recent requires recent window >=2 and positive even classifier batch size')
         if not math.isfinite(self.acquisition_nll_beta) or self.acquisition_nll_beta<0:
             raise ValueError('acquisition-nll-beta must be finite and nonnegative')
         if type(self.acquisition_nll_reference_size) is not int or self.acquisition_nll_reference_size<1:
@@ -326,6 +336,9 @@ class Config:
 
     def to_dict(self):
         settings = asdict(self)
+        if self.classifier_pair_sampling=='history':
+            settings.pop('classifier_pair_sampling')
+            settings.pop('classifier_recent_window')
         if self.teacher_mutation_scope=='shared':
             settings.pop('teacher_mutation_scope')
         if self.algorithm!='acquisition-nll':
@@ -414,6 +427,7 @@ class Config:
 
 
 CHOICES = {
+    'classifier_pair_sampling': ('history','mixed-recent'),
     'teacher_mutation_scope': ('shared','own-anchor'),
     'classifier_distance_mode': ('label','train-filter'),
     'margin_mode': ('positive','zero','negative-after-fe'),
