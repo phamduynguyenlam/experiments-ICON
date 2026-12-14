@@ -18,7 +18,9 @@ python main_rl_eda.py QUBO 128 0 --verbose
 
 To run a nervergrad algorithm such as DiscreteDE the command line is :
 
-python main_nevergrad.py DiscreteDE QUBO 128 0
+From the ICON repository root (the Nevergrad runner now lives in `baseline/`):
+
+python baseline/main_nevergrad.py DiscreteDE QUBO 128 0
 
 
 ## Other EDAs

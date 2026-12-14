@@ -1,14 +1,30 @@
-import nevergrad as ng
-from utils.walsh_expansion import WalshExpansion
+"""Nevergrad baseline runner. Invoke from the repository root or any cwd."""
+from pathlib import Path
+import importlib.util
+
+BASELINE_DIR = Path(__file__).resolve().parent
+REPO_ROOT = BASELINE_DIR.parent
+RL_EDA_SOURCE = BASELINE_DIR / 'RL-EDA' / 'source_code'
+PROBLEMS_DIR = REPO_ROOT / 'problems'
+
+
+def load_helper(name, relative_path):
+    """Load the upstream evaluator without shadowing ICON's utils/environment packages."""
+    spec = importlib.util.spec_from_file_location(name, RL_EDA_SOURCE / relative_path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
 import numpy as np
 import os
-import datetime
 import argparse
-from environment.nk import problem_NKlandscape
 import random
 import warnings
 warnings.filterwarnings("ignore")
 import sys
+sys.path.insert(0, str(REPO_ROOT))
+from utils.run_naming import experiment_name, problem_label
 
 
 
@@ -26,6 +42,10 @@ parser.add_argument('--budget', type=int, default=10000, help='num function')
 parser.add_argument('--step_record', type=int, default=100, help="nb instances")
 
 args = parser.parse_args()
+
+import nevergrad as ng
+WalshExpansion = load_helper('nevergrad_walsh', 'utils/walsh_expansion.py').WalshExpansion
+problem_NKlandscape = load_helper('nevergrad_nk', 'environment/nk.py').problem_NKlandscape
 
 type_problem = args.type_problem
 name_algo = args.name_algo
@@ -48,7 +68,7 @@ list_problem = []
 
 if(type_problem == "QUBO"):
 
-    path = "instances/QUBO/"
+    path = str(PROBLEMS_DIR / 'QUBO') + '/'
     for num_instance in range(1, nb_instances + 1):
         filename = path + "puboi_evo_n_" + str(dim) + "_t_" + str(type_instance) + "_i_" + str(num_instance) + ".json"
         f = WalshExpansion()
@@ -60,7 +80,7 @@ if(type_problem == "QUBO"):
 
 elif(type_problem == "NK"):
 
-    path = "instances/nk/" + str(dim) + "/" + str(type_instance) + "/"
+    path = str(PROBLEMS_DIR / 'nk' / str(dim) / str(type_instance)) + '/'
     for num_instance in range(nb_instances):
         name_instance = path + "nk_" + str(dim) + "_" + str(type_instance) + "_" + str(num_instance) + ".txt"
         list_problem.append(problem_NKlandscape(name_instance))
@@ -72,7 +92,7 @@ elif(type_problem == "NK3"):
 
     D = 3
 
-    path = "instances/nk3/" + str(dim) + "/" + str(type_instance) + "/"
+    path = str(PROBLEMS_DIR / 'nk3' / str(dim) / str(type_instance)) + '/'
     for num_instance in range(nb_instances):
         name_instance = path + "nk_" + str(dim) + "_" + str(type_instance) + "_" + str(D) + "_" + str(num_instance) + ".txt"
         list_problem.append(problem_NKlandscape(name_instance))
@@ -90,7 +110,7 @@ elif (type_problem == "nasbench"):
     from bbdob import NasBench101
     from bbdob.utils import idx2one_hot
 
-    objective = NasBench101(filename="nasbench_full.tfrecord")
+    objective = NasBench101(filename=str(PROBLEMS_DIR / 'NASBench101' / 'nasbench_only108.tfrecord'))
     dim = 26
 
     K = 3
@@ -102,22 +122,30 @@ elif (type_problem == "nasbench"):
 
 
 
-if not os.path.exists("results/results_nevergrad_final/" + name_algo ):
-    os.mkdir("results/results_nevergrad_final/" + name_algo)
+RESULTS_DIR = BASELINE_DIR / 'results' / 'results_nevergrad_final'
+RESULTS_DIR.mkdir(parents=True, exist_ok=True)
+# Legacy output layout remains rooted under baseline/, independently of cwd.
+RESULTS_PREFIX = str(RESULTS_DIR) + '/'
 
-if not os.path.exists("results/results_nevergrad_final/" + name_algo + "/" + type_problem ):
-    os.mkdir("results/results_nevergrad_final/" + name_algo + "/" + str(type_problem))
+if not os.path.exists(RESULTS_PREFIX + name_algo ):
+    os.mkdir(RESULTS_PREFIX + name_algo)
+
+if not os.path.exists(RESULTS_PREFIX + name_algo + "/" + type_problem ):
+    os.mkdir(RESULTS_PREFIX + name_algo + "/" + str(type_problem))
     
-if not os.path.exists("results/results_nevergrad_final/" + name_algo + "/" + type_problem + "/" + str(dim) ):
-    os.mkdir("results/results_nevergrad_final/" + name_algo + "/" + type_problem + "/" + str(dim))
+if not os.path.exists(RESULTS_PREFIX + name_algo + "/" + type_problem + "/" + str(dim) ):
+    os.mkdir(RESULTS_PREFIX + name_algo + "/" + type_problem + "/" + str(dim))
 
-if not os.path.exists("results/results_nevergrad_final/" + name_algo + "/" + type_problem + "/" + str(dim) + "/" + str(type_instance) ):
-    os.mkdir("results/results_nevergrad_final/" + name_algo + "/" + type_problem + "/" + str(dim) + "/" + str(type_instance))
+if not os.path.exists(RESULTS_PREFIX + name_algo + "/" + type_problem + "/" + str(dim) + "/" + str(type_instance) ):
+    os.mkdir(RESULTS_PREFIX + name_algo + "/" + type_problem + "/" + str(dim) + "/" + str(type_instance))
     
 
-path_result = "results/results_nevergrad_final/" + name_algo + "/" + type_problem + "/" + str(dim) + "/" + str(type_instance) + "/"
-path_logs = "logs/"
-name_file_result = "results_nevergrad_" + name_algo + "_" + type_problem + "_" + str(dim) + "_" + str(type_instance) + "_" + str(nb_instances) + "_budget_" + str(budget) + "_" + datetime.datetime.now().strftime("%Y-%m-%d_%H-%M-%S") + "_" + str(seed) + ".txt"
+path_result = RESULTS_PREFIX + name_algo + "/" + type_problem + "/" + str(dim) + "/" + str(type_instance) + "/"
+first_instance = 1 if type_problem=='QUBO' else 0
+instance_range = f'{first_instance}to{first_instance+nb_instances-1}'
+label = problem_label('nasbench101' if type_problem=='nasbench' else type_problem.lower(),
+                      dim,type_instance,'rl-eda' if type_problem=='QUBO' else 'catalog',instance_range,seed)
+name_file_result = experiment_name('nevergrad-'+name_algo,label) + '.txt'
 
 
 f_results = open(path_result + name_file_result, "w")
@@ -231,4 +259,4 @@ for index in range(table_scores.shape[0]):
     f_results.write(str((index + 1)*step_record) + "," +  str(mean) + "," +  str(median) + "," +  str(std) + "," +  str(_2per) + "," +  str(_5per) + "," +  str(_10per) + "," +  str(_25per) + "," +  str(median) + "," +  str(_75per) + "," +  str(_90per) + "," +  str(_95per) + "," +  str(_98per) + "\n")
     f_results.close()
 
-os._exit(1)
+sys.exit(0)
