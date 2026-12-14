@@ -90,6 +90,12 @@ def policy_metadata(policy, config):
                           f"hamming(x',x)>={config.classifier_min_distance}"),
                       classifier_validation_filter='same as training',
                       classifier_distance_mode='train-filter')
+    if config.classifier_pair_sampling=='mixed-recent':
+        result.update(classifier_pair_sampling='half-distant-history-half-nonidentical-recent',
+                      classifier_recent_window=config.classifier_recent_window,
+                      classifier_training_filter=f'50% history hamming>={config.classifier_min_distance}; '
+                                                 '50% recent evaluations hamming>0',
+                      classifier_validation_filter='same mixture within held-out solution-key split')
     if config.teacher_best_neighbors:
         result.update(teacher_best_neighbors='unevaluated-1-flip-neighbours-of-best-appended-to-panel')
     if config.teacher_perturb_candidates:
