@@ -233,6 +233,9 @@ class ClassifierTeacher:
                        transfer_classifier_validation_size=len(self.validation),
                        transfer_classifier_threshold_mean=self.mu0,transfer_classifier_threshold_std=self.s0)
         if status=='ready':
+            # Histories are frozen for this fit. Reuse their CPU tensors across
+            # optimizer steps and filter pairs before transferring them to CUDA.
+            self._pair_tensor_cache = {}
             training_fitness = torch.tensor([value for _,value in self.training],dtype=torch.double)
             self.model.train()
             train_metrics = torch.zeros(3,device=self.device,dtype=torch.double)
@@ -280,6 +283,7 @@ class ClassifierTeacher:
                     metrics['transfer_classifier_filtered_validation_pairs'] = self._filtered_pair_count
         if self.config.debug:
             metrics['transfer_classifier_fit_seconds'] = perf_counter()-started
+        self._pair_tensor_cache = {}
         return metrics
 
     def state_dict(self):
@@ -656,11 +660,16 @@ class PairwiseClassifierTeacher(ClassifierTeacher):
             logits = self.model(x,y,self.margin/self.s0,**self.distance_inputs())
             probs = logits.detach().sigmoid()
             return self.bce(logits,labels),(probs-labels).square().mean(),((probs>=.5)==labels.bool()).float().mean()
-        indices = torch.randint(len(split),(2,count),generator=generator).flatten().tolist()
-        keys,fitness = zip(*(split[row] for row in indices),strict=True)
-        solutions = torch.frombuffer(bytearray(b''.join(keys)),dtype=torch.uint8).reshape(2*count,-1).to(self.device)
-        x,y = solutions.chunk(2)
-        fx,fy = torch.tensor(fitness,dtype=torch.double).chunk(2)
+        cache = getattr(self,'_pair_tensor_cache',{})
+        if id(split) not in cache:
+            keys,fitness = zip(*split,strict=True)
+            cache[id(split)] = (
+                torch.frombuffer(bytearray(b''.join(keys)),dtype=torch.uint8).reshape(len(split),-1),
+                torch.tensor(fitness,dtype=torch.double))
+        solutions,fitness = cache[id(split)]
+        indices = torch.randint(len(split),(2,count),generator=generator)
+        x,y = solutions[indices[0]],solutions[indices[1]]
+        fx,fy = fitness[indices[0]],fitness[indices[1]]
         margin = self.margin
         # Strict improvement: p(f(x) > f(y) + tau); ties are not improvements. With
         # classifier-min-distance, improvements closer than that Hamming distance are negatives.
@@ -670,10 +679,11 @@ class PairwiseClassifierTeacher(ClassifierTeacher):
             if not self._filtered_pair_count:
                 return None
             x,y = x[distant],y[distant]
-            fx,fy = fx[distant.cpu()],fy[distant.cpu()]
+            fx,fy = fx[distant],fy[distant]
             labels = (fx>fy+margin).float().to(self.device)
         else:
-            labels = ((fx>fy+margin)&distant.cpu()).float().to(self.device)
+            labels = ((fx>fy+margin)&distant).float().to(self.device)
+        x,y = x.to(self.device),y.to(self.device)
         logits = self.model(x,y,margin/self.s0,**self.distance_inputs())
         probs = logits.detach().sigmoid()
         return self.bce(logits,labels),(probs-labels).square().mean(),((probs>=.5)==labels.bool()).float().mean()

@@ -23,11 +23,13 @@ SEQUENTIAL_KL_FIELDS = ('sequential_nll_kl_before','sequential_nll_kl_after',
                         'sequential_kl_entropy_before','sequential_kl_entropy_after')
 
 
-def _actor_terms(live, old, X, advantages, config):
+def _actor_terms(live, old, X, advantages, config, *, diagnostics=True):
     if config.fresh_ppo_coef:
         return fresh_actor_terms(live,old,X,advantages,
             config.ppo_clip if config.surrogate_clipping=='on' else None,config.ppo_entropy_coef)
     # KL still uses the fresh forward. Skip ratio/clipping and their autograd graph.
+    if not config.ppo_entropy_coef and not diagnostics:
+        return live.new_zeros(()),live.new_zeros(()),None,None
     entropy_input = live if config.ppo_entropy_coef else live.detach()
     entropy = -(entropy_input.exp()*entropy_input.masked_fill(entropy_input.isneginf(),0.)).sum(-1).mean()
     return live.new_zeros(()),entropy,None,None
@@ -111,6 +113,7 @@ def train_replay(policy, optimizer, X, rewards, latents, old, config, transfer=N
 
 def train_teacher(policy, optimizer, panel, X, latents, old, config, endpoint_rng, diagnostic_rng, rewards=None):
     hybrid = config.algorithm=='classifier-ct-nll'
+    non_ppo = hybrid and not config.fresh_ppo_coef
     advantages = None
     if hybrid and config.fresh_ppo_coef:
         if rewards is None:
@@ -127,12 +130,13 @@ def train_teacher(policy, optimizer, panel, X, latents, old, config, endpoint_rn
             yield sampled_endpoint_nll(joint_log_probs(policy,xs),endpoint_count=len(endpoints),
                                        dimension=X.shape[1] if hybrid else 1)
 
-    def fresh_terms():
+    def fresh_terms(*, diagnostics=True):
         live = policy.action_logits(X,latents).log_softmax(-1)
         regularizer = fresh_prefix_kl(live,old,sum_variables=not hybrid)
         if not hybrid:
             return regularizer,None,None,None,None
-        actor,entropy,ratio,clip_fraction = _actor_terms(live,old,X,advantages,config)
+        actor,entropy,ratio,clip_fraction = _actor_terms(live,old,X,advantages,config,
+                                                      diagnostics=diagnostics)
         return regularizer,actor,entropy,ratio,clip_fraction
 
     diagnostic = panel.sample_indices(min(2,config.transfer_samples),diagnostic_rng)
@@ -142,28 +146,47 @@ def train_teacher(policy, optimizer, panel, X, latents, old, config, endpoint_rn
     used = torch.zeros(len(panel.pool),dtype=torch.bool)
     draws = novel = 0
     score_sum = resampling = 0.
+    # Fixed CPU panel statistics can be reduced once after all optimizer steps.
+    selections = torch.zeros_like(panel.weights,dtype=torch.long)
     started = perf_counter() if config.debug else None
     for _ in range(config.ppo_epochs):
         draw_started = perf_counter() if config.debug else None
         indices = panel.sample_indices(config.transfer_samples,endpoint_rng)
         used[indices] = True
         draws += indices.numel()
-        novel += panel.novel[indices].sum().item()
-        score_sum += panel.scores.gather(1,indices).sum().item()
+        selections.scatter_add_(1,indices,torch.ones_like(indices))
         endpoints = panel.pool[indices.flatten().to(panel.pool.device)]
         if config.debug:
             resampling += perf_counter()-draw_started
         optimizer.zero_grad(set_to_none=True)
-        for loss in chunks(endpoints):
+        if non_ppo and len(endpoints)+len(X)<=config.likelihood_chunk_size:
+            # One forward/backward for NLL and KL. Keep the original reductions,
+            # including the float64 joint log-probability sum.
+            combined = torch.cat((endpoints,X))
+            context = torch.cat((latents.new_empty(len(endpoints),0),latents))
+            logs = policy.action_logits(combined,context).log_softmax(-1)
+            endpoint_logs,fresh_logs = logs.split((len(endpoints),len(X)))
+            joint = endpoint_logs.gather(-1,endpoints.long().unsqueeze(-1)).squeeze(-1).sum(-1,dtype=torch.float64)
+            nll = sampled_endpoint_nll(joint,endpoint_count=len(endpoints),dimension=X.shape[1])
+            regularizer = fresh_prefix_kl(fresh_logs,old,sum_variables=False)
+            loss = config.replay_coef*nll+config.ppo_kl_coef*regularizer
+            if config.ppo_entropy_coef:
+                entropy = -(fresh_logs.exp()*fresh_logs.masked_fill(fresh_logs.isneginf(),0.)).sum(-1).mean()
+                loss = loss-config.ppo_entropy_coef*entropy
             if not torch.isfinite(loss):
-                raise FloatingPointError('Nonfinite teacher NLL')
-            (config.replay_coef*loss if hybrid else loss).backward()
-        regularizer,actor,entropy,_,_ = fresh_terms()
-        fresh = config.ppo_kl_coef*regularizer
-        if hybrid:
-            fresh = fresh+config.fresh_ppo_coef*actor-config.ppo_entropy_coef*entropy
-        if fresh.requires_grad:
-            fresh.backward()
+                raise FloatingPointError('Nonfinite teacher loss')
+            loss.backward()
+        else:
+            for loss in chunks(endpoints):
+                if not torch.isfinite(loss):
+                    raise FloatingPointError('Nonfinite teacher NLL')
+                (config.replay_coef*loss if hybrid else loss).backward()
+            regularizer,actor,entropy,_,_ = fresh_terms(diagnostics=False)
+            fresh = config.ppo_kl_coef*regularizer
+            if hybrid:
+                fresh = fresh+config.fresh_ppo_coef*actor-config.ppo_entropy_coef*entropy
+            if fresh.requires_grad:
+                fresh.backward()
         norm = clip_joint_grad_norm(policy.parameters(),config.grad_clip)
         optimizer.step()
     with torch.no_grad():
@@ -171,6 +194,8 @@ def train_teacher(policy, optimizer, panel, X, latents, old, config, endpoint_rn
         regularizer,actor,entropy,ratio,clip_fraction = fresh_terms()
         kl_after = regularizer.item()
         unique = len(panel.pool[used.to(panel.pool.device)].unique(dim=0))
+    novel = int((selections.sum(0)*panel.novel).sum())
+    score_sum = (selections*panel.scores).sum().item()
     penalty = config.ppo_kl_coef*kl_after
     extra = (dict(ppo_actor_loss=actor.item(),fresh_actor_weighted=config.fresh_ppo_coef*actor.item(),
                   ppo_entropy=entropy.item(),entropy_bonus=config.ppo_entropy_coef*entropy.item(),

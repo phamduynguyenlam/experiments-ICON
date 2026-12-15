@@ -62,6 +62,47 @@ def test_fixed_policy_likelihood_matches_rollout_and_normalizes():
     torch.testing.assert_close(policy.log_prob(space,context).exp().sum(),torch.tensor(1.,dtype=torch.double))
 
 
+@pytest.mark.parametrize('device',['cpu','cuda'])
+@pytest.mark.parametrize('entropy_coef',[0.,.03])
+@pytest.mark.parametrize('categorical',[False,True])
+def test_fused_non_ppo_matches_separate_nll_and_kl(device,entropy_coef,categorical):
+    from copy import deepcopy
+    from dataclasses import replace
+    from conditional_transfer.improvement_teacher import SampledTeacherContext
+    from conditional_transfer.trainer import train_teacher
+    from utils.continuous_policy import ContinuousARPolicy
+
+    if device=='cuda' and not torch.cuda.is_available():
+        pytest.skip('CUDA unavailable')
+    cfg=small(fresh_ppo_coef=0,ppo_entropy_coef=entropy_coef,likelihood_chunk_size=32)
+    sizes=(2,3,2,3) if categorical else (2,)*4
+    policy=(ContinuousARPolicy(4,hidden=4,layers=1,action_sizes=sizes).to(device)
+            if categorical else make_policy(cfg,2,device)).double()
+    reference=deepcopy(policy)
+    pool=torch.tensor(list(itertools.product(*(range(size) for size in sizes))),device=device)
+    X=pool[:4]
+    latent=torch.empty(4,0,device=device,dtype=torch.double)
+    old=policy.action_logits(X,latent).log_softmax(-1).detach()
+    # Make KL nonzero even on the first step.
+    with torch.no_grad():
+        next(policy.parameters()).add_(.01)
+        reference.load_state_dict(policy.state_dict())
+    weights=torch.full((4,len(pool)),1/len(pool),dtype=torch.double)
+    panel=SampledTeacherContext(pool,weights,torch.ones(len(pool),dtype=torch.bool),{},
+                               torch.arange(4),weights)
+    metrics=[]
+    for model,config in ((policy,cfg),(reference,replace(cfg,likelihood_chunk_size=8))):
+        _,result=train_teacher(model,torch.optim.Adam(model.parameters(),lr=cfg.lr),
+            panel,X,latent,old,config,torch.Generator().manual_seed(9),
+            torch.Generator().manual_seed(10))
+        metrics.append(result)
+    for actual,expected in zip(policy.parameters(),reference.parameters(),strict=True):
+        torch.testing.assert_close(actual,expected,rtol=1e-7,atol=1e-9)
+    for key in ('policy_loss','kl','ppo_entropy','teacher_selected_score_mean',
+                'teacher_selected_novel_count','teacher_train_endpoints_unique'):
+        assert metrics[0][key]==pytest.approx(metrics[1][key],rel=1e-7,abs=1e-9)
+
+
 @pytest.mark.parametrize('entropy_coef',[0.,.03])
 def test_skipping_zero_weight_actor_preserves_loss_and_gradient(entropy_coef):
     from conditional_transfer.trainer import _actor_terms
