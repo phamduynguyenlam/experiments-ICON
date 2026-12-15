@@ -1,0 +1,42 @@
+{
+  "algorithm": "CMAL3",
+  "problem": "nk",
+  "n": 128,
+  "epistasis": 4,
+  "instance": "2",
+  "instances": 1,
+  "budget": 10000,
+  "log_every": 100,
+  "seed": 9,
+  "instance_path": null,
+  "out": "D:\\NguyenLam\\ICON\\baseline\\results\\nevergrad-cmal3_nk128-k4-catalog-i2-s9_20261215-113148-012360",
+  "instance_id": "nk_128_4_2",
+  "instance_source": "catalog",
+  "instance_metadata": {
+    "epistasis": 4,
+    "alphabet_size": 2,
+    "normalization": "mean",
+    "source": "D:\\NguyenLam\\ICON\\problems\\nk\\128\\4\\nk_128_4_2.txt",
+    "sha256": "79655d0a8bc6e4f80d92a117c7bfbe87264e92bba5b9361777ad9c303fdd2ec5",
+    "generation": {
+      "source": "generated-random-NK; not original paper dataset",
+      "n": 128,
+      "k": 4,
+      "instance": 2,
+      "instance_seed": 2,
+      "sha256": "79655d0a8bc6e4f80d92a117c7bfbe87264e92bba5b9361777ad9c303fdd2ec5",
+      "alphabet_size": 2,
+      "rng": "NumPy PCG64, seeded by instance ID"
+    },
+    "instance_seed": 2
+  },
+  "baseline_family": "nevergrad",
+  "objective": "nevergrad",
+  "objective_id": "nevergrad-maximize-v1",
+  "score_direction": "max",
+  "optimizer_loss": "negative-fitness",
+  "mean_reward_scope": "current-evaluated-population",
+  "schema_version": 2,
+  "started_at": "2026-12-15T11:31:48.012360+07:00",
+  "time_zone": "Asia/Saigon"
+}

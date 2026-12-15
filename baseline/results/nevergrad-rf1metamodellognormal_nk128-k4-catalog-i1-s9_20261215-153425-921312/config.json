@@ -1,0 +1,42 @@
+{
+  "algorithm": "RF1MetaModelLogNormal",
+  "problem": "nk",
+  "n": 128,
+  "epistasis": 4,
+  "instance": "1",
+  "instances": 1,
+  "budget": 10000,
+  "log_every": 100,
+  "seed": 9,
+  "instance_path": null,
+  "out": "D:\\NguyenLam\\ICON\\baseline\\results\\nevergrad-rf1metamodellognormal_nk128-k4-catalog-i1-s9_20261215-153425-921312",
+  "instance_id": "nk_128_4_1",
+  "instance_source": "catalog",
+  "instance_metadata": {
+    "epistasis": 4,
+    "alphabet_size": 2,
+    "normalization": "mean",
+    "source": "D:\\NguyenLam\\ICON\\problems\\nk\\128\\4\\nk_128_4_1.txt",
+    "sha256": "2950ced859f9707b384b65022db0f2f423e20b3c25a2100caea9ab6a9781e26d",
+    "generation": {
+      "source": "generated-random-NK; not original paper dataset",
+      "n": 128,
+      "k": 4,
+      "instance": 1,
+      "instance_seed": 1,
+      "sha256": "2950ced859f9707b384b65022db0f2f423e20b3c25a2100caea9ab6a9781e26d",
+      "alphabet_size": 2,
+      "rng": "NumPy PCG64, seeded by instance ID"
+    },
+    "instance_seed": 1
+  },
+  "baseline_family": "nevergrad",
+  "objective": "nevergrad",
+  "objective_id": "nevergrad-maximize-v1",
+  "score_direction": "max",
+  "optimizer_loss": "negative-fitness",
+  "mean_reward_scope": "current-evaluated-population",
+  "schema_version": 2,
+  "started_at": "2026-12-15T15:34:25.921312+07:00",
+  "time_zone": "Asia/Saigon"
+}

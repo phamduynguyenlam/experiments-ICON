@@ -1,0 +1,16 @@
+{
+  "fe": 10000,
+  "best": 0.7040789127349854,
+  "mean_reward": 0.6599607467651367,
+  "objective_evaluations": 10000,
+  "step": 10000,
+  "elapsed": 13.094513699994422,
+  "best_by_fe": {
+    "1000": 0.5294865369796753,
+    "2000": 0.5757416486740112,
+    "5000": 0.6833750009536743,
+    "10000": 0.7040789127349854
+  },
+  "out": "D:\\NguyenLam\\ICON\\baseline\\results\\nevergrad-discretelengler2oneplusone_nk128-k4-catalog-i7-s9_20261215-144834-664842",
+  "score_direction": "max"
+}

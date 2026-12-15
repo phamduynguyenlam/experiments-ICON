@@ -1,0 +1,42 @@
+{
+  "algorithm": "DiscreteLengler2OnePlusOne",
+  "problem": "nk",
+  "n": 128,
+  "epistasis": 5,
+  "instance": "5",
+  "instances": 1,
+  "budget": 10000,
+  "log_every": 100,
+  "seed": 7,
+  "instance_path": null,
+  "out": "D:\\NguyenLam\\ICON\\baseline\\results\\nevergrad-discretelengler2oneplusone_nk128-k5-catalog-i5-s7_20261215-015936-173348",
+  "instance_id": "nk_128_5_5",
+  "instance_source": "catalog",
+  "instance_metadata": {
+    "epistasis": 5,
+    "alphabet_size": 2,
+    "normalization": "mean",
+    "source": "D:\\NguyenLam\\ICON\\problems\\nk\\128\\5\\nk_128_5_5.txt",
+    "sha256": "50dcd73308604c290de38faa2e959a5baa51c236aeb36c69daef1338b1884d1d",
+    "generation": {
+      "source": "generated-random-NK; not original paper dataset",
+      "n": 128,
+      "k": 5,
+      "instance": 5,
+      "instance_seed": 5,
+      "sha256": "50dcd73308604c290de38faa2e959a5baa51c236aeb36c69daef1338b1884d1d",
+      "alphabet_size": 2,
+      "rng": "NumPy PCG64, seeded by instance ID"
+    },
+    "instance_seed": 5
+  },
+  "baseline_family": "nevergrad",
+  "objective": "nevergrad",
+  "objective_id": "nevergrad-maximize-v1",
+  "score_direction": "max",
+  "optimizer_loss": "negative-fitness",
+  "mean_reward_scope": "current-evaluated-population",
+  "schema_version": 2,
+  "started_at": "2026-12-15T01:59:36.173348+07:00",
+  "time_zone": "Asia/Saigon"
+}
