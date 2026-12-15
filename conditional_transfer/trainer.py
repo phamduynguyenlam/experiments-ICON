@@ -23,6 +23,16 @@ SEQUENTIAL_KL_FIELDS = ('sequential_nll_kl_before','sequential_nll_kl_after',
                         'sequential_kl_entropy_before','sequential_kl_entropy_after')
 
 
+def _actor_terms(live, old, X, advantages, config):
+    if config.fresh_ppo_coef:
+        return fresh_actor_terms(live,old,X,advantages,
+            config.ppo_clip if config.surrogate_clipping=='on' else None,config.ppo_entropy_coef)
+    # KL still uses the fresh forward. Skip ratio/clipping and their autograd graph.
+    entropy_input = live if config.ppo_entropy_coef else live.detach()
+    entropy = -(entropy_input.exp()*entropy_input.masked_fill(entropy_input.isneginf(),0.)).sum(-1).mean()
+    return live.new_zeros(()),entropy,None,None
+
+
 def _step(loss, policy, optimizer, clip, profile=None):
     with profile.stage('loss_finite_check') if profile else nullcontext():
         if not torch.isfinite(loss):
@@ -41,7 +51,11 @@ def train_replay(policy, optimizer, X, rewards, latents, old, config, transfer=N
                  ):
     """Fresh actor and optional empirical replay; a zero actor coefficient also skips warmup."""
     actor_coef = config.fresh_ppo_coef
-    if config.reward=='rank':
+    if not actor_coef and transfer is None:
+        return 0,dict(policy_loss=0.,grad_norm=0.)
+    if not actor_coef:
+        advantages = None
+    elif config.reward=='rank':
         advantages = rank_advantages(rewards)
     elif len(rewards)>1:
         fitness = rewards.detach().double()
@@ -55,8 +69,7 @@ def train_replay(policy, optimizer, X, rewards, latents, old, config, transfer=N
     def losses():
         with profile.stage('fresh_forward') if profile else nullcontext():
             live = policy.action_logits(X,train_latents).log_softmax(-1)
-            actor,entropy,ratio,clip_fraction = fresh_actor_terms(live,old,X,advantages,
-                config.ppo_clip if config.surrogate_clipping=='on' else None,config.ppo_entropy_coef)
+            actor,entropy,ratio,clip_fraction = _actor_terms(live,old,X,advantages,config)
             kl = fresh_prefix_kl(live,old,sum_variables=False)
             fresh = actor_coef*actor+config.ppo_kl_coef*kl
             if config.ppo_entropy_coef:
@@ -65,8 +78,6 @@ def train_replay(policy, optimizer, X, rewards, latents, old, config, transfer=N
             nll = transfer.loss(policy) if transfer is not None else None
         return fresh,actor,entropy,kl,ratio,clip_fraction,nll
 
-    if not actor_coef and transfer is None:
-        return 0,dict(policy_loss=0.,grad_norm=0.)
     started = perf_counter() if config.debug else None
     if config.debug and config.algorithm=='replay-ct-nll':
         profile = UpdateProfile(X.device)
@@ -87,8 +98,9 @@ def train_replay(policy, optimizer, X, rewards, latents, old, config, transfer=N
             ppo_actor_loss=actor.item(),fresh_actor_weighted=actor_coef*actor.item(),
             ppo_entropy=entropy.item(),entropy_bonus=config.ppo_entropy_coef*entropy.item(),
             kl=kl.item(),kl_penalty=config.ppo_kl_coef*kl.item(),
-            grad_norm=norm.item(),ratio_mean=ratio.mean().item(),ratio_max=ratio.max().item(),
-            ppo_clip_fraction=clip_fraction.item())
+            grad_norm=norm.item(),ratio_mean=ratio.mean().item() if ratio is not None else None,
+            ratio_max=ratio.max().item() if ratio is not None else None,
+            ppo_clip_fraction=clip_fraction.item() if clip_fraction is not None else None)
         if config.debug:
             metrics['actor_update_seconds'] = perf_counter()-started
         if nll is not None:
@@ -99,7 +111,8 @@ def train_replay(policy, optimizer, X, rewards, latents, old, config, transfer=N
 
 def train_teacher(policy, optimizer, panel, X, latents, old, config, endpoint_rng, diagnostic_rng, rewards=None):
     hybrid = config.algorithm=='classifier-ct-nll'
-    if hybrid:
+    advantages = None
+    if hybrid and config.fresh_ppo_coef:
         if rewards is None:
             raise ValueError('classifier-ct-nll requires evaluated fresh rewards')
         if config.reward=='rank':
@@ -119,8 +132,7 @@ def train_teacher(policy, optimizer, panel, X, latents, old, config, endpoint_rn
         regularizer = fresh_prefix_kl(live,old,sum_variables=not hybrid)
         if not hybrid:
             return regularizer,None,None,None,None
-        actor,entropy,ratio,clip_fraction = fresh_actor_terms(live,old,X,advantages,
-            config.ppo_clip if config.surrogate_clipping=='on' else None,config.ppo_entropy_coef)
+        actor,entropy,ratio,clip_fraction = _actor_terms(live,old,X,advantages,config)
         return regularizer,actor,entropy,ratio,clip_fraction
 
     diagnostic = panel.sample_indices(min(2,config.transfer_samples),diagnostic_rng)
@@ -155,15 +167,17 @@ def train_teacher(policy, optimizer, panel, X, latents, old, config, endpoint_rn
         norm = clip_joint_grad_norm(policy.parameters(),config.grad_clip)
         optimizer.step()
     with torch.no_grad():
-        after,kl_after = sum(chunks(fixed)).item(),fresh_terms()[0].item()
-        if hybrid:
-            _,actor,entropy,ratio,clip_fraction = fresh_terms()
+        after = sum(chunks(fixed)).item()
+        regularizer,actor,entropy,ratio,clip_fraction = fresh_terms()
+        kl_after = regularizer.item()
         unique = len(panel.pool[used.to(panel.pool.device)].unique(dim=0))
     penalty = config.ppo_kl_coef*kl_after
     extra = (dict(ppo_actor_loss=actor.item(),fresh_actor_weighted=config.fresh_ppo_coef*actor.item(),
                   ppo_entropy=entropy.item(),entropy_bonus=config.ppo_entropy_coef*entropy.item(),
-                  ppo_clip_fraction=clip_fraction.item(),ratio_mean=ratio.mean().item(),
-                  ratio_max=ratio.max().item(),fresh_policy_loss=config.fresh_ppo_coef*actor.item()+penalty-
+                  ppo_clip_fraction=clip_fraction.item() if clip_fraction is not None else None,
+                  ratio_mean=ratio.mean().item() if ratio is not None else None,
+                  ratio_max=ratio.max().item() if ratio is not None else None,
+                  fresh_policy_loss=config.fresh_ppo_coef*actor.item()+penalty-
                   config.ppo_entropy_coef*entropy.item(),transfer_nll_before=before,transfer_nll_after=after,
                   transfer_loss_weighted=config.replay_coef*after) if hybrid else {})
     return config.ppo_epochs,dict(policy_loss=(config.replay_coef*after+penalty+

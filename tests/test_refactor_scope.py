@@ -32,7 +32,11 @@ def test_zero_actor_coefficient_skips_warmup_without_policy_change(algorithm):
 
 
 @pytest.mark.parametrize('algorithm',['classifier-ct-nll','sequential-ct-nll'])
-def test_nll_still_updates_after_warmup_when_ppo_is_off(algorithm):
+def test_nll_still_updates_after_warmup_when_ppo_is_off(algorithm,monkeypatch):
+    def forbidden(*args,**kwargs):
+        raise AssertionError('PPO terms/advantages computed while actor is disabled')
+    monkeypatch.setattr('conditional_transfer.trainer.fresh_actor_terms',forbidden)
+    monkeypatch.setattr('conditional_transfer.trainer.rank_advantages',forbidden)
     strategy=ConditionalICON(small(algorithm=algorithm,fresh_ppo_coef=0),2,'cpu')
     history=torch.tensor(list(itertools.product((0,1),repeat=4)))
     strategy.classifier.observe(history,history.sum(1).float())
@@ -56,6 +60,27 @@ def test_fixed_policy_likelihood_matches_rollout_and_normalizes():
     torch.testing.assert_close(policy.log_prob(X,context),logs.sum(1).double())
     space=torch.tensor(list(itertools.product((0,1),repeat=4)))
     torch.testing.assert_close(policy.log_prob(space,context).exp().sum(),torch.tensor(1.,dtype=torch.double))
+
+
+@pytest.mark.parametrize('entropy_coef',[0.,.03])
+def test_skipping_zero_weight_actor_preserves_loss_and_gradient(entropy_coef):
+    from conditional_transfer.trainer import _actor_terms
+    from utils.loss import fresh_actor_terms,fresh_prefix_kl
+    config=small(fresh_ppo_coef=0,ppo_entropy_coef=entropy_coef)
+    generator=torch.Generator().manual_seed(5)
+    logits=torch.randn(4,4,2,generator=generator,dtype=torch.double,requires_grad=True)
+    old=torch.randn(4,4,2,generator=generator,dtype=torch.double).log_softmax(-1)
+    actions=torch.randint(2,(4,4),generator=generator)
+    live=logits.log_softmax(-1)
+    actor,entropy,_,_=fresh_actor_terms(live,old,actions,torch.arange(4.),.2,entropy_coef)
+    reference=0*actor+fresh_prefix_kl(live,old,sum_variables=False)-entropy_coef*entropy
+    zero,fast_entropy,ratio,fraction=_actor_terms(live,old,actions,None,config)
+    actual=zero+fresh_prefix_kl(live,old,sum_variables=False)-entropy_coef*fast_entropy
+    assert ratio is None and fraction is None
+    torch.testing.assert_close(actual,reference)
+    expected_grad,=torch.autograd.grad(reference,logits,retain_graph=True)
+    actual_grad,=torch.autograd.grad(actual,logits)
+    torch.testing.assert_close(actual_grad,expected_grad)
 
 
 @pytest.mark.parametrize('settings',[dict(algorithm='teacher-nll',classifier_type='threshold',classifier_signal='rank'),
