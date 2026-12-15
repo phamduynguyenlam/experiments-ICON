@@ -17,7 +17,7 @@ from utils.rewards import rank_advantages
 
 
 def acquisition(algorithm='acquisition-ppo', **overrides):
-    settings = dict(algorithm=algorithm,n=6,epistasis=1,hidden=5,teacher_candidates=32,classifier_warmup_fe=10,
+    settings = dict(save_every=100,algorithm=algorithm,n=6,epistasis=1,hidden=5,teacher_candidates=32,classifier_warmup_fe=10,
                     classifier_steps=2,classifier_batch_size=6,ppo_epochs=3,device='cpu')
     settings.update(overrides)
     return Config(**settings).validate()

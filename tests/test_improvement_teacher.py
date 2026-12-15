@@ -77,7 +77,7 @@ def test_population_budget_and_resampling(tmp_path,monkeypatch,classifier_type):
     cfg = Config(algorithm='teacher-nll',classifier_type=classifier_type,n=8,epistasis=1,hidden=5,
         classifier_warmup_fe=5,classifier_steps=2,classifier_batch_size=6,classifier_margin_schedule='fixed',
         teacher_candidates=12,budget=16,batch_size=5,ppo_epochs=3,teacher_audit=False,
-        device='cpu',out=str(tmp_path/'run'))
+        device='cpu',save_every=100,out=str(tmp_path/'run'))
     sample = SampledTeacherContext.sample_indices
     calls = []
 
@@ -138,7 +138,7 @@ def test_classifier_ct_nll_combines_fresh_ppo_and_sampled_teacher(tmp_path):
     cfg = Config(algorithm='classifier-ct-nll',classifier_type='pairwise',n=8,epistasis=1,
         hidden=5,layers=1,classifier_warmup_fe=4,classifier_steps=2,classifier_batch_size=8,
         teacher_candidates=16,budget=20,batch_size=4,ppo_epochs=2,teacher_audit=False,
-        device='cpu',out=str(tmp_path/'hybrid'))
+        device='cpu',save_every=100,out=str(tmp_path/'hybrid'))
     assert cfg.teacher_prior==cfg.teacher_proposal=='behavior'
     assert cfg.teacher_score_transform=='exponential' and cfg.teacher_prob_floor==0
     result = train(cfg)
@@ -157,7 +157,7 @@ def test_sequential_teacher_uses_post_ppo_panel_and_separate_updates(tmp_path,so
         hidden=5,layers=1,classifier_warmup_fe=4,classifier_steps=2,classifier_batch_size=8,
         teacher_candidates=128,budget=16,batch_size=4,ppo_epochs=2,sequential_nll_epochs=2,
         teacher_audit=False,
-        device='cpu',out=str(tmp_path/source))
+        device='cpu',save_every=100,out=str(tmp_path/source))
     result = train(cfg)
     rows = list(csv.DictReader((tmp_path/source/'metrics.csv').open()))
     assert result['fe']==result['objective_evaluations']==16

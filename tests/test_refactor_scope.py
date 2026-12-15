@@ -128,6 +128,6 @@ def test_skipping_zero_weight_actor_preserves_loss_and_gradient(entropy_coef):
 @pytest.mark.parametrize('settings',[dict(algorithm='teacher-nll',classifier_type='threshold',classifier_signal='rank'),
                                    dict(algorithm='sequential-ct-nll',sequential_teacher='empirical')])
 def test_retained_control_modes_run(settings,tmp_path):
-    result=train(small(**settings,budget=12,out=str(tmp_path/'run')))
+    result=train(small(**settings,save_every=100,budget=12,out=str(tmp_path/'run')))
     assert result['fe']==12
     load_checkpoint(tmp_path/'run'/'checkpoint.pt')

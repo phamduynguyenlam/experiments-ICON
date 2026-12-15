@@ -115,7 +115,7 @@ class Config:
     seed: int = 0
     device: str = 'auto'
     log_every: int = 1
-    save_every: int = 100
+    save_every: int = 0
     out: str | None = None
     threads: int = 1
     sequential_nll_epochs: int = 20
@@ -249,10 +249,12 @@ class Config:
             if getattr(self,name) not in choices:
                 raise ValueError(f'{name} must be one of {choices}')
         for name in ('n','hidden','layers','embedding_dim','likelihood_chunk_size','budget','batch_size',
-                     'ppo_epochs','sequential_nll_epochs','log_every','save_every','threads',
+                     'ppo_epochs','sequential_nll_epochs','log_every','threads',
                      'transfer_samples','sequential_kl_samples','dedup_block_size'):
             if type(getattr(self,name)) is not int or getattr(self,name)<1:
                 raise ValueError(f'{name} must be a positive integer')
+        if type(self.save_every) is not int or self.save_every<0:
+            raise ValueError('save-every must be nonnegative; 0 disables checkpoint saving')
         for name in ('lr','utility_scale'):
             if not math.isfinite(getattr(self,name)) or getattr(self,name)<=0:
                 raise ValueError(f'{name} must be finite and positive')

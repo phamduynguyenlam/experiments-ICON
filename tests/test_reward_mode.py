@@ -42,7 +42,7 @@ def test_rank_training_logs_checkpoints_and_raw_scores(tmp_path,problem,capsys,m
     import environment.continuous_runner as runner
     monkeypatch.setattr(runner,'REPORT_FES',(4,7))
     out=tmp_path/'rank'
-    result=train(Config(problem=problem,n=4,epistasis=1,budget=7,batch_size=4,ppo_epochs=2,device='cpu',out=str(out)))
+    result=train(Config(save_every=100,problem=problem,n=4,epistasis=1,budget=7,batch_size=4,ppo_epochs=2,device='cpu',out=str(out)))
     terminal=capsys.readouterr().out
     assert 'reward=rank' in terminal and 'effective_baseline=none' in terminal
     assert (out/'metrics.txt').read_text()==terminal

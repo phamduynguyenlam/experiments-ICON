@@ -18,7 +18,7 @@ ALGORITHMS = ('replay-ct-nll','teacher-nll','classifier-ct-nll','sequential-ct-n
 
 
 def small(algorithm, **overrides):
-    settings = dict(algorithm=algorithm,n=6,epistasis=1,hidden=5,teacher_candidates=16,classifier_warmup_fe=8,
+    settings = dict(save_every=100,algorithm=algorithm,n=6,epistasis=1,hidden=5,teacher_candidates=16,classifier_warmup_fe=8,
                     classifier_steps=2,classifier_batch_size=6,ppo_epochs=2,batch_size=8,budget=40,device='cpu',
                     dedup_evaluations='archive')
     settings.update(overrides)
