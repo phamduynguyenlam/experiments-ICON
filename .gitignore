@@ -11,3 +11,7 @@ figures/
 /runs/*_nk256-*/checkpoint.pt
 /problems/NASBench101/*
 !/problems/NASBench101/README.md
+
+# Never commit run checkpoints (too large for GitHub pushes).
+/runs/**/checkpoint.pt
+/baseline/**/checkpoint.pt
