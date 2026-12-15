@@ -27,10 +27,8 @@ and [classifier teacher](docs/teacher_actors.md). ICON and the standalone
 The classifier teacher also supports an [evaluated-batch mutation
 panel](docs/mutation_teacher.md) for sequential and simultaneous PPO + NLL.
 
-New checkpoints use schema 2. To resume a checkpoint before it reaches its
-budget, run `python -u main.py --resume PATH --device cuda:0`. Resume writes a
-new run directory, and the original run files remain available. Open a
-pre-refactor checkpoint at the Git revision that produced it.
+Training writes `config.json`, `metrics.csv`, `metrics.txt`, and `summary.json`
+to each run directory. It does not save a checkpoint or support resume.
 
 ```powershell
 python -m pytest -q

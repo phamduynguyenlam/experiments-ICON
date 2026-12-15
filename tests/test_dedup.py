@@ -12,13 +12,12 @@ from conditional_transfer.improvement_teacher import SampledTeacherContext
 from conditional_transfer.strategy import ConditionalICON
 from environment.runner import train
 from main import Config, parser
-from utils.checkpoints import load_checkpoint
 
 ALGORITHMS = ('replay-ct-nll','teacher-nll','classifier-ct-nll','sequential-ct-nll','acquisition-ppo','acquisition-nll')
 
 
 def small(algorithm, **overrides):
-    settings = dict(save_every=100,algorithm=algorithm,n=6,epistasis=1,hidden=5,teacher_candidates=16,classifier_warmup_fe=8,
+    settings = dict(algorithm=algorithm,n=6,epistasis=1,hidden=5,teacher_candidates=16,classifier_warmup_fe=8,
                     classifier_steps=2,classifier_batch_size=6,ppo_epochs=2,batch_size=8,budget=40,device='cpu',
                     dedup_evaluations='archive')
     settings.update(overrides)
@@ -56,8 +55,7 @@ def test_every_evaluation_is_a_new_solution(tmp_path,algorithm):
     assert [int(row['dedup_archive_size']) for row in rows]==[0,8,16,24,32]
     assert all(row['dedup_remaining']=='0' for row in rows)
     assert json.loads((tmp_path/algorithm/'config.json').read_text())['evaluation_dedup'].endswith('archive-and-batch')
-    _,payload = load_checkpoint(tmp_path/algorithm/'checkpoint.pt')
-    assert len(payload['dedup_evaluated_keys'])==40
+    assert not (tmp_path/algorithm/'checkpoint.pt').exists()
 
 
 def test_off_does_not_track_an_archive():
@@ -65,7 +63,7 @@ def test_off_does_not_track_an_archive():
     X = strategy.sample_solutions()
     update = strategy.updateDistribution(X,fitness(X))
     assert strategy.evaluated is None and 'dedup_extra_draws' not in update
-    assert 'dedup_evaluated_keys' not in strategy.checkpoint_state()
+    assert strategy.evaluated is None
 
 
 def test_rows_stay_duplicated_when_the_block_budget_is_exhausted():
@@ -122,27 +120,6 @@ def test_acquisition_masks_evaluated_and_already_picked_candidates(monkeypatch):
     assert update['acquisition_selected_novel_fraction']==1 and update['acquisition_selected_unique']==8
 
 
-def test_resume_restores_the_archive(tmp_path,monkeypatch):
-    import environment.continuous_runner as runner
-    cfg = small('sequential-ct-nll',budget=32,save_every=2,out=str(tmp_path/'reference'))
-    reference = train(cfg)
-    save = runner.save_checkpoint
-
-    def interrupt(path, payload):
-        save(path,payload)
-        if payload['step']==2:
-            raise InterruptedError('test interruption after checkpoint')
-    with monkeypatch.context() as patch:
-        patch.setattr(runner,'save_checkpoint',interrupt)
-        with pytest.raises(InterruptedError):
-            train(replace(cfg,out=str(tmp_path/'interrupted')))
-    _,payload = load_checkpoint(tmp_path/'interrupted'/'checkpoint.pt')
-    assert len(payload['dedup_evaluated_keys'])==16
-    resumed = train(replace(cfg,out=str(tmp_path/'resumed')),payload)
-    assert resumed['best_solution']==reference['best_solution'] and resumed['unique_solutions']==32
-    payload.pop('dedup_evaluated_keys')
-    with pytest.raises(ValueError,match='deduplication archive'):
-        train(replace(cfg,out=str(tmp_path/'broken')),payload)
 
 
 # reuse mode ---------------------------------------------------------------------
@@ -173,8 +150,7 @@ def test_reuse_evaluates_only_new_solutions_and_trains_on_archived_proposals(tmp
     # Each update sees the 8 evaluated rows plus that round's reused archive proposals.
     assert [size[0] for size in sizes]==[8+count for count in reused]
     assert all(len(set(size))==1 for size in sizes)
-    _,payload = load_checkpoint(tmp_path/algorithm/'checkpoint.pt')
-    assert len(payload['dedup_evaluated_fitness'])==len(payload['dedup_evaluated_keys'])==40
+    assert not (tmp_path/algorithm/'checkpoint.pt').exists()
     assert json.loads((tmp_path/algorithm/'config.json').read_text())['dedup_reuse'].startswith('archived-proposals')
 
 
@@ -202,26 +178,4 @@ def test_archive_mode_does_not_reuse():
         X = strategy.sample_solutions()
         update = strategy.updateDistribution(X,fitness(X))
     assert 'dedup_reused' not in update and strategy._reuse is None
-    assert 'dedup_evaluated_fitness' not in strategy.checkpoint_state()
-
-
-def test_reuse_resume_restores_fitness(tmp_path,monkeypatch):
-    import environment.continuous_runner as runner
-    cfg = small('sequential-ct-nll',dedup_evaluations='reuse',budget=32,save_every=2,out=str(tmp_path/'reference'))
-    reference = train(cfg)
-    save = runner.save_checkpoint
-
-    def interrupt(path, payload):
-        save(path,payload)
-        if payload['step']==2:
-            raise InterruptedError('test interruption after checkpoint')
-    with monkeypatch.context() as patch:
-        patch.setattr(runner,'save_checkpoint',interrupt)
-        with pytest.raises(InterruptedError):
-            train(replace(cfg,out=str(tmp_path/'interrupted')))
-    _,payload = load_checkpoint(tmp_path/'interrupted'/'checkpoint.pt')
-    resumed = train(replace(cfg,out=str(tmp_path/'resumed')),payload)
-    assert resumed['best_solution']==reference['best_solution'] and resumed['unique_solutions']==32
-    payload.pop('dedup_evaluated_fitness')
-    with pytest.raises(ValueError,match='archive fitness'):
-        train(replace(cfg,out=str(tmp_path/'broken')),payload)
+    assert strategy._reuse is None

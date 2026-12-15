@@ -11,23 +11,19 @@ import torch
 from benchmarks import QUBO
 from environment.runner import train
 from main import Config, parser
-from utils.checkpoints import load_checkpoint
 from utils.logging_utils import EvaluationCounter
 
 
 @pytest.mark.parametrize('problem',['qubo','nk'])
-def test_training_and_checkpoint(tmp_path,problem):
-    config = Config(save_every=100,problem=problem,n=4,epistasis=1,
+def test_training_without_checkpoint(tmp_path,problem):
+    config = Config(problem=problem,n=4,epistasis=1,
                     hidden=5,layers=1,embedding_dim=2,budget=7,batch_size=3,
                     ppo_epochs=2,device='cpu',out=str(tmp_path/'run'))
     summary = train(config)
     assert summary['fe']==summary['objective_evaluations']==7
     assert summary['generator_updates']==6
-    policy,payload = load_checkpoint(tmp_path/'run/checkpoint.pt')
-    U = torch.empty(3,0)
-    assert torch.isfinite(policy.log_prob(policy.sample(U),U)).all()
-    assert payload['population']==3
-    assert payload['benchmark'].evaluate(torch.tensor([summary['best_solution']])).item()==summary['best']
+    assert not (tmp_path/'run/checkpoint.pt').exists()
+    assert (tmp_path/'run/summary.json').is_file()
     with pytest.raises(FileExistsError):
         train(config)
 
@@ -75,36 +71,8 @@ def test_removed_cli_flags(flag,capsys):
     assert f'unrecognized arguments: {flag}' in capsys.readouterr().err
 
 
-@pytest.mark.parametrize('architecture,saved,policy', [
-    ('dag-pervar-dense-v2',{},{}),
-    (None,{'latent':'categorical'},{}),
-    ('continuous-ar-v1',{}, {'backbone.net.0.weight':torch.zeros(4,8)}),
-    ('continuous-ar-v1',{'objective':'rl-eda','replay_variant':'baseline'},{}),
-    ('continuous-ar-v1',{'objective':'continuous-posterior-ppo-replay','replay_variant':'preference-transfer'},{}),
-    ('masked-diffusion-v1',{'objective':'diffusion-posterior-ppo'},{}),
-    ('unconditional-ar-v1',{'objective':'prior-ppo'},{}),
-])
-def test_removed_checkpoints_require_historical_revision(tmp_path,architecture,saved,policy):
-    old = tmp_path/'old.pt'
-    torch.save({'architecture':architecture,'config':saved,'policy':policy},old)
-    with pytest.raises(ValueError,match='Git revision that produced it'):
-        load_checkpoint(old)
 
 
-def test_checkpoint_rejects_unknown_and_active_retired_options(tmp_path):
-    config = Config(save_every=100,n=3,hidden=4,layers=1,embedding_dim=2,budget=3,batch_size=2,
-                    ppo_epochs=2,device='cpu',out=str(tmp_path/'run'))
-    train(config)
-    payload = torch.load(tmp_path/'run/checkpoint.pt',weights_only=False)
-    path = tmp_path/'unsupported.pt'
-    for extra,message in (
-        ({'unknown_future_option':1},'unexpected keyword'),
-        ({'cross_training':'posterior','fresh_latent':'posterior'},'removed latent/order/kernel'),
-        ({'latent_conditioning':'bilinear'},'unexpected keyword'),
-    ):
-        torch.save({**payload,'config':{**payload['config'],**extra}},path)
-        with pytest.raises(ValueError,match=message):
-            load_checkpoint(path)
 
 
 def test_plotting_cli(tmp_path):

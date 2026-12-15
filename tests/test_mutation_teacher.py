@@ -11,7 +11,6 @@ from conditional_transfer.improvement_teacher import SampledTeacherContext, muta
 from environment.runner import train
 from main import Config
 from utils.icon_utils import make_policy
-from utils.checkpoints import load_checkpoint
 
 
 def _config(algorithm='sequential-ct-nll', **changes):
@@ -156,29 +155,3 @@ def test_mutation_only_allowed_for_matching_pairwise_teacher():
         Config(algorithm='sequential-ct-nll',teacher_mutation_scope='own-anchor').validate()
     with pytest.raises(ValueError,match='teacher-candidates >= batch-size'):
         _config(teacher_mutation_scope='own-anchor',teacher_candidates=3)
-
-
-@pytest.mark.parametrize('algorithm',['sequential-ct-nll','classifier-ct-nll'])
-def test_mutation_resume_matches_uninterrupted_policy(algorithm,monkeypatch):
-    import environment.continuous_runner as runner
-    with TemporaryDirectory(prefix='icon-mutation-resume-') as directory:
-        base=Path(directory)
-        config=_config(algorithm,budget=16,save_every=2,out=str(base/'full'))
-        expected=train(config)
-        save=runner.save_checkpoint
-        def interrupt(path,payload):
-            save(path,payload)
-            if payload['step']==2:
-                raise InterruptedError('test boundary')
-        with monkeypatch.context() as patch:
-            patch.setattr(runner,'save_checkpoint',interrupt)
-            with pytest.raises(InterruptedError):
-                train(replace(config,out=str(base/'interrupted')))
-        _,payload=load_checkpoint(base/'interrupted'/'checkpoint.pt')
-        actual=train(replace(config,out=str(base/'resumed')),payload)
-        assert actual['fe']==expected['fe'] and actual['best_solution']==expected['best_solution']
-        expected_policy,expected_state=load_checkpoint(base/'full'/'checkpoint.pt')
-        actual_policy,actual_state=load_checkpoint(base/'resumed'/'checkpoint.pt')
-        for left,right in zip(expected_policy.parameters(),actual_policy.parameters(),strict=True):
-            torch.testing.assert_close(left,right,atol=0,rtol=0)
-        assert expected_state['classifier_teacher']['past_fe']==actual_state['classifier_teacher']['past_fe']

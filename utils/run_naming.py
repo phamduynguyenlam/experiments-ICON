@@ -51,7 +51,7 @@ def run_directory_name(config, started_at=None):
     problem = problem_label(config.problem,config.n,config.epistasis,
                             config.instance_source,config.instance,config.seed,**bot)
     settings = {k:v for k,v in config.to_dict().items() if k not in
-                ('out','device','log_every','save_every','threads','seed')}
+                ('out','device','log_every','threads','seed')}
     tag = hashlib.sha256(repr(settings).encode()).hexdigest()[:6]
     classifier = f'-{config.classifier_type}' if config.algorithm=='teacher-nll' else ''
     return experiment_name(f'icon-{config.algorithm}{classifier}-{tag}',problem,started_at)

@@ -1,11 +1,6 @@
 """Configuration and CLI for the two ICON training algorithms."""
 import os
-import sys
-
 os.environ.setdefault('KMP_DUPLICATE_LIB_OK', 'TRUE')
-# Existing checkpoints pickle Config under its former module name.
-sys.modules.setdefault('main', sys.modules[__name__])
-sys.modules.setdefault('main_olco', sys.modules[__name__])
 
 import argparse
 from dataclasses import asdict, dataclass, fields
@@ -115,7 +110,6 @@ class Config:
     seed: int = 0
     device: str = 'auto'
     log_every: int = 1
-    save_every: int = 0
     out: str | None = None
     threads: int = 1
     sequential_nll_epochs: int = 20
@@ -253,8 +247,6 @@ class Config:
                      'transfer_samples','sequential_kl_samples','dedup_block_size'):
             if type(getattr(self,name)) is not int or getattr(self,name)<1:
                 raise ValueError(f'{name} must be a positive integer')
-        if type(self.save_every) is not int or self.save_every<0:
-            raise ValueError('save-every must be nonnegative; 0 disables checkpoint saving')
         for name in ('lr','utility_scale'):
             if not math.isfinite(getattr(self,name)) or getattr(self,name)<=0:
                 raise ValueError(f'{name} must be finite and positive')
@@ -372,13 +364,13 @@ class Config:
             if self.teacher_score_transform=='identity':
                 settings.pop('teacher_score_power')
             if self.teacher_prior_temperature==1:
-                # Untempered target: keep earlier run tags and checkpoint configs unchanged.
+                # Untempered target: keep earlier run tags and config files unchanged.
                 settings.pop('teacher_prior_temperature')
             if self.classifier_signal!='rank':
                 for name in ('classifier_rank_window','classifier_rank_rho','classifier_rank_kappa'):
                     settings.pop(name)
             if not self.classifier_min_distance:
-                # Off: keep earlier run tags and checkpoint configs unchanged.
+                # Off: keep earlier run tags and config files unchanged.
                 settings.pop('classifier_min_distance')
             if self.classifier_distance_schedule=='fixed':
                 for name in ('classifier_distance_schedule','classifier_distance_step_fraction',
@@ -415,7 +407,7 @@ class Config:
             settings.pop('sequential_kl_samples',None)
             settings.pop('sequential_nll_epochs',None)
         if self.dedup_evaluations=='off':
-            # Without deduplication, keep earlier run tags and checkpoint configs unchanged.
+            # Without deduplication, keep earlier run tags and config files unchanged.
             for name in ('dedup_evaluations','dedup_block_size','dedup_max_blocks'):
                 settings.pop(name)
         if settings.get('reward')!='raw':
