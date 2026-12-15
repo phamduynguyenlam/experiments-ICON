@@ -4,7 +4,6 @@ import torch
 from main import Config,parser
 from conditional_transfer.strategy import ConditionalICON
 from environment.runner import train
-from utils.checkpoints import load_checkpoint
 
 
 def test_adam_population_lifecycle(monkeypatch):
@@ -30,11 +29,6 @@ def test_adam_population_lifecycle(monkeypatch):
     assert first_steps==[0,0] and strategy.generator_updates==6
 
 
-def test_checkpoint_uses_current_population_optimizer(tmp_path):
-    result=train(Config(save_every=100,n=4,budget=6,batch_size=4,hidden=5,layers=1,embedding_dim=2,ppo_epochs=3,device='cpu',out=str(tmp_path/'run')))
-    _,payload=load_checkpoint(tmp_path/'run/checkpoint.pt')
-    assert result['generator_updates']==6 and result['fe']==6
-    assert {int(s['step']) for s in payload['generator_optimizer']['state'].values()}=={3}
 
 
 def test_adam_cli():

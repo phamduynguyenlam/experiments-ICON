@@ -44,6 +44,5 @@ The active implementation is in `conditional_transfer/strategy.py`,
 `conditional_transfer/trainer.py`, and `conditional_transfer/teacher.py`.
 The tensor losses live in `utils/loss.py`.
 
-New relative checkpoints require the saved recent-fitness window. Historical
-same-generation NLL checkpoints retain the NLL objective. Historical
-cross-latent conditional-transfer checkpoints require their original revision.
+The recent-fitness window is maintained in memory during training. Historical
+cross-latent experiments require their original Git revision.

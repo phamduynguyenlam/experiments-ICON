@@ -12,12 +12,11 @@ from conditional_transfer.improvement_teacher import (SampledTeacherContext, joi
     target_kl, tempered_prior_log_mass)
 from environment.runner import train
 from main import Config, parser
-from utils.checkpoints import load_checkpoint
 from utils.icon_utils import make_policy, policy_metadata
 
 
 def sequential(**overrides):
-    settings = dict(save_every=100,algorithm='sequential-ct-nll',n=5,epistasis=1,hidden=5,teacher_candidates=32,
+    settings = dict(algorithm='sequential-ct-nll',n=5,epistasis=1,hidden=5,teacher_candidates=32,
                     classifier_margin_schedule='fixed',teacher_audit=False,device='cpu')
     settings.update(overrides)
     return Config(**settings).validate()
@@ -119,5 +118,4 @@ def test_tempered_runs_are_finite_and_resumable(tmp_path,source):
         assert float(row['teacher_target_kl'])>=-1e-12
     saved = json.loads((tmp_path/source/'config.json').read_text())
     assert saved['teacher_prior_temperature']==.9
-    _,payload = load_checkpoint(tmp_path/source/'checkpoint.pt')
-    assert payload['resolved_config'].teacher_prior_temperature==.9
+    assert not (tmp_path/source/'checkpoint.pt').exists()

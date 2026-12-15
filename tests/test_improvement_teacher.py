@@ -11,7 +11,6 @@ from conditional_transfer.improvement_teacher import (SampledTeacherContext, log
     normalized_teacher_weights, whole_solution_mixture)
 from environment.runner import train
 from main import Config
-from utils.checkpoints import load_checkpoint
 from utils.logging_utils import EvaluationCounter
 from utils.loss import sampled_endpoint_nll
 
@@ -77,7 +76,7 @@ def test_population_budget_and_resampling(tmp_path,monkeypatch,classifier_type):
     cfg = Config(algorithm='teacher-nll',classifier_type=classifier_type,n=8,epistasis=1,hidden=5,
         classifier_warmup_fe=5,classifier_steps=2,classifier_batch_size=6,classifier_margin_schedule='fixed',
         teacher_candidates=12,budget=16,batch_size=5,ppo_epochs=3,teacher_audit=False,
-        device='cpu',save_every=100,out=str(tmp_path/'run'))
+        device='cpu',out=str(tmp_path/'run'))
     sample = SampledTeacherContext.sample_indices
     calls = []
 
@@ -101,44 +100,16 @@ def test_population_budget_and_resampling(tmp_path,monkeypatch,classifier_type):
         assert all(panel is group[0][0] for panel,_ in group)
         assert group[0][1] is not group[1][1]
         assert all(rng is group[1][1] for _,rng in group[1:])
-    _,payload = load_checkpoint(tmp_path/'run'/'checkpoint.pt')
-    assert payload['restored_classifier'].past_fe==16
+    assert not (tmp_path/'run'/'checkpoint.pt').exists()
 
 
-@pytest.mark.parametrize('algorithm',['replay-ct-nll','teacher-nll','classifier-ct-nll','sequential-ct-nll'])
-def test_runner_resume_reproduces_uninterrupted_rounds(tmp_path,monkeypatch,algorithm):
-    import environment.continuous_runner as runner
-    cfg = Config(algorithm=algorithm,n=6,epistasis=1,budget=13,batch_size=4,hidden=5,
-        ppo_epochs=2,classifier_steps=2,classifier_warmup_fe=4,classifier_batch_size=6,teacher_candidates=12,
-        classifier_margin_schedule='warmup-range',transfer_margin_warmup_fe=4,
-        save_every=2,device='cpu',out=str(tmp_path/'reference'))
-    reference = train(cfg)
-    save = runner.save_checkpoint
-    def interrupt(path,payload):
-        save(path,payload)
-        if payload['step']==2:
-            raise InterruptedError('test interruption after checkpoint')
-    with monkeypatch.context() as patch:
-        patch.setattr(runner,'save_checkpoint',interrupt)
-        with pytest.raises(InterruptedError):
-            train(replace(cfg,out=str(tmp_path/'interrupted')))
-    _,payload = load_checkpoint(tmp_path/'interrupted'/'checkpoint.pt')
-    resumed = train(replace(cfg,out=str(tmp_path/'resumed')),payload)
-    assert resumed['fe']==reference['fe'] and resumed['best_solution']==reference['best_solution']
-    assert resumed['generator_updates']==reference['generator_updates']
-    expected,_ = load_checkpoint(tmp_path/'reference'/'checkpoint.pt')
-    actual,_ = load_checkpoint(tmp_path/'resumed'/'checkpoint.pt')
-    for left,right in zip(expected.parameters(),actual.parameters(),strict=True):
-        torch.testing.assert_close(left,right,rtol=0,atol=0)
-    with (tmp_path/'resumed'/'metrics.csv').open() as f:
-        assert [row['fe'] for row in csv.DictReader(f)]==['12','13']
 
 
 def test_classifier_ct_nll_combines_fresh_ppo_and_sampled_teacher(tmp_path):
     cfg = Config(algorithm='classifier-ct-nll',classifier_type='pairwise',n=8,epistasis=1,
         hidden=5,layers=1,classifier_warmup_fe=4,classifier_steps=2,classifier_batch_size=8,
         teacher_candidates=16,budget=20,batch_size=4,ppo_epochs=2,teacher_audit=False,
-        device='cpu',save_every=100,out=str(tmp_path/'hybrid'))
+        device='cpu',out=str(tmp_path/'hybrid'))
     assert cfg.teacher_prior==cfg.teacher_proposal=='behavior'
     assert cfg.teacher_score_transform=='exponential' and cfg.teacher_prob_floor==0
     result = train(cfg)
@@ -147,8 +118,7 @@ def test_classifier_ct_nll_combines_fresh_ppo_and_sampled_teacher(tmp_path):
     active = [row for row in rows if row['teacher_status']=='active']
     assert active and all(float(row['teacher_train_endpoints'])>0 for row in active)
     assert all(row['ppo_actor_loss'] and row['transfer_loss_weighted'] and row['kl'] for row in active)
-    _,payload = load_checkpoint(tmp_path/'hybrid'/'checkpoint.pt')
-    assert payload['restored_classifier'].past_fe==20
+    assert not (tmp_path/'hybrid'/'checkpoint.pt').exists()
 
 
 @pytest.mark.parametrize('source',['classifier','empirical'])
@@ -157,7 +127,7 @@ def test_sequential_teacher_uses_post_ppo_panel_and_separate_updates(tmp_path,so
         hidden=5,layers=1,classifier_warmup_fe=4,classifier_steps=2,classifier_batch_size=8,
         teacher_candidates=128,budget=16,batch_size=4,ppo_epochs=2,sequential_nll_epochs=2,
         teacher_audit=False,
-        device='cpu',save_every=100,out=str(tmp_path/source))
+        device='cpu',out=str(tmp_path/source))
     result = train(cfg)
     rows = list(csv.DictReader((tmp_path/source/'metrics.csv').open()))
     assert result['fe']==result['objective_evaluations']==16
@@ -165,5 +135,4 @@ def test_sequential_teacher_uses_post_ppo_panel_and_separate_updates(tmp_path,so
     assert active
     assert all(int(row['sequential_ppo_updates'])==2 and int(row['sequential_nll_updates'])==2 for row in active)
     assert all(float(row['transfer_nll_after'])>0 for row in active)
-    _,payload = load_checkpoint(tmp_path/source/'checkpoint.pt')
-    assert payload['restored_classifier'].past_fe==16
+    assert not (tmp_path/source/'checkpoint.pt').exists()

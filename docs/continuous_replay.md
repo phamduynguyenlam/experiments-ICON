@@ -37,7 +37,7 @@ indicator is unchanged by the power, so only the `q_new^(tau-1)` factor
 reweights the eligible known draws. This factor raises the mass of rare panel
 members relative to repeated draws of the mode. The weights need one extra
 joint likelihood per panel candidate and no FE. `tau=1` runs the original
-code path and leaves `to_dict`, run tags and checkpoints unchanged. Every
+code path and leaves `to_dict` and run tags unchanged. Every
 teacher row logs `teacher_target_kl = sum_m w_m log(M w_m)`, the panel
 estimate of `KL(p_a || q_new)`, next to `teacher_weight_ess`. Try
 `tau` in {0.95, 0.9}, and watch ESS and `teacher_max_weight` at lower values.
@@ -101,8 +101,7 @@ norm calculation intact and is disabled by default.
 Without `--debug`, the runtime records overall `elapsed` only. Component
 timers, timing-only CUDA synchronizations, CUDA profiling events and GPU
 telemetry polling run only in debug mode. The former `--profile-updates`
-CLI option is replaced by `--debug`; existing checkpoints migrate the setting
-when loaded.
+CLI option is replaced by `--debug`.
 
 
 Replay now defaults to the same positive warmup-range margin as classifier
@@ -110,4 +109,4 @@ teachers: k decreases from 0.05 to 0.01, tau=max(1e-8,k*R0). Only prior-round
 observations determine R0 and progress; the range is frozen after the first
 200 evaluations. Equality at fitness=anchor+tau remains ineligible. The old
 fixed and retained-mass schedules are explicit ablations, with a positive
-floor by default. New checkpoints save margin scale and replay warmup extrema.
+floor by default. Margin scale and replay warmup extrema remain in memory.

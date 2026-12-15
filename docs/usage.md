@@ -11,8 +11,8 @@ python -u main.py --algorithm teacher-nll --classifier-type pairwise --problem n
 ```
 
 `metrics.csv` records every population and `metrics.txt` mirrors the terminal
-at the configured log interval. Resume checkpoints save the optimizer,
-buffer or classifier state, oracle state and all required random streams.
+at the configured log interval. Training does not write checkpoints, so an
+interrupted run must be restarted.
 
 Historical experimental commands require the Git revision that produced
 their logs. The standalone [RL-EDA adapter](rl_eda_pairing.md) remains
