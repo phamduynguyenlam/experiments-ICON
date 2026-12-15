@@ -17,7 +17,7 @@ from utils.icon_utils import make_policy, policy_metadata
 
 
 def sequential(**overrides):
-    settings = dict(algorithm='sequential-ct-nll',n=5,epistasis=1,hidden=5,teacher_candidates=32,
+    settings = dict(save_every=100,algorithm='sequential-ct-nll',n=5,epistasis=1,hidden=5,teacher_candidates=32,
                     classifier_margin_schedule='fixed',teacher_audit=False,device='cpu')
     settings.update(overrides)
     return Config(**settings).validate()

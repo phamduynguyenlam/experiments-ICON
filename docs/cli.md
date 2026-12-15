@@ -2,6 +2,12 @@
 
 Use `python -u main.py --help` for the available arguments.
 
+Checkpoint saving is disabled by default (`--save-every 0`), including at the
+end of training. Logs, CSV metrics and summaries are still written. Use
+`--save-every 100` to save every 100 populations and at the end; each run
+replaces its single `checkpoint.pt`. Resume requires a saved checkpoint;
+`--resume PATH --save-every 0` disables future saves for a resumed run too.
+
 | Option | Purpose |
 | --- | --- |
 | `--algorithm replay-ct-nll` | Fresh PPO and sampled empirical replay NLL |

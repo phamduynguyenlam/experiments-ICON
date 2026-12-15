@@ -160,9 +160,10 @@ def train_continuous(config, resume=None, *, strategy_factory=None, extra_column
             logger.write(row)
             if state['step']%config.log_every==0 or not counter.remaining:
                 line('TRAIN',progress_fields(row),path=terminal)
-            if state['step']%config.save_every==0:
+            if config.save_every and state['step']%config.save_every==0:
                 checkpoint()
-        checkpoint()
+        if config.save_every:
+            checkpoint()
         summary = {**row,**metadata,'out':str(out),'best_solution':state['best_solution'],
                    'best_by_fe':state['best_by_fe'],'native_objective_score':state['best'],
                    'instance_id':benchmark.instance_id}

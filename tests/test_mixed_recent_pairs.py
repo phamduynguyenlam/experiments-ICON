@@ -45,7 +45,7 @@ def test_no_eligible_component_skips_instead_of_substituting():
 
 def test_smoke_resume_and_logging(tmp_path):
     from utils.checkpoints import load_checkpoint
-    cfg=config(budget=40,batch_size=10,out=str(tmp_path/'smoke'))
+    cfg=config(save_every=100,budget=40,batch_size=10,out=str(tmp_path/'smoke'))
     assert train(cfg)['fe']==40
     _,payload=load_checkpoint(tmp_path/'smoke'/'checkpoint.pt')
     assert len(payload['classifier_teacher']['recent_observations'])==16

@@ -17,7 +17,7 @@ from utils.logging_utils import EvaluationCounter
 
 @pytest.mark.parametrize('problem',['qubo','nk'])
 def test_training_and_checkpoint(tmp_path,problem):
-    config = Config(problem=problem,n=4,epistasis=1,
+    config = Config(save_every=100,problem=problem,n=4,epistasis=1,
                     hidden=5,layers=1,embedding_dim=2,budget=7,batch_size=3,
                     ppo_epochs=2,device='cpu',out=str(tmp_path/'run'))
     summary = train(config)
@@ -92,7 +92,7 @@ def test_removed_checkpoints_require_historical_revision(tmp_path,architecture,s
 
 
 def test_checkpoint_rejects_unknown_and_active_retired_options(tmp_path):
-    config = Config(n=3,hidden=4,layers=1,embedding_dim=2,budget=3,batch_size=2,
+    config = Config(save_every=100,n=3,hidden=4,layers=1,embedding_dim=2,budget=3,batch_size=2,
                     ppo_epochs=2,device='cpu',out=str(tmp_path/'run'))
     train(config)
     payload = torch.load(tmp_path/'run/checkpoint.pt',weights_only=False)
