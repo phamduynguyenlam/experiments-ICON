@@ -113,7 +113,6 @@ def train_replay(policy, optimizer, X, rewards, latents, old, config, transfer=N
 
 def train_teacher(policy, optimizer, panel, X, latents, old, config, endpoint_rng, diagnostic_rng, rewards=None):
     hybrid = config.algorithm=='classifier-ct-nll'
-    non_ppo = hybrid and not config.fresh_ppo_coef
     advantages = None
     if hybrid and config.fresh_ppo_coef:
         if rewards is None:
@@ -159,8 +158,8 @@ def train_teacher(policy, optimizer, panel, X, latents, old, config, endpoint_rn
         if config.debug:
             resampling += perf_counter()-draw_started
         optimizer.zero_grad(set_to_none=True)
-        if non_ppo and len(endpoints)+len(X)<=config.likelihood_chunk_size:
-            # One forward/backward for NLL and KL. Keep the original reductions,
+        if hybrid and len(endpoints)+len(X)<=config.likelihood_chunk_size:
+            # One forward/backward for NLL, actor and KL. Keep the original reductions,
             # including the float64 joint log-probability sum.
             combined = torch.cat((endpoints,X))
             context = torch.cat((latents.new_empty(len(endpoints),0),latents))
@@ -169,10 +168,9 @@ def train_teacher(policy, optimizer, panel, X, latents, old, config, endpoint_rn
             joint = endpoint_logs.gather(-1,endpoints.long().unsqueeze(-1)).squeeze(-1).sum(-1,dtype=torch.float64)
             nll = sampled_endpoint_nll(joint,endpoint_count=len(endpoints),dimension=X.shape[1])
             regularizer = fresh_prefix_kl(fresh_logs,old,sum_variables=False)
-            loss = config.replay_coef*nll+config.ppo_kl_coef*regularizer
-            if config.ppo_entropy_coef:
-                entropy = -(fresh_logs.exp()*fresh_logs.masked_fill(fresh_logs.isneginf(),0.)).sum(-1).mean()
-                loss = loss-config.ppo_entropy_coef*entropy
+            actor,entropy,_,_ = _actor_terms(fresh_logs,old,X,advantages,config,diagnostics=False)
+            loss = (config.replay_coef*nll+config.ppo_kl_coef*regularizer+
+                    config.fresh_ppo_coef*actor-config.ppo_entropy_coef*entropy)
             if not torch.isfinite(loss):
                 raise FloatingPointError('Nonfinite teacher loss')
             loss.backward()

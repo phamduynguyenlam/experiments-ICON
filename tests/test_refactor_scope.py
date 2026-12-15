@@ -65,7 +65,8 @@ def test_fixed_policy_likelihood_matches_rollout_and_normalizes():
 @pytest.mark.parametrize('device',['cpu','cuda'])
 @pytest.mark.parametrize('entropy_coef',[0.,.03])
 @pytest.mark.parametrize('categorical',[False,True])
-def test_fused_non_ppo_matches_separate_nll_and_kl(device,entropy_coef,categorical):
+@pytest.mark.parametrize('actor_coef',[0.,1.])
+def test_fused_teacher_matches_separate_losses(device,entropy_coef,categorical,actor_coef):
     from copy import deepcopy
     from dataclasses import replace
     from conditional_transfer.improvement_teacher import SampledTeacherContext
@@ -74,7 +75,7 @@ def test_fused_non_ppo_matches_separate_nll_and_kl(device,entropy_coef,categoric
 
     if device=='cuda' and not torch.cuda.is_available():
         pytest.skip('CUDA unavailable')
-    cfg=small(fresh_ppo_coef=0,ppo_entropy_coef=entropy_coef,likelihood_chunk_size=32)
+    cfg=small(fresh_ppo_coef=actor_coef,ppo_entropy_coef=entropy_coef,likelihood_chunk_size=32)
     sizes=(2,3,2,3) if categorical else (2,)*4
     policy=(ContinuousARPolicy(4,hidden=4,layers=1,action_sizes=sizes).to(device)
             if categorical else make_policy(cfg,2,device)).double()
@@ -94,7 +95,7 @@ def test_fused_non_ppo_matches_separate_nll_and_kl(device,entropy_coef,categoric
     for model,config in ((policy,cfg),(reference,replace(cfg,likelihood_chunk_size=8))):
         _,result=train_teacher(model,torch.optim.Adam(model.parameters(),lr=cfg.lr),
             panel,X,latent,old,config,torch.Generator().manual_seed(9),
-            torch.Generator().manual_seed(10))
+            torch.Generator().manual_seed(10),rewards=X.sum(1).float())
         metrics.append(result)
     for actual,expected in zip(policy.parameters(),reference.parameters(),strict=True):
         torch.testing.assert_close(actual,expected,rtol=1e-7,atol=1e-9)
