@@ -14,10 +14,9 @@ from conditional_transfer.strategy import AUDIT_FIELDS, DEDUP_FIELDS, REUSE_FIEL
 from conditional_transfer.teacher import REPLAY_FIELDS
 from conditional_transfer.trainer import LOSS_FIELDS, SEQUENTIAL_KL_FIELDS
 from utils.benchmark_protocol import REPORT_FES
-from utils.checkpoints import SCHEMA_VERSION
 from utils.console_logging import progress_fields
 from utils.logging_utils import (CSVLogger, EvaluationCounter, line, output_directory, perf_counter,
-                                 resolve_device, rng_state, save_checkpoint, seed_all, write_json)
+                                 resolve_device, seed_all, write_json)
 from utils.icon_utils import policy_metadata
 from utils.run_naming import run_start_time
 from utils.update_profile import PROFILE_FIELDS
@@ -27,14 +26,14 @@ METRICS = ('policy_arch','step','best','mean_reward','generator_updates','popula
            'sampling_seconds','evaluation_seconds','teacher_status','teacher_fallback')
 
 
-def train_continuous(config, resume=None, *, strategy_factory=None, extra_columns=(),
+def train_continuous(config, *, strategy_factory=None, extra_columns=(),
                      extra_metadata=None, run_name=None):
     """Optional keywords let add-on packages reuse this loop; defaults keep ICON unchanged."""
     started_at = run_start_time()
     device = resolve_device(config.device)
     torch.set_num_threads(config.threads)
     seed_all(config.seed)
-    benchmark = make_benchmark(config) if resume is None else resume['benchmark']
+    benchmark = make_benchmark(config)
     nasbench = config.problem=='nasbench101'
     coverage = OptimumCoverage(benchmark) if config.problem=='bot' else None
     default_factory = AcquisitionICON if config.algorithm in ACQUISITION_ALGORITHMS else ConditionalICON
@@ -42,22 +41,15 @@ def train_continuous(config, resume=None, *, strategy_factory=None, extra_column
     audit_benchmark = None
     if (strategy.classifier is not None and config.teacher_audit
             and getattr(strategy,'supports_teacher_audit',True)):
-        audit_benchmark = copy(benchmark) if resume is None else resume['audit_benchmark']
-        if resume is None and getattr(audit_benchmark,'_repeat_rng',None) is not None:
+        audit_benchmark = copy(benchmark)
+        if getattr(audit_benchmark,'_repeat_rng',None) is not None:
             audit_benchmark._repeat_rng = Random(config.seed+1000000007*47)
         strategy.audit_evaluate = audit_benchmark.evaluate
     counter = EvaluationCounter(benchmark,config.budget,cache=False)
     state = dict(best=-float('inf'),best_solution=None,best_by_fe={},step=0,invalid_evaluations=0,
                  audit_total=0,audit_pairs=0,audit_correct=0,elapsed=0.)
-    if resume is not None:
-        counter = resume['counter']
-        state.update(resume['runner_state'])
-        coverage = resume['coverage']
-        strategy.load_round_state(resume)
-        if not counter.remaining:
-            raise ValueError('Checkpoint already reached its evaluation budget')
     out = output_directory(config,started_at,run_name)
-    metadata = {**policy_metadata(strategy.policy,config),**(extra_metadata or {}),'schema_version':SCHEMA_VERSION,
+    metadata = {**policy_metadata(strategy.policy,config),**(extra_metadata or {}),'schema_version':2,
                 'started_at':started_at.isoformat(),'time_zone':'Asia/Saigon'}
     if coverage is not None:
         metadata.update(bot_k=benchmark.k,bot_modes=benchmark.modes,
@@ -110,15 +102,6 @@ def train_continuous(config, resume=None, *, strategy_factory=None, extra_column
     started = perf_counter()
     previous_elapsed = state['elapsed']
 
-    def checkpoint():
-        save_checkpoint(out/'checkpoint.pt', {**metadata,'config':config.to_dict(),
-            'policy':strategy.policy.state_dict(),'generator_optimizer':strategy.optimizer.state_dict(),
-            'benchmark':benchmark,'instance_id':benchmark.instance_id,'instance_metadata':benchmark.instance_metadata,
-            'counter':counter,'coverage':coverage,'audit_benchmark':audit_benchmark,
-            'runner_state':state,'step':state['step'],'generator_updates':strategy.generator_updates,
-            'best':state['best'],'best_solution':state['best_solution'],
-            **strategy.checkpoint_state(),**rng_state()})
-
     try:
         while counter.remaining:
             state['step'] += 1
@@ -160,10 +143,6 @@ def train_continuous(config, resume=None, *, strategy_factory=None, extra_column
             logger.write(row)
             if state['step']%config.log_every==0 or not counter.remaining:
                 line('TRAIN',progress_fields(row),path=terminal)
-            if config.save_every and state['step']%config.save_every==0:
-                checkpoint()
-        if config.save_every:
-            checkpoint()
         summary = {**row,**metadata,'out':str(out),'best_solution':state['best_solution'],
                    'best_by_fe':state['best_by_fe'],'native_objective_score':state['best'],
                    'instance_id':benchmark.instance_id}
