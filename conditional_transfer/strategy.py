@@ -5,7 +5,6 @@ from time import perf_counter
 import torch
 
 from utils.elite_replay import EliteReplayBuffer
-from utils.logging_utils import restore_rng_state
 from utils.icon_utils import make_policy
 from .classifier import ClassifierTeacher, PairwiseClassifierTeacher, far_enough, solution_keys
 from .improvement_teacher import SampledTeacherContext
@@ -288,54 +287,3 @@ class ConditionalICON:
                     teacher_audit_accuracy=correct/len(label),
                     teacher_audit_improvement_rate=label.double().mean().item(),
                     teacher_audit_oracle_evaluations=len(label))
-
-    def checkpoint_state(self):
-        state = dict(population=self.population)
-        if self.classifier is not None:
-            state['classifier_teacher'] = self.classifier.state_dict()
-        if self.replay_buffer is not None:
-            state['replay_buffer'] = self.replay_buffer.state_dict()
-        if self.margin_schedule is not None:
-            state['margin_schedule'] = self.margin_schedule.state_dict()
-        if self.evaluated is not None:
-            keys = sorted(self.evaluated)
-            state['dedup_evaluated_keys'] = keys
-            if self.config.dedup_evaluations=='reuse':
-                state['dedup_evaluated_fitness'] = [self.evaluated[key] for key in keys]
-        return state
-
-    def load_round_state(self, payload):
-        saved = payload['resolved_config'].to_dict()
-        current = self.config.to_dict()
-        for key in ('out','device','threads','log_every','save_every','debug'):
-            saved.pop(key,None)
-            current.pop(key,None)
-        if saved!=current:
-            raise ValueError('Checkpoint training configuration does not match strategy')
-        self.policy.load_state_dict(payload['policy'])
-        self.optimizer.load_state_dict(deepcopy(payload['generator_optimizer']))
-        if self.classifier is not None:
-            self.classifier.load_state_dict(payload['classifier_teacher'])
-        if self.replay_buffer is not None:
-            self.replay_buffer.load_state_dict(payload['replay_buffer'])
-        if self.margin_schedule is not None:
-            if 'margin_schedule' in payload:
-                self.margin_schedule.load_state_dict(payload['margin_schedule'])
-            elif isinstance(self.margin_schedule,FixedMargin):
-                self.margin_schedule.fe = payload['counter'].evaluations
-            else:
-                raise ValueError('Checkpoint is missing margin schedule state')
-        if self.evaluated is not None:
-            if 'dedup_evaluated_keys' not in payload:
-                raise ValueError('Checkpoint is missing the deduplication archive')
-            keys = payload['dedup_evaluated_keys']
-            if self.config.dedup_evaluations=='reuse':
-                if 'dedup_evaluated_fitness' not in payload:
-                    raise ValueError('Checkpoint is missing the deduplication archive fitness')
-                self.evaluated = dict(zip(keys,payload['dedup_evaluated_fitness'],strict=True))
-            else:
-                self.evaluated = dict.fromkeys(keys)
-        self.population,self.generator_updates = payload['population'],payload['generator_updates']
-        self._rollout = self._behavior = None
-        self._dedup_info,self._reuse = {},None
-        restore_rng_state(payload)

@@ -32,7 +32,7 @@ def main():
         ppo_epochs=50,lr=.001,reward='rank',ppo_kl_coef=1.,ppo_entropy_coef=0.,
         grad_clip=10.,ppo_uniform_mix=.005,transfer_teacher='empirical',
         replay_selection='top',replay_temperature=.5,transfer_teacher_normalization='rank',
-        transfer_weight='fixed',transfer_samples=2,log_every=10,save_every=100)
+        transfer_weight='fixed',transfer_samples=2,log_every=10)
     cells = [dict(name='nll-control',transfer_loss='nll',replay_coef=1.,transfer_density_lambda=0.),
              dict(name='nll-density',transfer_loss='nll',replay_coef=1.,transfer_density_lambda=.5),
              dict(name='relative',transfer_loss='relative',replay_coef=.01,transfer_density_lambda=0.)]

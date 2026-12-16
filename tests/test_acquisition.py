@@ -11,13 +11,12 @@ from conditional_transfer.acquisition import AcquisitionICON, rank_nll_weights
 from conditional_transfer.improvement_teacher import SampledTeacherContext, joint_log_probs
 from environment.runner import train
 from main import Config, parser
-from utils.checkpoints import load_checkpoint
 from utils.icon_utils import make_policy, policy_metadata
 from utils.rewards import rank_advantages
 
 
 def acquisition(algorithm='acquisition-ppo', **overrides):
-    settings = dict(save_every=100,algorithm=algorithm,n=6,epistasis=1,hidden=5,teacher_candidates=32,classifier_warmup_fe=10,
+    settings = dict(algorithm=algorithm,n=6,epistasis=1,hidden=5,teacher_candidates=32,classifier_warmup_fe=10,
                     classifier_steps=2,classifier_batch_size=6,ppo_epochs=3,device='cpu')
     settings.update(overrides)
     return Config(**settings).validate()
@@ -191,7 +190,7 @@ def test_anchors_do_not_enter_the_update(algorithm):
 
 
 @pytest.mark.parametrize('algorithm',['acquisition-ppo','acquisition-nll'])
-def test_runs_spend_exactly_the_budget_and_resume(tmp_path,algorithm):
+def test_runs_spend_exactly_the_budget(tmp_path,algorithm):
     config = acquisition(algorithm,budget=27,out=str(tmp_path/algorithm))
     result = train(config)
     assert result['fe']==result['objective_evaluations']==27
@@ -207,8 +206,7 @@ def test_runs_spend_exactly_the_budget_and_resume(tmp_path,algorithm):
     assert 'teacher_audit_pairs' not in rows[0]
     saved = json.loads((tmp_path/algorithm/'config.json').read_text())
     assert saved['objective_id']==('acquisition-ppo-v2' if algorithm=='acquisition-ppo' else 'acquisition-nll-v2')
-    _,payload = load_checkpoint(tmp_path/algorithm/'checkpoint.pt')
-    assert payload['restored_classifier'].past_fe==27
+    assert not (tmp_path/algorithm/'checkpoint.pt').exists()
 
 
 def test_metadata_describes_the_acquisition_objective():

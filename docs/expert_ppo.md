@@ -19,7 +19,7 @@ The table learning rates default to 0.1. The gate gives each expert at
 least 0.05 mass. Each round clips each log-weight increment to
 [-0.25, 0.25] and bounds the relative log-weight span at 8.
 The log reports gate weights and maximum applied increments. Adam resets
-once per population. The tables persist across populations and checkpoints.
+once per population. The tables persist across populations in memory.
 With 50 PPO epochs, each population takes 50 simultaneous network updates.
 
 This describes a retired training objective. The current `main.py` does not

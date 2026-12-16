@@ -43,12 +43,10 @@ def test_no_eligible_component_skips_instead_of_substituting():
     assert teacher._mixed_pair_batch(teacher.training,torch.Generator()) is None
 
 
-def test_smoke_resume_and_logging(tmp_path):
-    from utils.checkpoints import load_checkpoint
-    cfg=config(save_every=100,budget=40,batch_size=10,out=str(tmp_path/'smoke'))
+def test_smoke_and_logging(tmp_path):
+    cfg=config(budget=40,batch_size=10,out=str(tmp_path/'smoke'))
     assert train(cfg)['fe']==40
-    _,payload=load_checkpoint(tmp_path/'smoke'/'checkpoint.pt')
-    assert len(payload['classifier_teacher']['recent_observations'])==16
+    assert not (tmp_path/'smoke'/'checkpoint.pt').exists()
     with (tmp_path/'smoke'/'metrics.csv').open() as stream:
         rows=list(csv.DictReader(stream))
     for row in rows:
