@@ -21,7 +21,7 @@ class BaselineLog:
         self.config = {**vars(config),'instance':str(config.instance),'instance_id':instance_id,
             'instance_source':instance_source,'instance_metadata':instance_metadata,
             'algorithm':config.algorithm,'baseline_family':family,'objective':family,'objective_id':family+'-maximize-v1',
-            'score_direction':'max','optimizer_loss':'negative-fitness',
+            'score_direction':'max','optimizer_loss':getattr(config,'optimizer_loss','negative-fitness'),
             'mean_reward_scope':'current-evaluated-population','schema_version':2,
             'started_at':started.isoformat(),'time_zone':'Asia/Saigon','out':str(self.out.resolve())}
         self.started,self.fe,self.step,self.best = perf_counter(),0,0,-math.inf

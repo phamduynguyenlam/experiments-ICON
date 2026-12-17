@@ -1,0 +1,30 @@
+import argparse
+
+
+def parse_args(argv=None):
+    parser = argparse.ArgumentParser(description='VSD ICLR with ICON policy and benchmarks')
+    parser.add_argument('--problem',choices=('qubo','nk','nk3','nasbench101'),default='qubo')
+    for name,default in [('n',128),('epistasis',5),('instance',1),('budget',10000),
+                         ('batch-size',10),('hidden',20),('layers',1),('initial-samples',100),
+                         ('prior-steps',1000),('cpe-steps',1000),('search-steps',1000),
+                         ('gradient-samples',100),('min-positives',1),('seed',0),('log-every',10)]:
+        parser.add_argument('--'+name,type=int,default=default)
+    for name,default in [('lr',.001),('kl-weight',1.),('percentile-start',.5),('percentile-end',.95)]:
+        parser.add_argument('--'+name,type=float,default=default)
+    parser.add_argument('--device',default='cpu')
+    parser.add_argument('--instance-path')
+    parser.add_argument('--out')
+    args=parser.parse_args(argv)
+    if min(args.budget,args.batch_size,args.initial_samples,args.prior_steps,args.cpe_steps,
+           args.search_steps,args.gradient_samples,args.log_every,args.min_positives)<1:
+        parser.error('Budgets, sample counts and step limits must be positive')
+    if not 0<args.percentile_start<=args.percentile_end<1 or args.kl_weight<0 or args.lr<=0:
+        parser.error('Require 0<p0<=pT<1, KL weight>=0 and lr>0')
+    if args.min_positives>=min(args.initial_samples,args.budget):
+        parser.error('min-positives must be smaller than initial sample count')
+    args.algorithm='VSD'
+    args.dedup_evaluations='off'
+    args.upstream_commit='e88b9398b034193b2d24dd0526db8146fb75a2bf'
+    args.prior='learned-frozen-initial-data'
+    args.optimizer_loss='upstream-reinforce-log-PI-minus-KL-to-frozen-prior'
+    return args

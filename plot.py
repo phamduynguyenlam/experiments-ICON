@@ -75,7 +75,7 @@ def read_runs(inputs, config_filter=None):
             continue
         if config_filter is not None and not config_filter(config):
             continue
-        if config.get('baseline_family') in ('nevergrad','eda') and config.get('score_direction')=='max':
+        if config.get('baseline_family') in ('nevergrad','eda','vsd') and config.get('score_direction')=='max':
             metrics = path.parent/'metrics.csv'
             if metrics.is_file():
                 frame = pd.read_csv(metrics)
