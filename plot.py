@@ -416,6 +416,7 @@ def panel_method(config, panel):
 def select_panel(runs, panel):
     """One complete run for each matched instance and seed per method."""
     selected = {name:{} for name in QUBO_50_METHODS}
+    seeds = range(20) if panel == 'nasbench101' else range(10)
     for run in runs:
         config = run['config']
         name = panel_method(config,panel)
@@ -426,14 +427,14 @@ def select_panel(runs, panel):
         except (KeyError,TypeError,ValueError):
             continue
         instances = (0,) if panel == 'nasbench101' else range(1,6)
-        if instance not in instances or seed not in range(10):
+        if instance not in instances or seed not in seeds:
             continue
         key = (instance,seed)
         previous = selected[name].get(key)
         if previous is None or str(run['path']) > str(previous['path']):
             selected[name][key] = run
     required = {(instance,seed) for instance in ((0,) if panel == 'nasbench101' else range(1,6))
-                for seed in range(10)}
+                for seed in seeds}
     missing = {name:sorted(required-set(group)) for name,group in selected.items() if set(group)!=required}
     if missing:
         details = '; '.join(f'{name}: {len(pairs)} missing' for name,pairs in missing.items())
@@ -535,8 +536,7 @@ def curves(runs, table, x, y, out, prefix, bootstrap_samples, *, show=False, y_m
             run['config'].get('problem')=='nasbench101' for run in runs):
         bottom = .945 if y_min is None else y_min
         step = .0005
-        highest = max(float(run[table][y].max()) for group in groups.values() for run in group)
-        top = max(.95,(math.floor(highest/step+1e-9)+1)*step,bottom+step)
+        top = max(.95,bottom+step)
         ticks = np.arange(math.ceil(bottom/step-1e-9),round(top/step)+1)*step
         ax.set_yticks(ticks)
         ax.set_ylim(bottom=bottom,top=top)
@@ -572,13 +572,13 @@ def aggregate(inputs,out,bootstrap_samples=1000, *, show=False, problem='auto'):
         prefix = {'qubo':'qubo128-t5-5instances-10seeds',
                   'nk128k4':'nk128-k4-5instances-10seeds',
                   'nk128k5':'nk128-k5-5instances-10seeds',
-                  'nasbench101':'nasbench101-10seeds'}[panel]
+                  'nasbench101':'nasbench101-20seeds'}[panel]
         curves(selected,'metrics','fe','best',out,prefix,bootstrap_samples,show=show,
                y_min=.945 if panel=='nasbench101' else 300 if panel=='qubo' else None,
                uncertainty=False,smooth_span=25,legend_order='final-mean')
         (out/'manifest.json').write_text(json.dumps({
             'panel':panel,'instances':[0] if panel=='nasbench101' else [1,2,3,4,5],
-            'seeds':list(range(10)),'budget':10000,
+            'seeds':list(range(20 if panel=='nasbench101' else 10)),'budget':10000,
             'methods':{name:[str(run['path']) for run in selected if method(run['config'])==name]
                        for name in QUBO_50_METHODS},
             'curve':'equal-weight instance mean; causal exponential smoothing, span 25 points',

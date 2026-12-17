@@ -15,6 +15,26 @@ from benchmarks import make_benchmark
 from main import Config
 
 
+def test_mimic_nas_heterogeneous_actions_across_population_updates():
+    from baseline.runner import make_eda
+    from benchmarks.nasbench101 import NASBench101
+
+    sizes = np.asarray(NASBench101.action_sizes)
+    np.testing.assert_array_equal(sizes, [2]*21+[3]*5)
+    state = np.random.get_state()
+    try:
+        np.random.seed(0)
+        optimizer = make_eda('MIMIC',sizes)
+        for _ in range(3):
+            population = np.asarray([optimizer.sampling() for _ in range(optimizer.lam)])
+            encoded = population.argmax(axis=2)
+            assert np.all((encoded >= 0) & (encoded < sizes))
+            assert np.all(population.sum(axis=2) == 1)
+            optimizer.update(population,-encoded.sum(axis=1).astype(float))
+    finally:
+        np.random.set_state(state)
+
+
 @pytest.mark.parametrize('family',['nevergrad','eda'])
 def test_max_sign_exact_budget_and_terminal_mirror(tmp_path,monkeypatch,capsys,family):
     solutions = [np.zeros(128,dtype=int),np.ones(128,dtype=int)]

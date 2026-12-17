@@ -56,6 +56,7 @@ def architecture_hash(encoded):
 
 class NASBench101:
     alphabet_size = 3
+    action_sizes = ACTION_SIZES
     dimension = len(ACTION_SIZES)
     instance_id = 'nasbench101-cifar10-108'
 
