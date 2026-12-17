@@ -1,0 +1,11 @@
+# Core (pyproject.toml [project].dependencies)
+torch>=2.1
+numpy
+pandas
+matplotlib
+
+# VSD baseline (pyproject.toml [project.optional-dependencies].vsd, baseline/vsd)
+botorch>=0.18.1,<0.19
+gpytorch>=1.15.2,<1.16
+scipy
+polyleven
