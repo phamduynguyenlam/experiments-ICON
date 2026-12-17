@@ -483,8 +483,8 @@ def curves(runs, table, x, y, out, prefix, bootstrap_samples, *, show=False, y_m
     if not ax.lines:
         plt.close(fig)
         return False
-    labels={'fe':'Attempted objective queries (FE)','elapsed':'Wall-clock time (s)',
-            'best':'Best-so-far fitness','mean_reward':'Mean population fitness',
+    labels={'fe':'Evaluations','elapsed':'Wall-clock time (s)',
+            'best':'Average objective value','mean_reward':'Mean population fitness',
             'kl':'Old-reference vs live-training Bernoulli KL',
             'population_unique_fraction':'Distinct bitstrings / population size',
             'duplicate_rate':'Cumulative duplicate rate'}
