@@ -341,6 +341,35 @@ class ClassifierTeacher:
         self.model.eval()
 
 
+class HistoryClassifierTeacher(ClassifierTeacher):
+    """Absolute history threshold; candidate scores do not depend on anchors."""
+
+    @property
+    def adaptive_margin(self):
+        return False
+
+    @property
+    def margin(self):
+        return 0.
+
+    def thresholds(self, rewards):
+        history = [value for split in (self.training,self.validation) for _,value in split]
+        values = torch.tensor(history,dtype=torch.double)
+        threshold = (values.max() if self.config.classifier_type=='history-max' else values.mean()) if history else values.new_tensor(0.)
+        thresholds = threshold.expand(len(rewards)).clone()
+        return thresholds,dict(transfer_threshold_min=threshold.item(),
+                               transfer_threshold_mean=threshold.item(),transfer_threshold_max=threshold.item())
+
+    def _sample_pairs(self, split, anchors, generator, training_fitness):
+        count = self.config.classifier_batch_size
+        rows = torch.randint(len(split),(count,),generator=generator).tolist()
+        keys,fitness = zip(*(split[row] for row in rows),strict=True)
+        xs = torch.frombuffer(bytearray(b''.join(keys)),dtype=torch.uint8).reshape(count,-1).to(self.device)
+        thresholds = anchors[:1].expand(count)
+        labels = (torch.tensor(fitness,dtype=torch.double)>=thresholds).float().to(self.device)
+        return xs,thresholds,labels
+
+
 class PairwiseImprovementClassifier(nn.Module):
     """Shared solution encoder with a directed, margin-conditioned comparison head.
 

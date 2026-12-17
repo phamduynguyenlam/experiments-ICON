@@ -382,7 +382,8 @@ def qubo_50_method(config):
     algorithm = config.get('algorithm')
     if config.get('baseline_family') == 'nevergrad':
         return algorithm if algorithm in QUBO_50_METHODS else None
-    if (algorithm != 'classifier-ct-nll' or config.get('teacher_proposal') != 'mutation'
+    if (algorithm != 'classifier-ct-nll' or config.get('classifier_type','pairwise') != 'pairwise'
+            or config.get('teacher_proposal') != 'mutation'
             or config.get('teacher_mutation_epsilon') != .075
             or config.get('margin_mode') != 'positive'):
         return None
@@ -404,7 +405,8 @@ def panel_method(config, panel):
     algorithm = config.get('algorithm')
     if config.get('baseline_family') == 'nevergrad':
         return algorithm if algorithm in QUBO_50_METHODS else None
-    if (algorithm == 'classifier-ct-nll' and config.get('teacher_proposal') == 'mutation'
+    if (algorithm == 'classifier-ct-nll' and config.get('classifier_type','pairwise') == 'pairwise'
+            and config.get('teacher_proposal') == 'mutation'
             and config.get('teacher_mutation_epsilon') == .075
             and config.get('margin_mode') == 'positive'
             and config.get('classifier_min_distance',0) == 0
