@@ -32,7 +32,7 @@ class ConditionalICON:
         self.replay_buffer = (EliteReplayBuffer(config.replay_pool_size,config.replay_capacity,config.replay_topk,
             selection=config.replay_selection,action_sizes=self.policy.action_sizes) if replay and config.replay_coef else None)
         classifier_type = (PairwiseClassifierTeacher if config.classifier_type=='pairwise' else
-                           HistoryClassifierTeacher if config.classifier_type in ('history-max','history-mean')
+                           HistoryClassifierTeacher if config.classifier_type in ('history-max','history-mean','batch-mean')
                            else ClassifierTeacher)
         action_sizes = self.policy.action_sizes or (alphabet_size,)*config.n
         self.classifier = classifier_type(config,action_sizes,device) if not replay else None

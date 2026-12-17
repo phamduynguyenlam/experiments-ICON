@@ -353,9 +353,12 @@ class HistoryClassifierTeacher(ClassifierTeacher):
         return 0.
 
     def thresholds(self, rewards):
-        history = [value for split in (self.training,self.validation) for _,value in split]
-        values = torch.tensor(history,dtype=torch.double)
-        threshold = (values.max() if self.config.classifier_type=='history-max' else values.mean()) if history else values.new_tensor(0.)
+        if self.config.classifier_type=='batch-mean':
+            threshold = rewards.detach().double().cpu().mean()
+        else:
+            history = [value for split in (self.training,self.validation) for _,value in split]
+            values = torch.tensor(history,dtype=torch.double)
+            threshold = (values.max() if self.config.classifier_type=='history-max' else values.mean()) if history else values.new_tensor(0.)
         thresholds = threshold.expand(len(rewards)).clone()
         return thresholds,dict(transfer_threshold_min=threshold.item(),
                                transfer_threshold_mean=threshold.item(),transfer_threshold_max=threshold.item())
@@ -366,7 +369,8 @@ class HistoryClassifierTeacher(ClassifierTeacher):
         keys,fitness = zip(*(split[row] for row in rows),strict=True)
         xs = torch.frombuffer(bytearray(b''.join(keys)),dtype=torch.uint8).reshape(count,-1).to(self.device)
         thresholds = anchors[:1].expand(count)
-        labels = (torch.tensor(fitness,dtype=torch.double)>=thresholds).float().to(self.device)
+        comparison = (torch.gt if self.config.classifier_type=='batch-mean' else torch.ge)
+        labels = comparison(torch.tensor(fitness,dtype=torch.double),thresholds).float().to(self.device)
         return xs,thresholds,labels
 
 

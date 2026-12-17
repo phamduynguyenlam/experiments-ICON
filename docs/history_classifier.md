@@ -8,13 +8,17 @@ Two absolute-threshold ablations are available for `classifier-ct-nll`,
 
 * `--classifier-type history-max`: `P(f(candidate)>=max(history fitness))`.
 * `--classifier-type history-mean`: `P(f(candidate)>=mean(history fitness))`.
+* `--classifier-type batch-mean`: `P(f(candidate)>mean(current evaluated batch fitness))`.
 
 History contains previously evaluated observations only; the current batch is
-added after actor update. Thresholds are computed once at the start of the
-round, before classifier fitting, and remain fixed during all actor epochs.
+added after actor update. `batch-mean` uses the fitness of the current evaluated
+batch for its threshold, while classifier fitting still uses only prior rounds.
+Thresholds are computed once before classifier fitting and remain fixed during
+all actor epochs.
 The existing threshold-conditioned MLP is reused, without an anchor input.
 Training and validation examples use the same frozen threshold and inclusive
-comparison, including the optional independent teacher audit.
+comparison, including the optional independent teacher audit. History modes use
+inclusive comparison; `batch-mean` uses strict `>`.
 
 The history implementation preserves one observation per solution on deterministic
 benchmarks and all observations on stochastic NAS. Both training and validation

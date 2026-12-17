@@ -154,7 +154,7 @@ class Config:
             self.transfer_margin_schedule = 'fixed' if self.transfer_delta else 'warmup-range'
         if self.classifier_margin_schedule=='auto':
             self.classifier_margin_schedule = 'fixed' if self.transfer_delta else 'warmup-range'
-        if self.classifier_type in ('history-max','history-mean'):
+        if self.classifier_type in ('history-max','history-mean','batch-mean'):
             self.classifier_margin_schedule = 'fixed'
             self.margin_mode = 'zero'
 
@@ -164,7 +164,7 @@ class Config:
 
 
     def validate(self):
-        if self.classifier_type in ('history-max','history-mean') and (
+        if self.classifier_type in ('history-max','history-mean','batch-mean') and (
                 self.classifier_signal!='fitness' or self.transfer_delta):
             raise ValueError('History threshold classifiers use raw fitness and no additional margin')
         if self.classifier_pair_sampling=='mixed-recent':
@@ -295,7 +295,7 @@ class Config:
             if mutation:
                 if (self.teacher_prior!='mutation' or self.teacher_proposal!='mutation'
                         or self.algorithm not in ('sequential-ct-nll','classifier-ct-nll')
-                        or self.classifier_type not in ('pairwise','history-max','history-mean')
+                        or self.classifier_type not in ('pairwise','history-max','history-mean','batch-mean')
                         or self.algorithm=='sequential-ct-nll' and self.sequential_teacher!='classifier'
                         or self.teacher_perturb_candidates
                         or self.teacher_best_neighbors or self.teacher_prior_temperature!=1):
@@ -442,7 +442,7 @@ CHOICES = {
     'replay_selection': ('top','diverse'),
     'transfer_teacher_normalization': ('rank','elite-zscore','raw'),
     'transfer_margin_schedule': ('auto','fixed','retained-mass','warmup-range'),
-    'classifier_type': ('threshold','pairwise','history-max','history-mean'),
+    'classifier_type': ('threshold','pairwise','history-max','history-mean','batch-mean'),
     'classifier_signal': ('fitness','rank'),
     'classifier_margin_schedule': ('auto','warmup-range','fixed'),
     'teacher_prior': ('behavior','uniform','mutation'),
