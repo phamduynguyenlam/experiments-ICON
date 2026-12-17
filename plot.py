@@ -392,35 +392,62 @@ def qubo_50_method(config):
     return None
 
 
-def select_qubo_50(runs):
-    """One complete run for every instance 1..5 and seed 0..9 per method."""
+def panel_method(config, panel):
+    if panel == 'qubo':
+        return qubo_50_method(config)
+    shape = ((config.get('problem'),config.get('n'),config.get('epistasis'))
+             if panel != 'nasbench101' else (config.get('problem'),None,None))
+    expected = {'nk128k4':('nk',128,4),'nk128k5':('nk',128,5),
+                'nasbench101':('nasbench101',None,None)}[panel]
+    if shape != expected or config.get('budget') != 10000:
+        return None
+    algorithm = config.get('algorithm')
+    if config.get('baseline_family') == 'nevergrad':
+        return algorithm if algorithm in QUBO_50_METHODS else None
+    if (algorithm == 'classifier-ct-nll' and config.get('teacher_proposal') == 'mutation'
+            and config.get('teacher_mutation_epsilon') == .075
+            and config.get('margin_mode') == 'positive'
+            and config.get('classifier_min_distance',0) == 0
+            and config.get('classifier_distance_mode') in (None,'label')):
+        return 'ICON d_H=0'
+    return None
+
+
+def select_panel(runs, panel):
+    """One complete run for each matched instance and seed per method."""
     selected = {name:{} for name in QUBO_50_METHODS}
     for run in runs:
         config = run['config']
-        name = qubo_50_method(config)
+        name = panel_method(config,panel)
         if name is None or 'fe' not in run['metrics'] or run['metrics']['fe'].max() < 10000:
             continue
         try:
             instance, seed = int(config['instance']), int(config['seed'])
         except (KeyError,TypeError,ValueError):
             continue
-        if instance not in range(1,6) or seed not in range(10):
+        instances = (0,) if panel == 'nasbench101' else range(1,6)
+        if instance not in instances or seed not in range(10):
             continue
         key = (instance,seed)
         previous = selected[name].get(key)
         if previous is None or str(run['path']) > str(previous['path']):
             selected[name][key] = run
-    required = {(instance,seed) for instance in range(1,6) for seed in range(10)}
+    required = {(instance,seed) for instance in ((0,) if panel == 'nasbench101' else range(1,6))
+                for seed in range(10)}
     missing = {name:sorted(required-set(group)) for name,group in selected.items() if set(group)!=required}
     if missing:
         details = '; '.join(f'{name}: {len(pairs)} missing' for name,pairs in missing.items())
-        raise ValueError(f'QUBO 50-run panel is incomplete ({details})')
+        raise ValueError(f'{panel} panel is incomplete ({details})')
     panel = []
     for name,group in selected.items():
         for key in sorted(group):
             run = group[key]
             panel.append({**run,'config':{**run['config'],'_plot_method':name}})
     return panel
+
+
+def select_qubo_50(runs):
+    return select_panel(runs,'qubo')
 
 
 def has_qubo_50_configs(inputs):
@@ -534,23 +561,30 @@ def curves(runs, table, x, y, out, prefix, bootstrap_samples, *, show=False, y_m
 
 
 def aggregate(inputs,out,bootstrap_samples=1000, *, show=False, problem='auto'):
-    qubo_panel = problem == 'qubo' or (problem == 'auto' and has_qubo_50_configs(inputs))
-    runs=read_runs(inputs,config_filter=qubo_50_method if qubo_panel else None)
+    panel = ('qubo' if problem == 'auto' and has_qubo_50_configs(inputs) else problem)
+    matched_panel = panel in ('qubo','nk128k4','nk128k5','nasbench101')
+    runs=read_runs(inputs,config_filter=(lambda config: panel_method(config,panel)) if matched_panel else None)
     out=Path(out)
     out.mkdir(parents=True,exist_ok=False)
     plt.rcParams.update({'font.size':10,'pdf.fonttype':42,'ps.fonttype':42,'axes.spines.top':False,'axes.spines.right':False})
-    if qubo_panel:
-        selected = select_qubo_50(runs)
-        prefix = 'qubo128-t5-5instances-10seeds'
+    if matched_panel:
+        selected = select_panel(runs,panel)
+        prefix = {'qubo':'qubo128-t5-5instances-10seeds',
+                  'nk128k4':'nk128-k4-5instances-10seeds',
+                  'nk128k5':'nk128-k5-5instances-10seeds',
+                  'nasbench101':'nasbench101-10seeds'}[panel]
         curves(selected,'metrics','fe','best',out,prefix,bootstrap_samples,show=show,
-               y_min=300,uncertainty=False,smooth_span=25,legend_order='final-mean')
+               y_min=.945 if panel=='nasbench101' else 300 if panel=='qubo' else None,
+               uncertainty=False,smooth_span=25,legend_order='final-mean')
         (out/'manifest.json').write_text(json.dumps({
-            'panel':'QUBO128 type 5; instances 1-5; seeds 0-9; 10000 FE',
+            'panel':panel,'instances':[0] if panel=='nasbench101' else [1,2,3,4,5],
+            'seeds':list(range(10)),'budget':10000,
             'methods':{name:[str(run['path']) for run in selected if method(run['config'])==name]
                        for name in QUBO_50_METHODS},
             'curve':'equal-weight instance mean; causal exponential smoothing, span 25 points',
             'legend_order':'unsmoothed mean best-so-far at 10000 FE, descending',
-            'fe_start':0,'y_min':300,'uncertainty_band':False},
+            'fe_start':0,'y_min':.945 if panel=='nasbench101' else 300 if panel=='qubo' else None,
+            'uncertainty_band':False},
             indent=2),encoding='utf-8')
         return out
     if problem != 'auto' and problem != 'all':
@@ -580,7 +614,7 @@ def main():
     p.add_argument('inputs',nargs='+')
     p.add_argument('--out',default='figures')
     p.add_argument('--bootstrap-samples',type=int,default=1000)
-    p.add_argument('--problem',choices=('auto','qubo','nk','nasbench101','all'),default='auto',
+    p.add_argument('--problem',choices=('auto','qubo','nk128k4','nk128k5','nk','nasbench101','all'),default='auto',
                    help='auto draws the matched QUBO 50-run panel when present')
     p.add_argument('--show',action='store_true',help='Open each plot in an interactive window; close it to continue')
     args=p.parse_args()
