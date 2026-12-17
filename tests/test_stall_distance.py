@@ -12,7 +12,7 @@ def test_classifier_defaults_and_fixed_override():
     config = Config().validate()
     assert (config.classifier_min_distance,config.classifier_distance_mode,
             config.classifier_distance_schedule,config.classifier_distance_stall_rounds)==(
-                6,'train-filter','fixed',50)
+                0,'label','fixed',50)
     assert Config(algorithm='replay-ct-nll').validate().classifier_min_distance==0
     scheduled = Config(classifier_distance_schedule='stall-increment').validate()
     assert (scheduled.classifier_min_distance,scheduled.classifier_distance_mode)==(6,'train-filter')

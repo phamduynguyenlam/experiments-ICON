@@ -23,7 +23,8 @@ def test_flag_defaults_off_and_is_hidden_from_existing_configs():
     for algorithm in ('sequential-ct-nll','acquisition-ppo','teacher-nll','replay-ct-nll'):
         settings = Config(algorithm=algorithm).validate().to_dict()
         assert 'classifier_min_distance' not in settings
-    assert Config(algorithm='classifier-ct-nll').validate().to_dict()['classifier_min_distance']==6
+    assert Config(algorithm='classifier-ct-nll').validate().classifier_min_distance==0
+    assert 'classifier_min_distance' not in Config(algorithm='classifier-ct-nll').to_dict()
     assert config().to_dict()['classifier_min_distance']==3
     assert parser().parse_args(['--classifier-min-distance','8']).classifier_min_distance==8
 
