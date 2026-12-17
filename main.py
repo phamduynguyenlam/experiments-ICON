@@ -134,7 +134,7 @@ class Config:
         default_filter_distance = self.algorithm=='classifier-ct-nll' and self.classifier_type=='pairwise' and self.n>=6
         if self.classifier_min_distance is None:
             self.classifier_min_distance = (7 if self.classifier_pair_sampling=='mixed-recent' else
-                                            6 if default_filter_distance else 0)
+                                            6 if default_filter_distance and self.classifier_distance_schedule=='stall-increment' else 0)
         if self.classifier_distance_schedule is None:
             self.classifier_distance_schedule = 'fixed'
         if self.classifier_distance_mode is None:

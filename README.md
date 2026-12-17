@@ -6,7 +6,7 @@ sequential PPO then NLL, and evaluated teacher acquisition:
 
 - **Classifier CT-NLL** fits fresh PPO and conditional NLL from a
   classifier-weighted teacher panel. This is the default algorithm; it uses
-  hidden 20, one layer and fixed natural order.
+  hidden 20, one layer, fixed natural order and `d_H=0` (no classifier Hamming filter).
 - **Replay CT-NLL** fits fresh PPO and empirical conditional replay NLL
   with prefix KL.
 - **Teacher NLL** fits the joint NLL of endpoints drawn from a frozen
