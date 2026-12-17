@@ -40,7 +40,20 @@ def bootstrap_interval(values, instances, seeds, samples=1000, confidence=.95):
     return center, low, high
 
 
-def read_runs(inputs):
+def instance_mean(values, instances):
+    """Average seeds within each instance, then weight instances equally."""
+    groups = {}
+    for value, instance in zip(values, instances):
+        groups.setdefault(str(instance), []).append(value)
+    return np.mean([np.mean(group, axis=0) for group in groups.values()], axis=0)
+
+
+def causal_smooth(values, span):
+    """Smooth a best-so-far curve without using future FE observations."""
+    return pd.Series(values).ewm(span=span, adjust=False).mean().to_numpy()
+
+
+def config_paths(inputs):
     paths = set()
     for item in inputs:
         path = Path(item)
@@ -48,9 +61,20 @@ def read_runs(inputs):
             paths.add(path)
         elif path.is_dir():
             paths.update(path.rglob('config.json'))
-    runs, legacy = [], 0
-    for path in sorted(paths):
-        config = json.loads(path.read_text(encoding='utf-8-sig'))
+    return sorted(paths)
+
+
+def read_runs(inputs, config_filter=None):
+    paths = config_paths(inputs)
+    runs, legacy, invalid = [], 0, 0
+    for path in paths:
+        try:
+            config = json.loads(path.read_text(encoding='utf-8-sig'))
+        except (OSError, json.JSONDecodeError):
+            invalid += 1
+            continue
+        if config_filter is not None and not config_filter(config):
+            continue
         if config.get('baseline_family') in ('nevergrad','eda') and config.get('score_direction')=='max':
             metrics = path.parent/'metrics.csv'
             if metrics.is_file():
@@ -92,12 +116,16 @@ def read_runs(inputs):
         runs.append({'config':config,'metrics':frame,'path':path.parent})
     if legacy:
         print(f'SKIP legacy_runs={legacy} reason=incompatible_metric_schema',flush=True)
+    if invalid:
+        print(f'SKIP invalid_configs={invalid}',flush=True)
     if not runs:
         raise ValueError('No nonempty supported continuous ICON training logs found')
     return runs
 
 
 def method(config):
+    if '_plot_method' in config:
+        return config['_plot_method']
     if config.get('objective_id')=='rl-eda-baseline':
         return (f"RL-EDA/{config.get('train_pairing','independent')}"
                 f"/h={config.get('hidden')}/L={config.get('layers')}"
@@ -260,6 +288,8 @@ def method(config):
 
 def algorithm_name(config):
     """Short algorithm name for figure legends, independent of grouping."""
+    if '_plot_method' in config:
+        return config['_plot_method']
     algorithm = config.get('algorithm')
     actor = config.get('actor_objective')
     objective = config.get('objective','')
@@ -336,7 +366,80 @@ def problem_group(config):
     return json.dumps([(k,config.get(k,defaults.get(k))) for k in keys],sort_keys=True)
 
 
-def curves(runs, table, x, y, out, prefix, bootstrap_samples, *, show=False, y_min=None):
+QUBO_50_METHODS = ('ICON d_H=0','ICON d_H=7','CMAL3',
+                   'DiscreteLengler2OnePlusOne','NGOpt','RF1MetaModelLogNormal')
+QUBO_50_COLORS = {'ICON d_H=0':'#1465b3','ICON d_H=7':'#58a6e7',
+                  'CMAL3':'#d95f02','DiscreteLengler2OnePlusOne':'#7570b3',
+                  'NGOpt':'#1b9e77','RF1MetaModelLogNormal':'#e7298a'}
+
+
+def qubo_50_method(config):
+    """Identify the matched QUBO128/type-5 panel, excluding other ablations."""
+    if (config.get('problem'),config.get('n'),config.get('epistasis')) != ('qubo',128,5):
+        return None
+    if config.get('budget') != 10000:
+        return None
+    algorithm = config.get('algorithm')
+    if config.get('baseline_family') == 'nevergrad':
+        return algorithm if algorithm in QUBO_50_METHODS else None
+    if (algorithm != 'classifier-ct-nll' or config.get('teacher_proposal') != 'mutation'
+            or config.get('teacher_mutation_epsilon') != .075
+            or config.get('margin_mode') != 'positive'):
+        return None
+    distance = config.get('classifier_min_distance',0)
+    if distance == 0 and config.get('classifier_distance_mode') in (None,'label'):
+        return 'ICON d_H=0'
+    if distance == 7 and config.get('classifier_distance_mode') == 'train-filter':
+        return 'ICON d_H=7'
+    return None
+
+
+def select_qubo_50(runs):
+    """One complete run for every instance 1..5 and seed 0..9 per method."""
+    selected = {name:{} for name in QUBO_50_METHODS}
+    for run in runs:
+        config = run['config']
+        name = qubo_50_method(config)
+        if name is None or 'fe' not in run['metrics'] or run['metrics']['fe'].max() < 10000:
+            continue
+        try:
+            instance, seed = int(config['instance']), int(config['seed'])
+        except (KeyError,TypeError,ValueError):
+            continue
+        if instance not in range(1,6) or seed not in range(10):
+            continue
+        key = (instance,seed)
+        previous = selected[name].get(key)
+        if previous is None or str(run['path']) > str(previous['path']):
+            selected[name][key] = run
+    required = {(instance,seed) for instance in range(1,6) for seed in range(10)}
+    missing = {name:sorted(required-set(group)) for name,group in selected.items() if set(group)!=required}
+    if missing:
+        details = '; '.join(f'{name}: {len(pairs)} missing' for name,pairs in missing.items())
+        raise ValueError(f'QUBO 50-run panel is incomplete ({details})')
+    panel = []
+    for name,group in selected.items():
+        for key in sorted(group):
+            run = group[key]
+            panel.append({**run,'config':{**run['config'],'_plot_method':name}})
+    return panel
+
+
+def has_qubo_50_configs(inputs):
+    for path in config_paths(inputs):
+        if 'qubo128-t5' not in str(path.parent).lower():
+            continue
+        try:
+            config = json.loads(path.read_text(encoding='utf-8-sig'))
+        except (OSError, json.JSONDecodeError):
+            continue
+        if qubo_50_method(config) is not None:
+            return True
+    return False
+
+
+def curves(runs, table, x, y, out, prefix, bootstrap_samples, *, show=False, y_min=None,
+           x_min=None, uncertainty=True, smooth_span=None):
     if show and matplotlib.get_backend().lower()=='agg':
         plt.switch_backend('TkAgg')
     groups = {}
@@ -351,17 +454,32 @@ def curves(runs, table, x, y, out, prefix, bootstrap_samples, *, show=False, y_m
     for label, selected in sorted(groups.items()):
         frames = [r[table][[x,y]].dropna().groupby(x)[y].mean().sort_index() for r in selected]
         lower, upper = max(f.index.min() for f in frames), min(f.index.max() for f in frames)
+        if x_min is not None:
+            lower = max(lower, x_min)
         if lower > upper:
             continue
         grid = np.unique(np.concatenate([f.index.to_numpy() for f in frames]))
         grid = grid[(grid>=lower)&(grid<=upper)]
+        if x_min is not None:
+            grid = np.unique(np.concatenate(([lower], grid)))
         if len(grid)>300:
             grid=np.linspace(lower,upper,300)
         values=[f.reindex(f.index.union(grid)).sort_index().ffill().reindex(grid).to_numpy() for f in frames]
-        center,low,high=bootstrap_interval(values,[r['config']['instance_id'] for r in selected],
-            [r['config']['seed'] for r in selected],samples=bootstrap_samples)
-        line,=ax.step(grid,center,where='post',label=labels_by_method[label],linewidth=1.5)
-        ax.fill_between(grid,low,high,step='post',color=line.get_color(),alpha=.17,linewidth=0)
+        instances = [r['config']['instance_id'] for r in selected]
+        if uncertainty:
+            center,low,high=bootstrap_interval(values,instances,
+                [r['config']['seed'] for r in selected],samples=bootstrap_samples)
+        else:
+            center=instance_mean(values,instances)
+        if smooth_span is not None:
+            center=causal_smooth(center,smooth_span)
+            line,=ax.plot(grid,center,label=labels_by_method[label],linewidth=1.8,
+                          color=QUBO_50_COLORS.get(label))
+        else:
+            line,=ax.step(grid,center,where='post',label=labels_by_method[label],linewidth=1.5,
+                          color=QUBO_50_COLORS.get(label))
+        if uncertainty:
+            ax.fill_between(grid,low,high,step='post',color=line.get_color(),alpha=.17,linewidth=0)
     if not ax.lines:
         plt.close(fig)
         return False
@@ -372,6 +490,10 @@ def curves(runs, table, x, y, out, prefix, bootstrap_samples, *, show=False, y_m
             'duplicate_rate':'Cumulative duplicate rate'}
     ax.set_xlabel(labels.get(x,x.replace('_',' ')))
     ax.set_ylabel(labels.get(y,y.replace('_',' ')))
+    if x_min is not None:
+        ax.set_xlim(left=x_min)
+        if x == 'fe' and x_min == 300:
+            ax.set_xticks([300,2000,4000,6000,8000,10000])
     if y_min is not None:
         ax.set_ylim(bottom=y_min)
     if y in ('best','mean_reward') and all(
@@ -398,11 +520,29 @@ def curves(runs, table, x, y, out, prefix, bootstrap_samples, *, show=False, y_m
     return True
 
 
-def aggregate(inputs,out,bootstrap_samples=1000, *, show=False):
-    runs=read_runs(inputs)
+def aggregate(inputs,out,bootstrap_samples=1000, *, show=False, problem='auto'):
+    qubo_panel = problem == 'qubo' or (problem == 'auto' and has_qubo_50_configs(inputs))
+    runs=read_runs(inputs,config_filter=qubo_50_method if qubo_panel else None)
     out=Path(out)
     out.mkdir(parents=True,exist_ok=False)
     plt.rcParams.update({'font.size':10,'pdf.fonttype':42,'ps.fonttype':42,'axes.spines.top':False,'axes.spines.right':False})
+    if qubo_panel:
+        selected = select_qubo_50(runs)
+        prefix = 'qubo128-t5-5instances-10seeds'
+        curves(selected,'metrics','fe','best',out,prefix,bootstrap_samples,show=show,
+               x_min=300,uncertainty=False,smooth_span=7)
+        (out/'manifest.json').write_text(json.dumps({
+            'panel':'QUBO128 type 5; instances 1-5; seeds 0-9; 10000 FE',
+            'methods':{name:[str(run['path']) for run in selected if method(run['config'])==name]
+                       for name in QUBO_50_METHODS},
+            'curve':'equal-weight instance mean; causal exponential smoothing, span 7 points',
+            'fe_start':300,'uncertainty_band':False},
+            indent=2),encoding='utf-8')
+        return out
+    if problem != 'auto' and problem != 'all':
+        runs = [run for run in runs if run['config'].get('problem') == problem]
+        if not runs:
+            raise ValueError(f'No runs found for problem={problem}')
     groups={}
     for run in runs:groups.setdefault(problem_group(run['config']),[]).append(run)
     manifest=[]
@@ -426,12 +566,14 @@ def main():
     p.add_argument('inputs',nargs='+')
     p.add_argument('--out',default='figures')
     p.add_argument('--bootstrap-samples',type=int,default=1000)
+    p.add_argument('--problem',choices=('auto','qubo','nk','nasbench101','all'),default='auto',
+                   help='auto draws the matched QUBO 50-run panel when present')
     p.add_argument('--show',action='store_true',help='Open each plot in an interactive window; close it to continue')
     args=p.parse_args()
     if args.bootstrap_samples<1:
         p.error('bootstrap-samples must be positive')
     try:
-        out=aggregate(args.inputs,args.out,args.bootstrap_samples,show=args.show)
+        out=aggregate(args.inputs,args.out,args.bootstrap_samples,show=args.show,problem=args.problem)
     except (ValueError,FileExistsError) as error:
         p.error(str(error))
     print(f'PLOTS out={out}')
