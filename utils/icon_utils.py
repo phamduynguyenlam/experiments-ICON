@@ -69,6 +69,11 @@ def policy_metadata(policy, config):
                       classifier_threshold_scope='past-history-frozen-per-round',
                       classifier_anchor_conditioned=False,
                       improvement_label=f'f(candidate)>={statistic}(past-history-fitness)')
+    if config.classifier_type=='batch-mean':
+        result.update(classifier_target='P(f(candidate)>mean(current-evaluated-batch-fitness))',
+                      classifier_threshold_scope='current-evaluated-batch-frozen-per-round',
+                      classifier_anchor_conditioned=False,
+                      improvement_label='f(candidate)>mean(current-evaluated-batch-fitness)')
     if config.classifier_min_distance:
         result.update(improvement_label=f'f(x\')>f(x)+tau and hamming(x\',x)>={config.classifier_min_distance}',
                       classifier_distance_feature='normalized-hamming-input-to-pair-head')
