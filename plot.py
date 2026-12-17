@@ -492,8 +492,10 @@ def curves(runs, table, x, y, out, prefix, bootstrap_samples, *, show=False, y_m
     ax.set_ylabel(labels.get(y,y.replace('_',' ')))
     if x_min is not None:
         ax.set_xlim(left=x_min)
-        if x == 'fe' and x_min == 300:
-            ax.set_xticks([300,2000,4000,6000,8000,10000])
+    elif x == 'fe':
+        ax.set_xlim(left=0)
+    if x == 'fe' and smooth_span is not None:
+        ax.set_xticks([0,2000,4000,6000,8000,10000])
     if y_min is not None:
         ax.set_ylim(bottom=y_min)
     if y in ('best','mean_reward') and all(
@@ -530,13 +532,13 @@ def aggregate(inputs,out,bootstrap_samples=1000, *, show=False, problem='auto'):
         selected = select_qubo_50(runs)
         prefix = 'qubo128-t5-5instances-10seeds'
         curves(selected,'metrics','fe','best',out,prefix,bootstrap_samples,show=show,
-               x_min=300,uncertainty=False,smooth_span=7)
+               y_min=300,uncertainty=False,smooth_span=25)
         (out/'manifest.json').write_text(json.dumps({
             'panel':'QUBO128 type 5; instances 1-5; seeds 0-9; 10000 FE',
             'methods':{name:[str(run['path']) for run in selected if method(run['config'])==name]
                        for name in QUBO_50_METHODS},
-            'curve':'equal-weight instance mean; causal exponential smoothing, span 7 points',
-            'fe_start':300,'uncertainty_band':False},
+            'curve':'equal-weight instance mean; causal exponential smoothing, span 25 points',
+            'fe_start':0,'y_min':300,'uncertainty_band':False},
             indent=2),encoding='utf-8')
         return out
     if problem != 'auto' and problem != 'all':
