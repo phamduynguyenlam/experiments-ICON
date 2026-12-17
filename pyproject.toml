@@ -15,6 +15,7 @@ dependencies = ["torch>=2.1", "numpy", "pandas", "matplotlib"]
 dev = ["pytest"]
 ot = ["scipy"]
 nasbench101 = ["protobuf>=4.25"]
+vsd = ["botorch>=0.18.1,<0.19", "gpytorch>=1.15.2,<1.16", "scipy", "polyleven"]
 
 [tool.setuptools]
 py-modules = ["main", "run", "plot"]

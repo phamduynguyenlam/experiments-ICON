@@ -1,0 +1,41 @@
+# VSD baseline
+
+Install from the repository root: `python -m pip install -e ".[vsd]"`.
+Run `python baseline/main_vsd.py --help` for configuration.
+Import and smoke checks used BoTorch 0.18.1 and GPyTorch 1.15.2.
+
+The default policy has one MLP per variable, width 20, one hidden layer, fixed
+order, no latent, and no output uniform mixture. NAS uses 21 binary edges and
+five three-way operations. QUBO/NK use the same catalog as ICON.
+
+The initial 100 uniform samples consume FE. Upstream `fit_ml` learns a prior;
+the prior is then frozen and copied to initialize the search distribution.
+Each round fits upstream `NNClassProbability` (hidden 64) using `fit_cpe` on
+evaluated history, then calls `generate_candidates_reinforce` with upstream
+`VariationalSearchAcquisition`. Its objective is log probability of improvement
+minus `kl_weight` times joint log search/prior ratio. All fit/search calls use
+upstream stopping with configurable maximum steps (default 1000 each).
+The archive percentile anneals from .5 to .95 across remaining rounds, with
+upstream min-positives semantics and labels `fitness >= threshold`.
+
+Only initial solutions and final candidates call the oracle. Dedup is off;
+repeated draws consume FE and are evaluated again, matching the current ICON
+comparison. NAS uses random single-repeat validation fitness. No candidate
+ranking or extra oracle panels are introduced. The last batch uses remaining FE.
+
+Outputs use shared CONFIG/TRAIN/DONE logs, maximizing raw fitness, metrics.csv,
+and summary best-so-far at 1000/2000/5000/10000 FE. `vsd.csv` additionally records
+threshold, percentile, actual training steps, CPE/search time, duplicate rate,
+and additional draws (zero). No checkpoints are saved.
+
+Example (PowerShell, repository root):
+
+```powershell
+python -u baseline/main_vsd.py --problem qubo --n 128 --epistasis 5 --instance 1 --budget 10000 --batch-size 10 --hidden 20 --layers 1 --initial-samples 100 --device cuda:0 --seed 1
+```
+
+For NK use `--problem nk --n 128 --epistasis 4 --instance 1` (or K=5).
+For NAS use `--problem nasbench101 --n 26 --instance 0`.
+Report prior/CPE/search runtime and step counts alongside FE. The defaults are
+an initial comparison configuration; tune KL weight and convergence limits on
+separate development seeds. See UPSTREAM.md for source and compatibility edits.
