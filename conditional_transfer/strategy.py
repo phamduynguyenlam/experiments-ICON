@@ -6,7 +6,7 @@ import torch
 
 from utils.elite_replay import EliteReplayBuffer
 from utils.icon_utils import make_policy
-from .classifier import ClassifierTeacher, PairwiseClassifierTeacher, far_enough, solution_keys
+from .classifier import ClassifierTeacher, PairwiseClassifierTeacher, HistoryClassifierTeacher, far_enough, solution_keys
 from .improvement_teacher import SampledTeacherContext
 from .margin import RetainedMassMargin, WarmupRangeMargin, FixedMargin
 from .teacher import ConditionalTransferContext
@@ -31,7 +31,9 @@ class ConditionalICON:
         replay = config.algorithm=='replay-ct-nll'
         self.replay_buffer = (EliteReplayBuffer(config.replay_pool_size,config.replay_capacity,config.replay_topk,
             selection=config.replay_selection,action_sizes=self.policy.action_sizes) if replay and config.replay_coef else None)
-        classifier_type = PairwiseClassifierTeacher if config.classifier_type=='pairwise' else ClassifierTeacher
+        classifier_type = (PairwiseClassifierTeacher if config.classifier_type=='pairwise' else
+                           HistoryClassifierTeacher if config.classifier_type in ('history-max','history-mean')
+                           else ClassifierTeacher)
         action_sizes = self.policy.action_sizes or (alphabet_size,)*config.n
         self.classifier = classifier_type(config,action_sizes,device) if not replay else None
         schedules = {'retained-mass':RetainedMassMargin,'warmup-range':WarmupRangeMargin,'fixed':FixedMargin}
@@ -205,7 +207,7 @@ class ConditionalICON:
 
     def _teacher_update(self, X, rewards, latent, old):
         config,classifier = self.config,self.classifier
-        if config.classifier_type=='threshold':
+        if config.classifier_type!='pairwise':
             thresholds,metrics = classifier.thresholds(rewards)
         else:
             thresholds,metrics = None,{}
@@ -232,7 +234,7 @@ class ConditionalICON:
 
     def _sequential_update(self, X, rewards, latent, old):
         config,classifier = self.config,self.classifier
-        thresholds,metrics = classifier.thresholds(rewards) if config.classifier_type=='threshold' else (None,{})
+        thresholds,metrics = classifier.thresholds(rewards) if config.classifier_type!='pairwise' else (None,{})
         metrics['transfer_classifier_tau'] = classifier.margin
         if config.sequential_teacher=='classifier':
             metrics.update(classifier.fit(thresholds,self.rng(30),self.rng(34)))
@@ -281,7 +283,8 @@ class ConditionalICON:
                 label = label&far_enough(endpoints,anchors[rows.to(anchors.device)].to(endpoints.device),
                                          self.classifier.min_distance).to(label.device)
         else:
-            label = fitness>thresholds[rows.to(thresholds.device)].to(fitness.device)
+            bound = thresholds[rows.to(thresholds.device)].to(fitness.device)
+            label = (fitness>=bound if self.config.classifier_type in ('history-max','history-mean') else fitness>bound)
         correct = (predicted==label.cpu()).sum().item()
         return dict(teacher_audit_pairs=len(label),teacher_audit_correct=correct,
                     teacher_audit_accuracy=correct/len(label),

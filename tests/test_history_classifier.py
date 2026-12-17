@@ -1,0 +1,40 @@
+from itertools import product
+import pytest
+import torch
+from conditional_transfer.classifier import HistoryClassifierTeacher
+from conditional_transfer.strategy import ConditionalICON
+from main import Config
+
+
+@pytest.mark.parametrize('mode',['history-max','history-mean'])
+def test_history_threshold_frozen_and_labels_use_inclusive_comparison(mode):
+    config=Config(algorithm='classifier-ct-nll',n=4,hidden=4,layers=1,classifier_type=mode,
+                  classifier_hidden=4,classifier_warmup_fe=4,classifier_steps=1,
+                  classifier_batch_size=16,budget=40).validate()
+    teacher=HistoryClassifierTeacher(config,(2,)*4,'cpu')
+    X=torch.tensor(list(product((0,1),repeat=4)))
+    fitness=torch.arange(16,dtype=torch.float64)
+    teacher.observe(X,fitness)
+    thresholds,_=teacher.thresholds(torch.tensor([-100.,1000.]))
+    expected=15. if mode=='history-max' else 7.5
+    assert thresholds.tolist()==[expected,expected]
+    xs,ts,labels=teacher._sample_pairs(teacher.training,thresholds,torch.Generator().manual_seed(1),fitness)
+    observed=torch.tensor([teacher.known_fitness[bytes(row.tolist())] for row in xs])
+    torch.testing.assert_close(labels,(observed>=expected).float())
+    metrics=teacher.fit(thresholds,torch.Generator().manual_seed(2),torch.Generator().manual_seed(3))
+    assert metrics['transfer_classifier_ready']
+    assert thresholds.tolist()==[expected,expected]
+
+
+@pytest.mark.parametrize('algorithm',['classifier-ct-nll','sequential-ct-nll'])
+@pytest.mark.parametrize('mode',['history-max','history-mean'])
+def test_history_classifier_mutation_smoke(algorithm,mode):
+    config=Config(algorithm=algorithm,problem='nk',n=4,epistasis=1,hidden=4,layers=1,
+        classifier_type=mode,classifier_hidden=4,classifier_warmup_fe=4,
+        classifier_steps=1,classifier_batch_size=8,teacher_candidates=8,
+        teacher_prior='mutation',teacher_proposal='mutation',batch_size=4,
+        ppo_epochs=1,sequential_nll_epochs=1,budget=12,device='cpu').validate()
+    strategy=ConditionalICON(config,2,'cpu')
+    for _ in range(2):
+        X=strategy.sample_solutions(4)
+        strategy.updateDistribution(X,X.float().sum(-1))

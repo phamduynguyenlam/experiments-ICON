@@ -63,6 +63,12 @@ def policy_metadata(policy, config):
             teacher_fallback='independent-product-uniform-sample',
             acquisition_prior='uniform',acquisition_warmup_source='product-uniform',
             acquisition_policy_reference='frozen-policy-for-ratio-and-KL-only')
+    if config.classifier_type in ('history-max','history-mean'):
+        statistic = 'max' if config.classifier_type=='history-max' else 'mean'
+        result.update(classifier_target=f'P(f(candidate)>= {statistic}(past-history-fitness))',
+                      classifier_threshold_scope='past-history-frozen-per-round',
+                      classifier_anchor_conditioned=False,
+                      improvement_label=f'f(candidate)>={statistic}(past-history-fitness)')
     if config.classifier_min_distance:
         result.update(improvement_label=f'f(x\')>f(x)+tau and hamming(x\',x)>={config.classifier_min_distance}',
                       classifier_distance_feature='normalized-hamming-input-to-pair-head')
