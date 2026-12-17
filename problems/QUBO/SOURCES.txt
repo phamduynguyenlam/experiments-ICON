@@ -8,4 +8,4 @@ PUBOI_TERMS_V1: n N; terms M; then M rows: weight degree zero_based_indices...
 Rows retain upstream coefficients, not matrix entries: pair weight w gives Qij=Qji=w/2.
 Evaluation matches RL-EDA: maximize -(2x-1)^T Q (2x-1), no normalization.
 Upstream bound/objective metadata are retained verbatim and are not used to transform rewards.
-Instance IDs are 1..10; t=0..5 is selected using --epistasis.
+Instance IDs are 1..10 except n=128, t=5, which uses five selected instances numbered 1..5.

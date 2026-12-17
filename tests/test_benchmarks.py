@@ -122,8 +122,10 @@ def test_bundled_rl_eda_qubo_catalog_and_integrity():
     root = Path(__file__).resolve().parents[1]/'problems'/'QUBO'
     with (root/'catalog.csv').open(newline='', encoding='utf-8') as handle:
         rows = list(csv.DictReader(handle))
-    assert len(rows) == 180
+    assert len(rows) == 175
     expected = set(itertools.product([64,128,256], range(6), range(1,11)))
+    expected -= {(128,5,i) for i in range(1,11)}
+    expected |= {(128,5,i) for i in range(1,6)}
     assert {(int(row['n']),int(row['type_t']),int(row['instance'])) for row in rows} == expected
     for row in rows:
         path = root/row['file']
@@ -142,8 +144,24 @@ def test_rl_eda_directory_resolution_and_bundled_default():
         benchmark = make_benchmark(config)
         assert benchmark.instance_id == 'puboi_evo_n_64_t_0_i_1'
         assert benchmark.instance_metadata['source'].endswith('.txt')
-    with pytest.raises(FileNotFoundError, match='IDs are 1..10'):
+    with pytest.raises(FileNotFoundError, match='Available:'):
         make_benchmark(Config(n=64, epistasis=0, instance='0'))
+
+
+def test_qubo128_type5_selected_instances_keep_upstream_identity():
+    root = Path(__file__).resolve().parents[1]/'problems'/'QUBO'
+    with (root/'catalog.csv').open(newline='', encoding='utf-8') as handle:
+        catalog = {(int(row['n']),int(row['type_t']),int(row['instance'])):row
+                   for row in csv.DictReader(handle)}
+    for local,upstream in {1:1,2:4,3:5,4:9,5:10}.items():
+        row = catalog[128,5,local]
+        assert row['source_url'].endswith(f'puboi_evo_n_128_t_5_i_{upstream}.json')
+        benchmark = make_benchmark(Config(n=128,epistasis=5,instance=str(local)))
+        assert benchmark.instance_id == f'puboi_evo_n_128_t_5_i_{local}'
+        assert benchmark.instance_metadata['source_sha256'] == row['source_sha256']
+    for instance in range(6,11):
+        with pytest.raises(FileNotFoundError, match='Available:'):
+            make_benchmark(Config(n=128,epistasis=5,instance=str(instance)))
 
 
 def test_nk_catalog_covers_all_seeds_for_both_alphabets():

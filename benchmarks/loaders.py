@@ -171,7 +171,7 @@ def make_benchmark(config):
             path = next((candidate for candidate in options if candidate.is_file()), options[0])
             if not path.is_file():
                 available = sorted(p.stem for p in directory.glob(f"puboi_evo_n_{config.n}_t_{config.epistasis}_i_*"))
-                raise FileNotFoundError(f"QUBO instance not found: {path}. RL-EDA instance IDs are 1..10; available: {available}")
+                raise FileNotFoundError(f"QUBO instance not found: {path}. Available: {available}")
         else:
             extra = "_3" if config.problem == "nk3" else ""
             name = f"nk_{config.n}_{config.epistasis}{extra}_{config.instance}.txt"

@@ -9,6 +9,9 @@ import sys
 
 import torch
 
+
+QUBO128_TYPE5_SELECTION = {1: 1, 4: 2, 5: 3, 9: 4, 10: 5}
+
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from benchmarks.loaders import format_puboi_txt, load_qubo, read_puboi_txt
 
@@ -29,6 +32,12 @@ def import_instances(source_dir, out, commit):
         problem = json.loads(raw)["problem"]
         match = re.fullmatch(r"puboi_evo_n_(\d+)_t_(\d+)_i_(\d+)\.json", source.name)
         n, kind, instance = map(int, match.groups())
+        if (n, kind) == (128, 5):
+            if instance not in QUBO128_TYPE5_SELECTION:
+                continue
+            local_instance = QUBO128_TYPE5_SELECTION[instance]
+        else:
+            local_instance = instance
         if n != problem["n"]:
             raise ValueError(f"Filename dimension differs from source metadata: {source}")
         upstream_path = f"source_code/instances/QUBO/{source.name}"
@@ -37,7 +46,7 @@ def import_instances(source_dir, out, commit):
             "upstream_commit": commit, "source_sha256": hashlib.sha256(raw).hexdigest(),
             "source_git_blob_sha1": hashlib.sha1(f"blob {len(raw)}\0".encode() + raw).hexdigest(),
         }
-        destination = out / (source.stem + ".txt")
+        destination = out / f"puboi_evo_n_{n}_t_{kind}_i_{local_instance}.txt"
         text = format_puboi_txt(problem, provenance)
         if destination.exists() and destination.read_text(encoding="utf-8") != text:
             raise FileExistsError(f"Refusing to overwrite different instance: {destination}")
@@ -63,7 +72,7 @@ def import_instances(source_dir, out, commit):
         spins = X.float() * 2 - 1
         expected = -((spins @ reference_Q) * spins).sum(1)
         torch.testing.assert_close(benchmark.evaluate(X), expected)
-        catalog.append({"file": destination.name, "n": n, "type_t": kind, "instance": instance,
+        catalog.append({"file": destination.name, "n": n, "type_t": kind, "instance": local_instance,
                         "terms": len(problem["terms"]), "upstream_bound": problem.get("bound"),
                         **provenance, "txt_sha256": hashlib.sha256(destination.read_bytes()).hexdigest()})
     with (out / "catalog.csv").open("w", newline="", encoding="utf-8") as handle:
@@ -80,7 +89,7 @@ def import_instances(source_dir, out, commit):
         "Rows retain upstream coefficients, not matrix entries: pair weight w gives Qij=Qji=w/2.\n"
         "Evaluation matches RL-EDA: maximize -(2x-1)^T Q (2x-1), no normalization.\n"
         "Upstream bound/objective metadata are retained verbatim and are not used to transform rewards.\n"
-        "Instance IDs are 1..10; t=0..5 is selected using --epistasis.\n",
+        "Instance IDs are 1..10 except n=128, t=5, which uses five selected instances numbered 1..5.\n",
         encoding="utf-8", newline="\n")
     print(f"IMPORTED instances={len(catalog)} matrices_verified={len(catalog)} random_solutions_verified={16*len(catalog)} out={out}")
     return catalog
