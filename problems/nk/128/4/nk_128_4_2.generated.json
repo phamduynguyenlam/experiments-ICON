@@ -6,5 +6,5 @@
   "instance_seed": 2,
   "sha256": "79655d0a8bc6e4f80d92a117c7bfbe87264e92bba5b9361777ad9c303fdd2ec5",
   "alphabet_size": 2,
-  "rng": "NumPy PCG64, seeded by instance ID"
+  "rng": "NumPy PCG64, seeded by instance_seed"
 }

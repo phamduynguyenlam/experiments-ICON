@@ -5,7 +5,7 @@ Both `main.py` and the vendored RL-EDA runner load benchmark data here.
 | Directory | Coverage | Instance IDs |
 | --- | --- | --- |
 | `QUBO/` | RL-EDA PUBOi, `n=64,128,256`, types `0–5`. Original JSON and verified text representations. | `1–10`, except `n=128, t=5`: selected local IDs `1–5` |
-| `nk/`, `nk3/` | Binary and ternary NK for `(n,K)=(64,1),(128,4),(128,5),(256,4),(256,5)`. | `0–9` per shape and alphabet |
+| `nk/`, `nk3/` | Binary and ternary NK for `(n,K)=(64,1),(128,4),(128,5),(256,4),(256,5)`. | Binary NK128 K=4/K=5: `1–5`; other shapes: `0–9` |
 | `NASBench101/` | Local official 108-epoch TFRecord and SQLite index. | `0` |
 | `BoT/` | Best-of-Traps with `n=80`, `k=5` and 1, 2, 4 or 8 modes. | `0` |
 
@@ -13,8 +13,9 @@ For QUBO `n=128, t=5`, local instances `1,2,3,4,5` contain upstream
 instances `1,4,5,9,10`, respectively. `QUBO/catalog.csv` retains each original
 source URL and checksum so the renamed instances remain verifiable.
 
-The new NK instance ID is its generation seed. The optimizer seed is
-independent. Each `.generated.json` records the seed and the SHA-256 checksum
+For binary NK128 K=4, local instances `1,2,3,4,5` use generation seeds
+`0,2,3,4,8`. For K=5 they use seeds `1,2,3,8,9`. The optimizer seed is
+independent. Each `.generated.json` records the original generation seed and the SHA-256 checksum
 of the corresponding instance. Regenerate or verify the files from the repo
 root with `python scripts/generate_rl_eda_nk.py --catalog`.
 

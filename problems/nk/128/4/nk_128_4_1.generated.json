@@ -3,8 +3,8 @@
   "n": 128,
   "k": 4,
   "instance": 1,
-  "instance_seed": 1,
-  "sha256": "2950ced859f9707b384b65022db0f2f423e20b3c25a2100caea9ab6a9781e26d",
+  "instance_seed": 0,
+  "sha256": "189f02c8d98ade1111341f55fb8aadcec3311b2ae087c917a92023bdb48c483e",
   "alphabet_size": 2,
-  "rng": "NumPy PCG64, seeded by instance ID"
+  "rng": "NumPy PCG64, seeded by instance_seed"
 }

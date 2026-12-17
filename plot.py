@@ -289,7 +289,7 @@ def method(config):
 def algorithm_name(config):
     """Short algorithm name for figure legends, independent of grouping."""
     if '_plot_method' in config:
-        return config['_plot_method']
+        return 'ICON' if config['_plot_method']=='ICON d_H=0' else config['_plot_method']
     algorithm = config.get('algorithm')
     actor = config.get('actor_objective')
     objective = config.get('objective','')
@@ -366,9 +366,9 @@ def problem_group(config):
     return json.dumps([(k,config.get(k,defaults.get(k))) for k in keys],sort_keys=True)
 
 
-QUBO_50_METHODS = ('ICON d_H=0','ICON d_H=7','CMAL3',
+QUBO_50_METHODS = ('ICON d_H=0','CMAL3',
                    'DiscreteLengler2OnePlusOne','NGOpt','RF1MetaModelLogNormal')
-QUBO_50_COLORS = {'ICON d_H=0':'#1465b3','ICON d_H=7':'#58a6e7',
+QUBO_50_COLORS = {'ICON d_H=0':'#1465b3',
                   'CMAL3':'#d95f02','DiscreteLengler2OnePlusOne':'#7570b3',
                   'NGOpt':'#1b9e77','RF1MetaModelLogNormal':'#e7298a'}
 
@@ -389,8 +389,6 @@ def qubo_50_method(config):
     distance = config.get('classifier_min_distance',0)
     if distance == 0 and config.get('classifier_distance_mode') in (None,'label'):
         return 'ICON d_H=0'
-    if distance == 7 and config.get('classifier_distance_mode') == 'train-filter':
-        return 'ICON d_H=7'
     return None
 
 
@@ -438,8 +436,13 @@ def has_qubo_50_configs(inputs):
     return False
 
 
+def final_mean_legend_order(labels, scores):
+    """Rank plotted methods by their unsmoothed mean at the final FE."""
+    return sorted(range(len(labels)), key=lambda index:(-scores[labels[index]],labels[index]))
+
+
 def curves(runs, table, x, y, out, prefix, bootstrap_samples, *, show=False, y_min=None,
-           x_min=None, uncertainty=True, smooth_span=None):
+           x_min=None, uncertainty=True, smooth_span=None, legend_order=None):
     if show and matplotlib.get_backend().lower()=='agg':
         plt.switch_backend('TkAgg')
     groups = {}
@@ -451,6 +454,7 @@ def curves(runs, table, x, y, out, prefix, bootstrap_samples, *, show=False, y_m
         return False
     labels_by_method = legend_labels(groups)
     fig, ax = plt.subplots(figsize=(7.4,4.6))
+    legend_scores = {}
     for label, selected in sorted(groups.items()):
         frames = [r[table][[x,y]].dropna().groupby(x)[y].mean().sort_index() for r in selected]
         lower, upper = max(f.index.min() for f in frames), min(f.index.max() for f in frames)
@@ -471,6 +475,8 @@ def curves(runs, table, x, y, out, prefix, bootstrap_samples, *, show=False, y_m
                 [r['config']['seed'] for r in selected],samples=bootstrap_samples)
         else:
             center=instance_mean(values,instances)
+        if legend_order == 'final-mean':
+            legend_scores[labels_by_method[label]] = float(center[-1])
         if smooth_span is not None:
             center=causal_smooth(center,smooth_span)
             line,=ax.plot(grid,center,label=labels_by_method[label],linewidth=1.8,
@@ -484,7 +490,7 @@ def curves(runs, table, x, y, out, prefix, bootstrap_samples, *, show=False, y_m
         plt.close(fig)
         return False
     labels={'fe':'Evaluations','elapsed':'Wall-clock time (s)',
-            'best':'Average objective value','mean_reward':'Mean population fitness',
+            'best':'Objective Value','mean_reward':'Mean population fitness',
             'kl':'Old-reference vs live-training Bernoulli KL',
             'population_unique_fraction':'Distinct bitstrings / population size',
             'duplicate_rate':'Cumulative duplicate rate'}
@@ -512,7 +518,12 @@ def curves(runs, table, x, y, out, prefix, bootstrap_samples, *, show=False, y_m
             ax.xaxis.set_major_formatter(FuncFormatter(
                 lambda value,_:f'{value/1000:g}k' if value>=1000 else f'{value:g}'))
     ax.grid(alpha=.2)
-    ax.legend(fontsize=6,frameon=False)
+    handles, legend_text = ax.get_legend_handles_labels()
+    if legend_order == 'final-mean':
+        ranked = final_mean_legend_order(legend_text,legend_scores)
+        handles = [handles[index] for index in ranked]
+        legend_text = [legend_text[index] for index in ranked]
+    ax.legend(handles,legend_text,fontsize=6,frameon=False)
     fig.tight_layout()
     for extension in ('png','pdf'):
         fig.savefig(out/f'{prefix}-{y}-vs-{x}.{extension}',dpi=300,bbox_inches='tight')
@@ -532,12 +543,13 @@ def aggregate(inputs,out,bootstrap_samples=1000, *, show=False, problem='auto'):
         selected = select_qubo_50(runs)
         prefix = 'qubo128-t5-5instances-10seeds'
         curves(selected,'metrics','fe','best',out,prefix,bootstrap_samples,show=show,
-               y_min=300,uncertainty=False,smooth_span=25)
+               y_min=300,uncertainty=False,smooth_span=25,legend_order='final-mean')
         (out/'manifest.json').write_text(json.dumps({
             'panel':'QUBO128 type 5; instances 1-5; seeds 0-9; 10000 FE',
             'methods':{name:[str(run['path']) for run in selected if method(run['config'])==name]
                        for name in QUBO_50_METHODS},
             'curve':'equal-weight instance mean; causal exponential smoothing, span 25 points',
+            'legend_order':'unsmoothed mean best-so-far at 10000 FE, descending',
             'fe_start':0,'y_min':300,'uncertainty_band':False},
             indent=2),encoding='utf-8')
         return out
