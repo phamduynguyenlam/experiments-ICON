@@ -6,7 +6,8 @@ import numpy as np
 import pytest
 
 from plot import (QUBO_50_METHODS, QUBO_50_COLORS, causal_smooth,
-                  instance_mean, method, select_qubo_50)
+                  final_mean_legend_order, instance_mean, method,
+                  qubo_50_method, select_qubo_50)
 
 
 def _run(name, instance, seed, *, complete=True, suffix='a'):
@@ -28,17 +29,19 @@ def _run(name, instance, seed, *, complete=True, suffix='a'):
 def test_qubo_panel_has_exactly_fifty_complete_matched_runs_per_method():
     runs = [_run(name,instance,seed) for name in QUBO_50_METHODS
             for instance in range(1,6) for seed in range(10)]
-    runs.extend([_run('ICON d_H=7',1,0,complete=False,suffix='z'),
-                 _run('ICON d_H=7',1,0,suffix='b')])
+    runs.extend([_run('ICON d_H=0',1,0,complete=False,suffix='z'),
+                 _run('ICON d_H=0',1,0,suffix='b'),
+                 _run('ICON d_H=7',1,0)])
     panel = select_qubo_50(runs)
     for name in QUBO_50_METHODS:
         group = [run for run in panel if method(run['config'])==name]
         assert len(group)==50
         assert len({(run['config']['instance'],run['config']['seed']) for run in group})==50
         assert '(50 runs)' not in name
-    assert next(run for run in panel if method(run['config'])=='ICON d_H=7'
+    assert next(run for run in panel if method(run['config'])=='ICON d_H=0'
                 and run['config']['instance']=='1' and run['config']['seed']==0)['path'].name.endswith('-b')
-    assert all(QUBO_50_COLORS[name].startswith('#') for name in ('ICON d_H=0','ICON d_H=7'))
+    assert qubo_50_method(_run('ICON d_H=7',1,0)['config']) is None
+    assert QUBO_50_COLORS['ICON d_H=0'].startswith('#')
 
 
 def test_qubo_panel_rejects_missing_seed():
@@ -58,3 +61,10 @@ def test_qubo_curve_smoothing_uses_no_future_fe_and_weights_instances_equally():
     np.testing.assert_allclose(smoothed[:3],original[:3])
     assert np.all(np.diff(smoothed)>=0)
     assert smoothed[-1]<8
+
+
+def test_qubo_legend_ranks_raw_final_mean_high_to_low():
+    labels = ['CMAL3','ICON d_H=0','NGOpt']
+    scores = {'CMAL3':900.,'ICON d_H=0':920.,'NGOpt':910.}
+    assert [labels[index] for index in final_mean_legend_order(labels,scores)] == [
+        'ICON d_H=0','NGOpt','CMAL3']

@@ -5,6 +5,7 @@ from pathlib import Path
 PROBLEMS_DIR = Path(__file__).resolve().parents[1] / 'problems'
 NK_SHAPES = ((64, 1), (128, 4), (128, 5), (256, 4), (256, 5))
 NK_INSTANCE_COUNT = 10
+NK_128_SELECTED_SEEDS = {4: (0, 2, 3, 4, 8), 5: (1, 2, 3, 8, 9)}
 
 
 def resolve_instance_source(config):

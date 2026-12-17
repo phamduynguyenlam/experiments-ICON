@@ -165,19 +165,22 @@ def test_qubo128_type5_selected_instances_keep_upstream_identity():
 
 
 def test_nk_catalog_covers_all_seeds_for_both_alphabets():
-    from benchmarks.catalog import NK_INSTANCE_COUNT, NK_SHAPES
+    from benchmarks.catalog import NK_INSTANCE_COUNT, NK_128_SELECTED_SEEDS, NK_SHAPES
 
     for problem,alphabet in [('nk',2), ('nk3',3)]:
         for n,k in NK_SHAPES:
             hashes = set()
-            for instance in range(NK_INSTANCE_COUNT):
+            selected_seeds = (NK_128_SELECTED_SEEDS[k] if problem=='nk' and n==128
+                              else tuple(range(NK_INSTANCE_COUNT)))
+            instance_ids = (range(1,6) if problem=='nk' and n==128 else range(NK_INSTANCE_COUNT))
+            for instance, original_seed in zip(instance_ids,selected_seeds):
                 benchmark = make_benchmark(Config(problem=problem,n=n,epistasis=k,instance=str(instance),seed=99))
                 assert (benchmark.dimension,benchmark.epistasis,benchmark.alphabet_size)==(n,k,alphabet)
-                assert benchmark.instance_metadata['instance_seed']==instance
+                assert benchmark.instance_metadata['instance_seed']==original_seed
                 hashes.add(benchmark.instance_metadata['sha256'])
-            assert len(hashes)==NK_INSTANCE_COUNT
-    with pytest.raises(FileNotFoundError, match='catalog IDs are 0..9'):
-        make_benchmark(Config(problem='nk',n=128,epistasis=4,instance='10'))
+            assert len(hashes)==len(selected_seeds)
+    with pytest.raises(FileNotFoundError, match='catalog IDs are 1..5'):
+        make_benchmark(Config(problem='nk',n=128,epistasis=4,instance='0'))
 
 
 def test_nk3_catalog_supports_conditional_transfer_policy():
