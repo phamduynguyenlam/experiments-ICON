@@ -11,17 +11,18 @@ import sys
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from benchmarks.catalog import NK_INSTANCE_COUNT, NK_SHAPES, PROBLEMS_DIR
+from benchmarks.catalog import NK_INSTANCE_COUNT, NK_128_SELECTED_SEEDS, NK_SHAPES, PROBLEMS_DIR
 
 
-def generate(n, k, instances, seed, out, *, alphabet=2, catalog=False):
+def generate(n, k, instances, seed, out, *, alphabet=2, catalog=False, instance_seeds=None):
     if n < 1 or not 0 <= k < n or instances < 1 or seed < 0:
         raise ValueError('Require n>=1, 0<=k<n, instances>=1 and seed>=0')
     out = Path(out)
     out.mkdir(parents=True, exist_ok=True)
     paths = []
-    for instance in range(instances):
-        instance_seed = seed + instance if catalog else seed
+    for index in range(instances):
+        instance = index + 1 if instance_seeds is not None else index
+        instance_seed = instance_seeds[index] if instance_seeds is not None else (seed + instance if catalog else seed)
         entropy = instance_seed if catalog else [seed, n, k, instance]
         rng = np.random.default_rng(np.random.SeedSequence(entropy))
         neighbors = [sorted([i, *rng.choice([j for j in range(n) if j != i], k, replace=False)]) for i in range(n)]
@@ -38,7 +39,7 @@ def generate(n, k, instances, seed, out, *, alphabet=2, catalog=False):
         metadata = {'source': 'generated-random-NK; not original paper dataset', 'n': n, 'k': k,
                     'instance': instance, 'instance_seed': instance_seed, 'sha256': hashlib.sha256(content).hexdigest()}
         if catalog:
-            metadata.update(alphabet_size=alphabet, rng='NumPy PCG64, seeded by instance ID')
+            metadata.update(alphabet_size=alphabet, rng='NumPy PCG64, seeded by instance_seed')
         if not path.exists():
             path.write_bytes(content)
         path.with_suffix('.generated.json').write_text(json.dumps(metadata, indent=2)+'\n', encoding='utf-8')
@@ -58,8 +59,10 @@ def main():
     if args.catalog:
         root = args.out or PROBLEMS_DIR
         paths = [path for alphabet, folder in ((2, 'nk'), (3, 'nk3')) for n, k in NK_SHAPES
-                 for path in generate(n, k, NK_INSTANCE_COUNT, 0, root/folder/str(n)/str(k),
-                                      alphabet=alphabet, catalog=True)]
+                 for path in generate(n, k, 5 if folder=='nk' and n==128 and k in NK_128_SELECTED_SEEDS else NK_INSTANCE_COUNT,
+                                      0, root/folder/str(n)/str(k), alphabet=alphabet, catalog=True,
+                                      instance_seeds=NK_128_SELECTED_SEEDS[k] if folder=='nk' and n==128
+                                      and k in NK_128_SELECTED_SEEDS else None)]
     else:
         out = args.out or PROBLEMS_DIR/'legacy_rl_eda'/'nk'/str(args.n)/str(args.k)
         paths = generate(args.n, args.k, args.instances, args.seed, out)
