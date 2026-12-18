@@ -368,9 +368,11 @@ def problem_group(config):
 
 QUBO_50_METHODS = ('ICON d_H=0','CMAL3',
                    'DiscreteLengler2OnePlusOne','NGOpt','RF1MetaModelLogNormal')
+NAS_METHODS = ('ICON d_H=0','MIMIC','LPCMA','VLPCMA')
 QUBO_50_COLORS = {'ICON d_H=0':'#1465b3',
                   'CMAL3':'#d95f02','DiscreteLengler2OnePlusOne':'#7570b3',
-                  'NGOpt':'#1b9e77','RF1MetaModelLogNormal':'#e7298a'}
+                  'NGOpt':'#1b9e77','RF1MetaModelLogNormal':'#e7298a',
+                  'MIMIC':'#1b9e77','LPCMA':'#d95f02','VLPCMA':'#7570b3'}
 
 
 def qubo_50_method(config):
@@ -403,8 +405,9 @@ def panel_method(config, panel):
     if shape != expected or config.get('budget') != 10000:
         return None
     algorithm = config.get('algorithm')
-    if config.get('baseline_family') == 'nevergrad':
-        return algorithm if algorithm in QUBO_50_METHODS else None
+    if config.get('baseline_family') in ('nevergrad','eda'):
+        methods = NAS_METHODS if panel=='nasbench101' else QUBO_50_METHODS
+        return algorithm if algorithm in methods else None
     if (algorithm == 'classifier-ct-nll' and config.get('classifier_type','pairwise') == 'pairwise'
             and config.get('teacher_proposal') == 'mutation'
             and config.get('teacher_mutation_epsilon') == .075
@@ -417,8 +420,8 @@ def panel_method(config, panel):
 
 def select_panel(runs, panel):
     """One complete run for each matched instance and seed per method."""
-    selected = {name:{} for name in QUBO_50_METHODS}
-    seeds = range(20) if panel == 'nasbench101' else range(10)
+    selected = {name:{} for name in (NAS_METHODS if panel=='nasbench101' else QUBO_50_METHODS)}
+    seeds = range(30) if panel == 'nasbench101' else range(10)
     for run in runs:
         config = run['config']
         name = panel_method(config,panel)
@@ -536,8 +539,8 @@ def curves(runs, table, x, y, out, prefix, bootstrap_samples, *, show=False, y_m
         ax.set_ylim(bottom=y_min)
     if y in ('best','mean_reward') and all(
             run['config'].get('problem')=='nasbench101' for run in runs):
-        bottom = .945 if y_min is None else y_min
-        step = .0005
+        bottom = .94 if y_min is None else y_min
+        step = .005
         top = max(.95,bottom+step)
         ticks = np.arange(math.ceil(bottom/step-1e-9),round(top/step)+1)*step
         ax.set_yticks(ticks)
@@ -574,18 +577,19 @@ def aggregate(inputs,out,bootstrap_samples=1000, *, show=False, problem='auto'):
         prefix = {'qubo':'qubo128-t5-5instances-10seeds',
                   'nk128k4':'nk128-k4-5instances-10seeds',
                   'nk128k5':'nk128-k5-5instances-10seeds',
-                  'nasbench101':'nasbench101-20seeds'}[panel]
+                  'nasbench101':'nasbench101-30seeds'}[panel]
         curves(selected,'metrics','fe','best',out,prefix,bootstrap_samples,show=show,
-               y_min=.945 if panel=='nasbench101' else 300 if panel=='qubo' else None,
+               y_min=.94 if panel=='nasbench101' else 300 if panel=='qubo' else None,
                uncertainty=False,smooth_span=25,legend_order='final-mean')
         (out/'manifest.json').write_text(json.dumps({
             'panel':panel,'instances':[0] if panel=='nasbench101' else [1,2,3,4,5],
-            'seeds':list(range(20 if panel=='nasbench101' else 10)),'budget':10000,
+            'seeds':list(range(30 if panel=='nasbench101' else 10)),'budget':10000,
             'methods':{name:[str(run['path']) for run in selected if method(run['config'])==name]
-                       for name in QUBO_50_METHODS},
+                       for name in (NAS_METHODS if panel=='nasbench101' else QUBO_50_METHODS)},
             'curve':'equal-weight instance mean; causal exponential smoothing, span 25 points',
             'legend_order':'unsmoothed mean best-so-far at 10000 FE, descending',
-            'fe_start':0,'y_min':.945 if panel=='nasbench101' else 300 if panel=='qubo' else None,
+            'fe_start':0,'y_min':.94 if panel=='nasbench101' else 300 if panel=='qubo' else None,
+            'y_max':.95 if panel=='nasbench101' else None,
             'uncertainty_band':False},
             indent=2),encoding='utf-8')
         return out

@@ -48,7 +48,8 @@ def test_teacher_reuses_actual_prior_and_counts_unique_endpoints():
 def test_positive_half_scale_shared_by_replay_and_classifier(problem,values):
     from conditional_transfer.margin import WarmupRangeMargin
     from conditional_transfer.classifier import ClassifierTeacher
-    cfg = Config(problem=problem,n=3,budget=12,transfer_margin_warmup_fe=4,classifier_warmup_fe=4)
+    cfg = Config(problem=problem,n=3,budget=12,transfer_margin_warmup_fe=4,classifier_warmup_fe=4,
+                 margin_mode='positive')
     schedule = WarmupRangeMargin(cfg)
     classifier = ClassifierTeacher(cfg,(2,)*3,'cpu')
     rewards = torch.tensor(values,dtype=torch.double)
@@ -66,6 +67,17 @@ def test_positive_half_scale_shared_by_replay_and_classifier(problem,values):
     restored.load_state_dict(schedule.state_dict())
     assert restored.state_dict()==schedule.state_dict()
     assert restored.margin==schedule.margin
+
+
+def test_main_classifier_defaults_to_zero_margin_and_allows_explicit_positive():
+    from conditional_transfer.classifier import PairwiseClassifierTeacher
+    default = Config(algorithm='classifier-ct-nll').validate()
+    assert default.margin_mode=='zero'
+    assert default.classifier_margin_schedule=='fixed'
+    assert PairwiseClassifierTeacher(default,(2,)*default.n,'cpu').margin==0
+    positive = Config(algorithm='classifier-ct-nll',margin_mode='positive').validate()
+    assert positive.classifier_margin_schedule=='warmup-range'
+    assert Config(algorithm='sequential-ct-nll').validate().margin_mode=='positive'
 
 
 def test_positive_margin_degenerate_range_and_strict_empirical_cutoff():
