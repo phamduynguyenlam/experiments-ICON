@@ -1,0 +1,16 @@
+{
+  "fe": 10000,
+  "best": 0.9489182829856873,
+  "mean_reward": 0.9392027258872986,
+  "objective_evaluations": 10000,
+  "step": 10000,
+  "elapsed": 21.71663229999831,
+  "best_by_fe": {
+    "1000": 0.9472155570983887,
+    "2000": 0.9489182829856873,
+    "5000": 0.9489182829856873,
+    "10000": 0.9489182829856873
+  },
+  "out": "D:\\NguyenLam\\ICON\\baseline\\results\\nevergrad-lpcma_nasbench101-cifar10-e108-i0-s38_20261218-215835-129375",
+  "score_direction": "max"
+}
