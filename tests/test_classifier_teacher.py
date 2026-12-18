@@ -20,7 +20,8 @@ def config(**overrides):
 
 
 def test_default_classifier_margin_freezes_first_warmup_range():
-    cfg = Config(n=3,problem='nasbench101',classifier_warmup_fe=4,budget=12)
+    cfg = Config(n=3,problem='nasbench101',classifier_warmup_fe=4,budget=12,
+                 margin_mode='positive')
     teacher = ClassifierTeacher(cfg,(2,)*3,'cpu')
     teacher.observe(torch.tensor([[0,0,0],[0,0,1],[0,1,0],[0,1,1],[1,0,0]]),
                     torch.tensor([0.,.8,.85,.9,1.]))

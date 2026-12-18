@@ -59,7 +59,7 @@ class Config:
     margin_start_fraction: float = .05
     margin_end_fraction: float = .01
     margin_floor: float = 1e-8
-    margin_mode: str = 'positive'
+    margin_mode: str | None = None
     margin_negative_start_fe: int = 2000
     transfer_delta: float = 0.
     transfer_samples: int = 2
@@ -115,6 +115,8 @@ class Config:
     sequential_nll_epochs: int = 20
 
     def __post_init__(self):
+        if self.margin_mode is None:
+            self.margin_mode = 'zero' if self.algorithm=='classifier-ct-nll' else 'positive'
         if self.sequential_nll_epochs is None:
             self.sequential_nll_epochs = self.ppo_epochs
         compact = ('replay-ct-nll','classifier-ct-nll','sequential-ct-nll',*ACQUISITION_ALGORITHMS)
@@ -153,7 +155,8 @@ class Config:
         if self.transfer_margin_schedule=='auto':
             self.transfer_margin_schedule = 'fixed' if self.transfer_delta else 'warmup-range'
         if self.classifier_margin_schedule=='auto':
-            self.classifier_margin_schedule = 'fixed' if self.transfer_delta else 'warmup-range'
+            self.classifier_margin_schedule = ('fixed' if self.transfer_delta or
+                (self.algorithm=='classifier-ct-nll' and self.margin_mode=='zero') else 'warmup-range')
         if self.classifier_type in ('history-max','history-mean','batch-mean'):
             self.classifier_margin_schedule = 'fixed'
             self.margin_mode = 'zero'
