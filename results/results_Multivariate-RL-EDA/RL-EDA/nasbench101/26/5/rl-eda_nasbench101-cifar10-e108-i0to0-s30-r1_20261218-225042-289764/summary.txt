@@ -1,0 +1,15 @@
+fe: 10000
+objective_evaluations: 10000
+total_objective_evaluations: 10000
+step: 1000
+best: 0.9489182829856873
+mean_reward: 0.9434294700622559
+policy_loss: -0.09190054716080678
+kl: 0.023720230907201767
+generator_updates: 50000
+elapsed: 255.28901320000296
+per_run: [{"fe": 10000, "instance": 0, "restart": 0, "seed": 30, "best": 0.9489182829856873, "mean_reward": 0.9434294700622559}]
+out: "D:\\NguyenLam\\ICON\\results\\results_Multivariate-RL-EDA\\RL-EDA\\nasbench101\\26\\5\\rl-eda_nasbench101-cifar10-e108-i0to0-s30-r1_20261218-225042-289764"
+requested_budget: 10000
+best_by_fe: {"1000": 0.9471153616905212, "2000": 0.9489182829856873, "5000": 0.9489182829856873, "10000": 0.9489182829856873}
+budget_exhausted: true

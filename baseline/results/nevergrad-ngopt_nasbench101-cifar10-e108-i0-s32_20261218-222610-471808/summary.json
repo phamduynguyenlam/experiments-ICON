@@ -1,0 +1,16 @@
+{
+  "fe": 10000,
+  "best": 0.9518229365348816,
+  "mean_reward": 0.9441105723381042,
+  "objective_evaluations": 10000,
+  "step": 10000,
+  "elapsed": 36.77357140000095,
+  "best_by_fe": {
+    "1000": 0.9454126358032227,
+    "2000": 0.9491186141967773,
+    "5000": 0.9518229365348816,
+    "10000": 0.9518229365348816
+  },
+  "out": "D:\\NguyenLam\\ICON\\baseline\\results\\nevergrad-ngopt_nasbench101-cifar10-e108-i0-s32_20261218-222610-471808",
+  "score_direction": "max"
+}

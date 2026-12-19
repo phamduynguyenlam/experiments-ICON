@@ -1,0 +1,16 @@
+{
+  "fe": 10000,
+  "best": 0.9489182829856873,
+  "mean_reward": 0.9246534407138824,
+  "objective_evaluations": 10000,
+  "step": 199,
+  "elapsed": 6.10164859998622,
+  "best_by_fe": {
+    "1000": 0.9485176205635071,
+    "2000": 0.9486178159713745,
+    "5000": 0.9489182829856873,
+    "10000": 0.9489182829856873
+  },
+  "out": "D:\\NguyenLam\\ICON\\baseline\\results\\eda-mimic_nasbench101-cifar10-e108-i0-s34_20261218-224820-006839",
+  "score_direction": "max"
+}

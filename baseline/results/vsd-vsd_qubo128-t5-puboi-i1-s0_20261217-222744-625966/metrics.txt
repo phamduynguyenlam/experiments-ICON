@@ -1,0 +1,6 @@
+CONFIG algorithm=VSD baseline_family=vsd problem=qubo n=128 epistasis=5 instance=1 instance_id=puboi_evo_n_128_t_5_i_1 instance_source=rl-eda seed=0 budget=10000 log_every=10 score_direction=max optimizer_loss=upstream-reinforce-log-PI-minus-KL-to-frozen-prior mean_reward_scope=current-evaluated-population out=D:\NguyenLam\ICON\baseline\results\vsd-vsd_qubo128-t5-puboi-i1-s0_20261217-222744-625966
+TRAIN fe=100 best=270 mean_reward=5.32 objective_evaluations=100 step=1 elapsed=0.135498
+TRAIN fe=110 best=270 mean_reward=54.8 objective_evaluations=110 step=2 elapsed=14.5104
+TRAIN fe=120 best=270 mean_reward=41 objective_evaluations=120 step=3 elapsed=17.854
+TRAIN fe=130 best=270 mean_reward=9.4 objective_evaluations=130 step=4 elapsed=21.306
+TRAIN fe=140 best=270 mean_reward=45.8 objective_evaluations=140 step=5 elapsed=24.6229

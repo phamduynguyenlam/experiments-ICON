@@ -1,0 +1,31 @@
+{
+  "fe": 10000,
+  "objective_evaluations": 10000,
+  "total_objective_evaluations": 10000,
+  "step": 1000,
+  "best": 0.9489182829856873,
+  "mean_reward": 0.7568108439445496,
+  "policy_loss": -0.019817990239741408,
+  "kl": 0.027290912345051765,
+  "generator_updates": 50000,
+  "elapsed": 255.71770380000817,
+  "per_run": [
+    {
+      "fe": 10000,
+      "instance": 0,
+      "restart": 0,
+      "seed": 49,
+      "best": 0.9489182829856873,
+      "mean_reward": 0.7568108439445496
+    }
+  ],
+  "out": "D:\\NguyenLam\\ICON\\results\\results_Multivariate-RL-EDA\\RL-EDA\\nasbench101\\26\\5\\rl-eda_nasbench101-cifar10-e108-i0to0-s49-r1_20261219-001555-239000",
+  "requested_budget": 10000,
+  "best_by_fe": {
+    "1000": 0.9471153616905212,
+    "2000": 0.9471153616905212,
+    "5000": 0.9482171535491943,
+    "10000": 0.9489182829856873
+  },
+  "budget_exhausted": true
+}
