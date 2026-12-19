@@ -487,6 +487,9 @@ def curves(runs, table, x, y, out, prefix, bootstrap_samples, *, show=False, y_m
         return False
     labels_by_method = legend_labels(groups)
     fig, ax = plt.subplots(figsize=(7.4,4.6))
+    fig.patch.set_facecolor('white')
+    ax.set_facecolor('#EAEAF2')
+    ax.set_axisbelow(True)
     legend_scores = {}
     for label, selected in sorted(groups.items()):
         frames = [r[table][[x,y]].dropna().groupby(x)[y].mean().sort_index() for r in selected]
@@ -549,7 +552,7 @@ def curves(runs, table, x, y, out, prefix, bootstrap_samples, *, show=False, y_m
         if x=='fe':
             ax.xaxis.set_major_formatter(FuncFormatter(
                 lambda value,_:f'{value/1000:g}k' if value>=1000 else f'{value:g}'))
-    ax.grid(alpha=.2)
+    ax.grid(color='white',linewidth=1.1)
     handles, legend_text = ax.get_legend_handles_labels()
     if legend_order == 'final-mean':
         ranked = final_mean_legend_order(legend_text,legend_scores)
