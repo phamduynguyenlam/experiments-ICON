@@ -35,7 +35,8 @@ class ConditionalICON:
                            HistoryClassifierTeacher if config.classifier_type in ('history-max','history-mean','batch-mean')
                            else ClassifierTeacher)
         action_sizes = self.policy.action_sizes or (alphabet_size,)*config.n
-        self.classifier = classifier_type(config,action_sizes,device) if not replay else None
+        self.classifier = (None if replay or (config.algorithm=='classifier-ct-nll' and config.replay_coef==0)
+                           else classifier_type(config,action_sizes,device))
         schedules = {'retained-mass':RetainedMassMargin,'warmup-range':WarmupRangeMargin,'fixed':FixedMargin}
         self.margin_schedule = (schedules[config.transfer_margin_schedule](config) if self.replay_buffer is not None
                                 and config.transfer_margin_schedule in schedules else None)
@@ -163,7 +164,12 @@ class ConditionalICON:
         self.optimizer = torch.optim.Adam(self.policy.parameters(),lr=self.config.lr)
         # Archive state (replay buffer, margins, classifier) only receives the evaluated rows.
         trained = self._with_reused(X,rewards,latent,old)
-        if self.classifier is None:
+        if self.config.algorithm=='classifier-ct-nll' and self.config.replay_coef==0:
+            count,metrics = train_replay(self.policy,self.optimizer,*trained,self.config)
+            metrics.update(teacher_status='disabled',replay_enabled=False,
+                           transfer_effective_coef=0.,transfer_valid_anchors=0,
+                           transfer_teacher_samples=0)
+        elif self.classifier is None:
             count,metrics = self._replay_update(*trained)
             if self.replay_buffer is not None:
                 self.replay_buffer.add(X,rewards,latent,self.population)

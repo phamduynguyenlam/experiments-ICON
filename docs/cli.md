@@ -35,6 +35,10 @@ or support resume.
 | `--transfer-samples` | Endpoints per eligible anchor, with replacement |
 | `--teacher-warmup-actor fresh-ppo\|skip` | Action before a valid classifier teacher is available |
 | `--fresh-ppo-coef`, `--replay-coef` | Independent coefficients for fresh PPO actor and endpoint NLL. With fresh PPO coefficient 0, advantage/ratio/clipping computation is skipped, including during warmup. The shared fresh-prefix KL remains for NLL updates; ratio/clip diagnostics are blank when PPO is off. |
+
+For `classifier-ct-nll --replay-coef 0`, the trainer runs fresh PPO and its
+prefix KL directly. It skips classifier construction and fitting, candidate
+sampling, teacher scoring, audit evaluation and endpoint NLL computation.
 | `--classifier-distance-panel-quantile q` | Needs a minimum distance (`--classifier-min-distance` or adaptive). Caps D at the floor of the q-quantile of candidate-anchor Hamming distances on the latest teacher panel, so D never exceeds what the panel can reach. The pair head then also receives `D/n`. `metrics.csv` adds `transfer_classifier_scheduled_distance` and `transfer_classifier_panel_distance_cap` |
 | `--teacher-best-neighbors` | sequential-ct-nll pairwise classifier teacher: append all unevaluated Hamming-1 neighbours of the best solution (every alternative category per variable) to the teacher panel |
 | `--debug` | Enable detailed timing and replay update/GPU profiling; disabled by default |
