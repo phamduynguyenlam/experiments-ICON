@@ -5,7 +5,7 @@ import pandas as pd
 import numpy as np
 import pytest
 
-from plot import (QUBO_50_METHODS, QUBO_50_COLORS, causal_smooth,
+from plot import (QUBO_50_METHODS, QUBO_50_COLORS,
                   final_mean_legend_order, instance_mean, method,
                   qubo_50_method, select_qubo_50)
 
@@ -52,15 +52,10 @@ def test_qubo_panel_rejects_missing_seed():
         select_qubo_50(runs)
 
 
-def test_qubo_curve_smoothing_uses_no_future_fe_and_weights_instances_equally():
+def test_qubo_curve_weights_instances_equally():
     mean = instance_mean([np.array([1.,3.]),np.array([3.,5.]),np.array([10.,12.])],
                          ['i1','i1','i2'])
     np.testing.assert_allclose(mean,[6.,8.])
-    original = np.array([2.,2.,2.,8.,8.])
-    smoothed = causal_smooth(original,7)
-    np.testing.assert_allclose(smoothed[:3],original[:3])
-    assert np.all(np.diff(smoothed)>=0)
-    assert smoothed[-1]<8
 
 
 def test_qubo_legend_ranks_raw_final_mean_high_to_low():

@@ -41,6 +41,7 @@ def test_defaults_follow_the_specification(algorithm):
     assert (config.classifier_warmup_fe,config.teacher_candidates,config.batch_size)==(200,128,10)
     assert (config.ppo_epochs,config.lr,config.ppo_clip,config.grad_clip,config.ppo_kl_coef)==(50,.001,.2,10.,1.)
     assert (config.hidden,config.layers,config.acquisition_warmup_update)==(20,1,'skip')
+    assert (config.teacher_prior,config.teacher_proposal,config.teacher_mutation_eps)==('mutation','mutation',.075)
     settings = config.to_dict()
     for name in ('transfer_samples','teacher_audit','teacher_warmup_actor','fresh_ppo_coef','replay_coef'):
         assert name not in settings
@@ -114,6 +115,7 @@ def test_endpoints_preserve_anchor_mapping_and_follow_the_classifier(monkeypatch
     X = strategy.sample_solutions(7)
     acquired = strategy._acquisition
     panel = captured['panel']
+    assert panel.metrics['teacher_mutation_epsilon']==.075
     assert X.shape==(7,6) and acquired['anchors'].shape==(7,6)
     assert torch.equal(acquired['source'],torch.full((7,),favourite))
     assert torch.equal(X,panel.pool[favourite].expand(7,-1))
