@@ -48,11 +48,6 @@ def instance_mean(values, instances):
     return np.mean([np.mean(group, axis=0) for group in groups.values()], axis=0)
 
 
-def causal_smooth(values, span):
-    """Smooth a best-so-far curve without using future FE observations."""
-    return pd.Series(values).ewm(span=span, adjust=False).mean().to_numpy()
-
-
 def config_paths(inputs):
     paths = set()
     for item in inputs:
@@ -421,7 +416,7 @@ def panel_method(config, panel):
 def select_panel(runs, panel):
     """One complete run for each matched instance and seed per method."""
     selected = {name:{} for name in (NAS_METHODS if panel=='nasbench101' else QUBO_50_METHODS)}
-    seeds = range(30) if panel == 'nasbench101' else range(10)
+    seeds = range(50) if panel == 'nasbench101' else range(10)
     for run in runs:
         config = run['config']
         name = panel_method(config,panel)
@@ -475,7 +470,7 @@ def final_mean_legend_order(labels, scores):
 
 
 def curves(runs, table, x, y, out, prefix, bootstrap_samples, *, show=False, y_min=None,
-           x_min=None, uncertainty=True, smooth_span=None, legend_order=None):
+           x_min=None, uncertainty=True, legend_order=None):
     if show and matplotlib.get_backend().lower()=='agg':
         plt.switch_backend('TkAgg')
     groups = {}
@@ -502,8 +497,6 @@ def curves(runs, table, x, y, out, prefix, bootstrap_samples, *, show=False, y_m
         grid = grid[(grid>=lower)&(grid<=upper)]
         if x_min is not None:
             grid = np.unique(np.concatenate(([lower], grid)))
-        if len(grid)>300:
-            grid=np.linspace(lower,upper,300)
         values=[f.reindex(f.index.union(grid)).sort_index().ffill().reindex(grid).to_numpy() for f in frames]
         instances = [r['config']['instance_id'] for r in selected]
         if uncertainty:
@@ -513,13 +506,8 @@ def curves(runs, table, x, y, out, prefix, bootstrap_samples, *, show=False, y_m
             center=instance_mean(values,instances)
         if legend_order == 'final-mean':
             legend_scores[labels_by_method[label]] = float(center[-1])
-        if smooth_span is not None:
-            center=causal_smooth(center,smooth_span)
-            line,=ax.plot(grid,center,label=labels_by_method[label],linewidth=1.8,
-                          color=QUBO_50_COLORS.get(label))
-        else:
-            line,=ax.step(grid,center,where='post',label=labels_by_method[label],linewidth=1.5,
-                          color=QUBO_50_COLORS.get(label))
+        line,=ax.step(grid,center,where='post',label=labels_by_method[label],linewidth=1.5,
+                      color=QUBO_50_COLORS.get(label))
         if uncertainty:
             ax.fill_between(grid,low,high,step='post',color=line.get_color(),alpha=.17,linewidth=0)
     if not ax.lines:
@@ -536,14 +524,14 @@ def curves(runs, table, x, y, out, prefix, bootstrap_samples, *, show=False, y_m
         ax.set_xlim(left=x_min)
     elif x == 'fe':
         ax.set_xlim(left=0)
-    if x == 'fe' and smooth_span is not None:
+    if x == 'fe':
         ax.set_xticks([0,2000,4000,6000,8000,10000])
     if y_min is not None:
         ax.set_ylim(bottom=y_min)
     if y in ('best','mean_reward') and all(
             run['config'].get('problem')=='nasbench101' for run in runs):
-        bottom = .94 if y_min is None else y_min
-        step = .005
+        bottom = .946 if y_min is None else y_min
+        step = .0005
         top = max(.95,bottom+step)
         ticks = np.arange(math.ceil(bottom/step-1e-9),round(top/step)+1)*step
         ax.set_yticks(ticks)
@@ -580,18 +568,18 @@ def aggregate(inputs,out,bootstrap_samples=1000, *, show=False, problem='auto'):
         prefix = {'qubo':'qubo128-t5-5instances-10seeds',
                   'nk128k4':'nk128-k4-5instances-10seeds',
                   'nk128k5':'nk128-k5-5instances-10seeds',
-                  'nasbench101':'nasbench101-30seeds'}[panel]
+                  'nasbench101':'nasbench101-50seeds'}[panel]
         curves(selected,'metrics','fe','best',out,prefix,bootstrap_samples,show=show,
-               y_min=.94 if panel=='nasbench101' else 300 if panel=='qubo' else None,
-               uncertainty=False,smooth_span=25,legend_order='final-mean')
+               y_min=.946 if panel=='nasbench101' else 300 if panel=='qubo' else .55,
+               uncertainty=False,legend_order='final-mean')
         (out/'manifest.json').write_text(json.dumps({
             'panel':panel,'instances':[0] if panel=='nasbench101' else [1,2,3,4,5],
-            'seeds':list(range(30 if panel=='nasbench101' else 10)),'budget':10000,
+            'seeds':list(range(50 if panel=='nasbench101' else 10)),'budget':10000,
             'methods':{name:[str(run['path']) for run in selected if method(run['config'])==name]
                        for name in (NAS_METHODS if panel=='nasbench101' else QUBO_50_METHODS)},
-            'curve':'equal-weight instance mean; causal exponential smoothing, span 25 points',
+            'curve':'equal-weight instance mean; unsmoothed step curve',
             'legend_order':'unsmoothed mean best-so-far at 10000 FE, descending',
-            'fe_start':0,'y_min':.94 if panel=='nasbench101' else 300 if panel=='qubo' else None,
+            'fe_start':0,'y_min':.946 if panel=='nasbench101' else 300 if panel=='qubo' else .55,
             'y_max':.95 if panel=='nasbench101' else None,
             'uncertainty_band':False},
             indent=2),encoding='utf-8')

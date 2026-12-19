@@ -90,7 +90,7 @@ class Config:
     teacher_prior: str | None = None
     teacher_proposal: str | None = None
     teacher_uniform_prob: float = .1
-    teacher_mutation_eps: float = .05
+    teacher_mutation_eps: float | None = None
     teacher_mutation_scope: str = 'shared'
     teacher_score_transform: str | None = None
     teacher_score_power: float | None = None
@@ -125,7 +125,10 @@ class Config:
         if self.instance is None:
             self.instance = '1' if self.problem=='qubo' and self.instance_source!='generated' else '0'
         if self.teacher_prior is None:
-            self.teacher_prior = 'behavior'
+            self.teacher_prior = 'mutation' if self.algorithm in ACQUISITION_ALGORITHMS else 'behavior'
+        if self.teacher_mutation_eps is None:
+            self.teacher_mutation_eps = (.075 if self.algorithm in ACQUISITION_ALGORITHMS
+                                         and self.teacher_prior=='mutation' else .05)
         if self.teacher_proposal is None:
             self.teacher_proposal = 'mutation' if self.teacher_prior=='mutation' else 'behavior'
         if self.classifier_type is None:
@@ -294,7 +297,7 @@ class Config:
         else:
             if mutation:
                 if (self.teacher_prior!='mutation' or self.teacher_proposal!='mutation'
-                        or self.algorithm not in ('sequential-ct-nll','classifier-ct-nll')
+                        or self.algorithm not in ('sequential-ct-nll','classifier-ct-nll',*ACQUISITION_ALGORITHMS)
                         or self.classifier_type not in ('pairwise','history-max','history-mean','batch-mean')
                         or self.algorithm=='sequential-ct-nll' and self.sequential_teacher!='classifier'
                         or self.teacher_perturb_candidates
@@ -306,8 +309,8 @@ class Config:
             if not mutation and self.teacher_mutation_eps!=.05:
                 raise ValueError('teacher-mutation-eps only applies to mutation teacher')
             if self.algorithm in ACQUISITION_ALGORITHMS:
-                if self.teacher_prior!=self.teacher_proposal or self.teacher_prior not in ('behavior','uniform'):
-                    raise ValueError('Acquisition prior and proposal must match: both behavior or both uniform')
+                if self.teacher_prior!=self.teacher_proposal or self.teacher_prior not in ('behavior','uniform','mutation'):
+                    raise ValueError('Acquisition prior and proposal must match: behavior, uniform or mutation')
                 if self.classifier_type!='pairwise':
                     raise ValueError('Acquisition scores anchor-candidate pairs; use --classifier-type pairwise')
                 if self.reward!='rank':
@@ -460,7 +463,7 @@ def parser():
         if isinstance(field.default,bool):
             cli.add_argument(flag,action=argparse.BooleanOptionalAction,default=field.default)
             continue
-        kind = int if field.name in ('hidden','layers','sequential_nll_epochs','classifier_min_distance') else float if field.name in ('teacher_score_power','teacher_prob_floor','teacher_prior_temperature') else (
+        kind = int if field.name in ('hidden','layers','sequential_nll_epochs','classifier_min_distance') else float if field.name in ('teacher_score_power','teacher_prob_floor','teacher_prior_temperature','teacher_mutation_eps') else (
             str if field.default is None else type(field.default))
         cli.add_argument(flag,type=kind,default=field.default,choices=CHOICES.get(field.name))
     return cli

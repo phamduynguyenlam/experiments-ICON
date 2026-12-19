@@ -56,6 +56,11 @@ def policy_metadata(policy, config):
             kl_scope='forward-prefix-kl-behavior-on-evaluated-endpoints',
             actor=('teacher-guided-off-policy-clipped-surrogate-per-variable-ratio' if ppo
                    else 'exponential-elite-archive-percentile-weighted-joint-nll'))
+    if config.algorithm in ('acquisition-ppo','acquisition-nll') and config.teacher_prior=='mutation':
+        result.update(teacher_target='mutation-prior-times-classifier-score-transform',
+            teacher_panel='frozen-mutation-panel-from-unevaluated-behavior-anchors',
+            acquisition_prior='mutation',acquisition_warmup_source='behavior',
+            acquisition_policy_reference='frozen-policy-for-per-variable-ratio-and-prefix-KL')
     if config.algorithm in ('acquisition-ppo','acquisition-nll') and config.teacher_prior=='uniform':
         result.update(anchors='unevaluated-product-uniform-samples-not-in-any-loss',
             teacher_target='uniform-times-classifier-score-transform',

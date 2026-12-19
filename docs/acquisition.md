@@ -4,6 +4,14 @@
 acquisition pipeline and differ only in the generator objective. Code:
 [conditional_transfer/acquisition.py](../conditional_transfer/acquisition.py).
 
+Default acquisition now uses matching mutation prior/proposal, epsilon 0.075.
+Draw anchors from the frozen policy without evaluating them, mutate them to
+build the candidate panel using the same sampler as ICON, then sample one
+classifier-weighted endpoint per anchor. Only selected endpoints cost FE and
+their true fitness drives the update. Warmup and fallbacks draw from behavior.
+Use `--teacher-prior behavior --teacher-proposal behavior` to recover the old
+behavior panel described below. Uniform remains an explicit alternative.
+
 ## Round
 
 `--teacher-prior uniform --teacher-proposal uniform` switches acquisition to
@@ -13,7 +21,7 @@ actions. Only the selected endpoints are evaluated. The classifier scores select
 them, then true fitness ranks update the policy. PPO ratios and prefix KL still
 reference the frozen policy, so this remains an off-policy surrogate. In this
 mode the updated policy does not drive subsequent acquisition draws; uniform
-sampling and the learned classifier do. The default behavior/behavior mode below
+sampling and the learned classifier do. The explicit behavior/behavior mode below
 keeps its original draws and RNG streams. Mixed prior/proposal choices are rejected.
 
 1. Freeze the current policy as the behavior `q_b`.
