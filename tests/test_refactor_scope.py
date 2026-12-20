@@ -19,6 +19,21 @@ def small(**changes):
     return Config(**settings).validate()
 
 
+def test_zero_nll_coefficient_runs_only_fresh_ppo(monkeypatch):
+    def forbidden(*args,**kwargs):
+        raise AssertionError('Teacher or NLL was computed with replay-coef=0')
+    monkeypatch.setattr('conditional_transfer.improvement_teacher.SampledTeacherContext.prepare',forbidden)
+    monkeypatch.setattr('conditional_transfer.trainer.sampled_endpoint_nll',forbidden)
+    strategy=ConditionalICON(small(replay_coef=0),2,'cpu')
+    assert strategy.classifier is None
+    X=strategy.sample_solutions(4)
+    metrics=strategy.updateDistribution(X,X.sum(1).float())
+    assert metrics['generator_updates']==2
+    assert metrics['teacher_status']=='disabled'
+    assert metrics['replay_enabled'] is False
+    assert metrics['ppo_actor_loss'] is not None
+
+
 @pytest.mark.parametrize('algorithm',['replay-ct-nll','classifier-ct-nll','sequential-ct-nll','teacher-nll'])
 def test_zero_actor_coefficient_skips_warmup_without_policy_change(algorithm):
     strategy=ConditionalICON(small(algorithm=algorithm,fresh_ppo_coef=0),2,'cpu')
