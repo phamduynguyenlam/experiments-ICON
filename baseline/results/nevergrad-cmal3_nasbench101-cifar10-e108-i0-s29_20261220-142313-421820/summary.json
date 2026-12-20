@@ -1,0 +1,16 @@
+{
+  "fe": 10000,
+  "best": 0.9482171535491943,
+  "mean_reward": 0.0,
+  "objective_evaluations": 10000,
+  "step": 10000,
+  "elapsed": 35.05074259999674,
+  "best_by_fe": {
+    "1000": 0.9431089758872986,
+    "2000": 0.9431089758872986,
+    "5000": 0.9471153616905212,
+    "10000": 0.9482171535491943
+  },
+  "out": "D:\\NguyenLam\\ICON\\baseline\\results\\nevergrad-cmal3_nasbench101-cifar10-e108-i0-s29_20261220-142313-421820",
+  "score_direction": "max"
+}
