@@ -86,19 +86,6 @@ if __name__ == '__main__':
     parser.add_argument('--nb_sampling_gibbs', type=int, default=10, help='nb_train')
 
     parser.add_argument('--log-every', type=int, default=1, help='Terminal interval in generations; CSV records every generation')
-    # OLCO population pairing v1
-    parser.add_argument('--train-pairing', choices=['independent', 'random-bank', 'sinkhorn', 'hungarian', 'entropy-lp', 'sinkhorn-soft'], default='independent')
-    parser.add_argument('--ot-eps', type=float, default=0.1, help='Sinkhorn temperature for sign-flipped NLL (mean log probability)')
-    parser.add_argument('--ot-max-iters', type=int, default=200)
-    parser.add_argument('--pairing-refresh', choices=['population', 'epoch'], default='population')
-    parser.add_argument('--pairing-cost', choices=['nll', 'alignment', 'conditional-kl', 'upper-tail-alignment', 'ei-alignment', 'best-of-two-alignment', 'entropy-fitness'], default='nll')
-    parser.add_argument('--pairing-every', type=int, default=1)
-    parser.add_argument('--tail-window', type=int, default=10)
-    parser.add_argument('--tail-quantile', type=float, default=0.8)
-    parser.add_argument('--tail-temp-floor', type=float, default=1.0)
-    parser.add_argument('--pairing-bank-filter', choices=['none', 'low-pop-likelihood'], default='none')
-    parser.add_argument('--pairing-candidates', type=int, default=None, help='Number of candidate orders (default: lambda_)')
-    parser.add_argument('--soft-coupling-chunk-size', type=int, default=1)
     # OLCO preference replay v1
     from utils.rl_eda_replay import RLReplay, add_replay_options, validate_replay_options
     add_replay_options(parser)
@@ -120,39 +107,6 @@ if __name__ == '__main__':
         except (OSError, ValueError) as error:
             parser.error(str(error))
     validate_replay_options(parser, args)
-    if args.soft_coupling_chunk_size < 1:
-        parser.error('--soft-coupling-chunk-size must be positive')
-    # OLCO bank filter v1
-    candidate_count = args.lambda_ if args.pairing_candidates is None else args.pairing_candidates
-    if candidate_count < args.lambda_ or (args.pairing_bank_filter != 'none' and candidate_count <= args.lambda_):
-        parser.error('--pairing-candidates must be >= lambda_; filtering requires strictly more candidates')
-    if args.train_pairing == 'independent' and (args.pairing_bank_filter != 'none' or args.pairing_candidates is not None):
-        parser.error('Bank filtering/candidates require a bank pairing mode')
-    # OLCO entropy LP v1
-    if args.train_pairing == 'entropy-lp':
-        if args.pairing_cost not in ('nll', 'entropy-fitness'):
-            parser.error('entropy-lp requires --pairing-cost entropy-fitness (or default)')
-        args.pairing_cost = 'entropy-fitness'
-    elif args.pairing_cost == 'entropy-fitness':
-        parser.error('--pairing-cost entropy-fitness requires --train-pairing entropy-lp')
-    import math
-    if args.tail_window < 1 or not 0 < args.tail_quantile < 1 or not math.isfinite(args.tail_temp_floor) or args.tail_temp_floor <= 0:
-        parser.error('Invalid upper-tail window, quantile or positive temperature floor')
-    if args.pairing_every < 1 or (args.pairing_every != 1 and args.pairing_refresh != 'epoch'):
-        parser.error('--pairing-every must be positive; values >1 require --pairing-refresh epoch')
-    if args.pairing_cost in ('alignment', 'upper-tail-alignment', 'ei-alignment', 'best-of-two-alignment', 'entropy-fitness') and args.train_pairing != 'independent' and args.typeModel != 'NeuralNet':
-        parser.error('Alignment cost requires vanilla NeuralNet output layer')
-    import math
-    if not math.isfinite(args.ot_eps) or args.ot_eps <= 0 or args.ot_max_iters < 1:
-        parser.error('--ot-eps must be finite and positive; --ot-max-iters must be positive')
-    if args.train_pairing != 'independent':
-        if (args.type_problem not in ('QUBO', 'NK') or args.type_strategy != 'RL_EDA' or args.isUnivariate != 0
-            or args.knownIG or args.fixSamplingOrder or args.fixUpdateOrder or args.learnOrder
-            or args.dropoutGen != 0 or args.dropoutTrain != 0 or args.coeff_dropout != 1
-            or args.withoutCausalMaskTraining or args.modeCritic or args.shareParameters
-            or args.mode_gibbs_sampling):
-            parser.error('Bank pairing prototype requires vanilla (sigma,sigma) RL-EDA on binary QUBO/NK')
-
     if args.log_every < 1:
         parser.error('--log-every must be positive')
 
@@ -236,7 +190,7 @@ if __name__ == '__main__':
         instances = str(args.instance) if nb_instances_test == 1 else f'{args.instance}to{args.instance + nb_instances_test - 1}'
         problem_tag = problem_label('bot', N, None, 'file', instances, seed,
                                     bot_k=args.bot_k, bot_modes=args.bot_modes)
-    # OLCO soft run naming v1
+    # OLCO algorithm run naming
     from utils.run_naming import rl_eda_algorithm
     result_stem = experiment_name(rl_eda_algorithm(args), problem_tag + f"-r{nb_restarts}", started_at)
     name_file_result = result_stem + ".txt"
@@ -297,12 +251,9 @@ if __name__ == '__main__':
 
 
     strategy = factory.createStrategyEA(typeStrategy, dim, lambda_, alpha, beta, device,  typeModel, numberHiddenLayersG, nh, isUnivariate, dropoutGen, dropoutTrain, withoutCausalMaskTraining, dim_variables, learnOrder, 1, modeCritic, shareParameters, nb_train, coeff_dropout, mode_gibbs_sampling, nb_sampling_gibbs)
-    strategy.soft_coupling_chunk_size = args.soft_coupling_chunk_size
     strategy.grad_clip = args.grad_clip
     if args.replay_coef>0:
         strategy.preference_replay = RLReplay(args)
-    from utils.ot_pairing import PopulationPairing
-    strategy.population_pairing = PopulationPairing(args.train_pairing, args.seed, args.ot_eps, args.ot_max_iters, args.pairing_refresh, args.pairing_cost, args.pairing_every, args.tail_window, args.tail_quantile, args.tail_temp_floor, args.pairing_bank_filter, args.pairing_candidates)
 
         
         

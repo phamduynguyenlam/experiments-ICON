@@ -36,7 +36,7 @@ def validate_replay_options(parser,args):
     if not math.isfinite(args.replay_temperature) or args.replay_temperature<=0:
         parser.error('--replay-temperature must be finite and positive')
     if (args.type_problem not in ('QUBO','NK') or args.type_strategy!='RL_EDA'
-            or args.train_pairing!='independent' or args.isUnivariate
+            or args.isUnivariate
             or args.knownIG or args.fixSamplingOrder or args.fixUpdateOrder or args.learnOrder
             or args.dropoutGen or args.dropoutTrain or args.coeff_dropout!=1
             or args.withoutCausalMaskTraining or args.modeCritic or args.shareParameters

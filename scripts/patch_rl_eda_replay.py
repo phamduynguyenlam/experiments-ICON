@@ -1,4 +1,4 @@
-"""Install vanilla RL-EDA preference replay after the IO and pairing adapters."""
+"""Install vanilla RL-EDA preference replay after the IO adapter."""
 import ast
 from pathlib import Path
 
@@ -33,7 +33,7 @@ def patch_replay(source_dir):
     add_replay_options(parser)
     args = parser.parse_args()
     validate_replay_options(parser, args)''')
-        anchor = '    strategy.soft_coupling_chunk_size = args.soft_coupling_chunk_size'
+        anchor = next(line for line in main_text.splitlines() if 'strategy = factory.createStrategyEA(' in line)
         main_text = replace_once(main_text,anchor,anchor+'''
     strategy.grad_clip = args.grad_clip
     if args.replay_coef>0:
@@ -45,17 +45,13 @@ def patch_replay(source_dir):
         preference = getattr(self, 'preference_replay', None)
         if preference is not None:
             preference.reset(nb_instances)''')
-        anchor = '        # OLCO population pairing v1'
-        strategy_text = replace_once(strategy_text,anchor,'''        preference = getattr(self, 'preference_replay', None)
+        anchor = '\n        for epoch in pbar:'
+        strategy_text = replace_once(strategy_text,anchor,'''
+        preference = getattr(self, 'preference_replay', None)
         if preference is not None:
             preference.select(self, input_pop, sorted)
         clip = getattr(self, 'grad_clip', 0.)
-        # OLCO population pairing v1''')
-        anchor = '                sade_optimizer.step()\n                continue'
-        strategy_text = replace_once(strategy_text,anchor,'''                if clip:
-                    torch.nn.utils.clip_grad_norm_(self.generator.parameters(), clip)
-                sade_optimizer.step()
-                continue''')
+        for epoch in pbar:''')
         anchor = '            global_loss.backward()\n\n            sade_optimizer.step()'
         strategy_text = replace_once(strategy_text,anchor,'''            if preference is not None:
                 if epoch==self.nb_train-1:
@@ -81,6 +77,11 @@ def patch_replay(source_dir):
         ast.parse(source)
         if source!=path.read_text(encoding='utf-8-sig'):
             path.write_text(source,encoding='utf-8',newline='\n')
+    main_text = main.read_text(encoding='utf-8-sig')
+    main_text = main_text.replace('    result_stem = experiment_name("rl-eda", problem_tag + f"-r{nb_restarts}", started_at)',
+        '    # OLCO algorithm run naming\n    from utils.run_naming import rl_eda_algorithm\n'
+        '    result_stem = experiment_name(rl_eda_algorithm(args), problem_tag + f"-r{nb_restarts}", started_at)')
+    main.write_text(main_text,encoding='utf-8',newline='\n')
     scripts = Path(__file__).resolve().parent
     (source_dir/'utils/rl_eda_replay.py').write_bytes((scripts/'rl_eda_replay.py').read_bytes())
     for name in ('loss.py','elite_replay.py','benchmark_protocol.py'):

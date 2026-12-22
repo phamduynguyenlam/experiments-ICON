@@ -1,50 +1,12 @@
-"""Shared CONFIG/TRAIN/DONE formatting for continuous OLCO and baseline adapters."""
+"""Shared line formatting and conditional-transfer log fields."""
+
+
+def progress_fields(row):
+    """Keep the evaluation milestone and scores at the start of the line."""
+    first = {key:row[key] for key in ('fe','best','mean_reward') if key in row}
+    return {**first,**row}
 
 
 def format_line(prefix, values):
     return prefix + " " + " ".join(f"{key}={value:.6g}" if isinstance(value, float) else f"{key}={value}"
                                     for key, value in values.items())
-
-
-def config_log_values(config,out):
-    values={'problem':config['problem'],'instance':config.get('instance_id',config.get('instance'))}
-    for key in ('optimizer','adam_state','cross_training'):
-        if key in config:values[key]=config[key]
-    for source,target in [('ppo_ratio_reference','ratio_reference'),('ppo_kl_reference','kl_reference')]:
-        if source in config:values[target]=config[source]
-    if 'reward' in config:
-        values.update(reward=config['reward'],baseline=config.get('effective_baseline','none'))
-    if 'policy_arch' in config:values['policy_arch']=config['policy_arch']
-    if config.get('permutation_mode')=='independent':
-        values.update(permutation_mode='independent',training_permutation_refresh_every=1)
-    for key in ('latent_dim','latent_candidates','latent_refresh_every','ppo_epochs'):
-        if key in config:values[key]=config[key]
-    if 'ppo_kl_coef' in config:values['kl_coef']=config['ppo_kl_coef']
-    if config.get('policy_arch')=='continuous-ar':
-        values.update(probability_floor=config.get('probability_floor',0.),
-            latent_pairing=config.get('latent_pairing','random'),latent_pairing_cost=config.get('latent_pairing_cost','logprob'))
-    if config.get('latent_pairing')=='lookahead':
-        for key in ('lookahead_selector','lookahead_candidates','lookahead_steps','lookahead_bestof','lookahead_ess_ratio','lookahead_max_probe_kl'):
-            values[key]=config[key]
-    if config.get('latent_pairing')=='sinkhorn-soft':
-        for key in ('ot_eps','ot_max_iters','soft_coupling_chunk_size'):
-            values[key]=config[key]
-    values.update(budget=config['budget'],device=config.get('resolved_device',config.get('device')))
-    counts=config.get('parameters',{})
-    count=config.get('parameter_count',counts.get('total') if isinstance(counts,dict) else counts)
-    if count is not None:values['parameters']=count
-    values['out']=str(out)
-    return values
-
-
-def train_log_values(row,gate_name=None):
-    fields=('fe','objective_evaluations','best','mean_reward','policy_loss','policy_term','loss','kl','kl_penalty',
-            'grad_norm','generator_updates','population_unique_fraction','duplicate_rate','elapsed')
-    values={key:row[key] for key in fields if key in row}
-    values.update({k:v for k,v in row.items() if k.startswith('lookahead_')})
-    values.update({k:v for k,v in row.items() if k.startswith(('pairing_','alpha_'))})
-    return values
-
-
-def done_log_values(summary):
-    return {key:summary[key] for key in ('fe','best','mean_reward','grad_norm','elapsed','out') if key in summary}

@@ -10,7 +10,6 @@ from statistics import mean as average
 from time import perf_counter
 from utils.run_naming import run_start_time
 from utils.console_logging import format_line
-from utils.soft_coupling import SOFT_FIELDS
 from utils.benchmark_protocol import REPORT_FES
 
 
@@ -21,9 +20,6 @@ def write_report(directory, name, value):
 
 
 class BaselineLogger:
-    pairing_fields = ('train_pairing', 'pairing_seconds', 'pairing_marginal_error', 'pairing_iters',
-                      'pairing_columns_valid', 'pairing_mean_cost', 'pairing_matched_cost',
-                      'pairing_refresh', 'pairing_refreshes', 'pairing_cost', 'pairing_refresh_every')
     fields = ("fe", "objective_evaluations", "total_objective_evaluations", "step", "best", "mean_reward",
               "policy_loss", "kl", "generator_updates", "elapsed")
     per_run_fields = ("fe", "instance", "restart", "seed", "best", "mean_reward")
@@ -32,9 +28,6 @@ class BaselineLogger:
         self.out = Path(legacy_file).with_suffix("")
         self.out.mkdir(parents=True, exist_ok=False)
         config = {**config, "started_at": config.get("started_at", run_start_time().isoformat()), "time_zone": "Asia/Saigon"}
-        if config.get('train_pairing')=='sinkhorn-soft':
-            config.update(kl_reference='generation',surrogate='soft context-weighted cross-training; pairwise KL',
-                          coupling_mass_convention='Gamma marginals 1/B; alpha row sums 1')
         self.config, self.started = dict(config), perf_counter()
         self.bot = config['type_problem']=='BOT'
         if self.bot:
@@ -42,11 +35,6 @@ class BaselineLogger:
             self.bot_fields = ('unique_solutions','population_unique_fraction',*BOT_METRICS)
             self.fields = (*self.fields,*self.bot_fields)
             self.per_run_fields = (*self.per_run_fields,*self.bot_fields)
-        self.bank_pairing = config.get('train_pairing', 'independent') != 'independent'
-        if self.bank_pairing:
-            if config.get('train_pairing')=='sinkhorn-soft':
-                self.pairing_fields=(*self.pairing_fields,*SOFT_FIELDS,'pairing_live_pairs')
-            self.fields = (*self.fields, *self.pairing_fields)
         self.preference_replay = config.get('replay_coef',0)>0
         if self.preference_replay:
             from utils.rl_eda_replay import REPLAY_FIELDS
@@ -77,14 +65,6 @@ class BaselineLogger:
                                            'replay_topk','replay_temperature','replay_variant')}
                      if self.preference_replay else {}),
                   **({'grad_clip':config['grad_clip']} if config.get('grad_clip') else {}),
-                  **({'soft_coupling_chunk_size':config.get('soft_coupling_chunk_size',1),
-                      'kl_reference':'generation','surrogate':'soft-context-weighted-cross-training'}
-                     if config.get('train_pairing')=='sinkhorn-soft' else {}),
-                  **({k: config[k] for k in ('train_pairing', 'ot_eps', 'ot_max_iters')} if self.bank_pairing else {}),
-                  **({'pairing_refresh': config.get('pairing_refresh', 'population')} if self.bank_pairing else {}),
-                  **({'pairing_cost': config.get('pairing_cost', 'nll'), 'pairing_every': config.get('pairing_every', 1)} if self.bank_pairing else {}),
-                  **({'pairing_bank_filter': config.get('pairing_bank_filter', 'none'),
-                      'pairing_candidates': config.get('pairing_candidates') or config['lambda_']} if self.bank_pairing else {}),
                   "out": str(self.out.resolve())})
 
     def line(self, prefix, values):
@@ -105,11 +85,6 @@ class BaselineLogger:
                    step=step, best=sum(scores)/len(scores), mean_reward=sum(means)/len(means),
                    policy_loss=update.get("policy_loss"), kl=update.get("kl"),
                    generator_updates=step*self.config["nb_train"], elapsed=perf_counter()-self.started)
-        pairing = getattr(strategy, 'last_pairing_metrics', {})
-        if self.bank_pairing:
-            row.update({key: pairing[key] for key in self.pairing_fields})
-            with (self.out/'pairing.jsonl').open('a', encoding='utf-8') as stream:
-                stream.write(json.dumps({'fe': fe, **pairing}, allow_nan=False)+'\n')
         if self.preference_replay:
             row.update({key:update[key] for key in self.replay_fields})
         if self.bot:

@@ -353,16 +353,6 @@ class RL_EDA(Abstract_EDA):
         if preference is not None:
             preference.select(self, input_pop, sorted)
         clip = getattr(self, 'grad_clip', 0.)
-        # OLCO population pairing v1
-        pairing = getattr(self, 'population_pairing', None)
-        # OLCO epoch pairing v2
-        if pairing is not None:
-            # OLCO pairing cost v3
-            pairing.begin_population(self, input_pop, sorted, sorted_mask_gen, init_distributions, proba_action_init)
-        matched_masks, pairing_metrics = (pairing.match(self, input_pop)
-            if pairing is not None and pairing.refresh == 'population' else (None, {}))
-        self.last_pairing_metrics = pairing_metrics
-
         for epoch in pbar:
 
             sade_optimizer.zero_grad()
@@ -370,23 +360,7 @@ class RL_EDA(Abstract_EDA):
             if(self.learnDAG):
                 orderGenerator_optimizer.zero_grad()
 
-            if pairing is not None and pairing.mode != 'independent' and pairing.refresh == 'epoch' and epoch % pairing.refresh_every == 0:
-                matched_masks, pairing_metrics = pairing.match(self, input_pop, epoch=epoch,
-                                                               cost_generator=pairing.cost_generator)
-                self.last_pairing_metrics = pairing_metrics
-            # OLCO soft coupling v1
-            if pairing is not None and pairing.mode == 'sinkhorn-soft':
-                from utils.ot_pairing import soft_loss
-                global_loss, d_kl, _ = soft_loss(self, input_pop, proba_action_init,
-                    init_distributions, self.weights, matched_masks,
-                    getattr(self, 'soft_coupling_chunk_size', 1), backward=True)
-                if clip:
-                    torch.nn.utils.clip_grad_norm_(self.generator.parameters(), clip)
-                sade_optimizer.step()
-                continue
-            if matched_masks is not None:
-                dag = matched_masks
-            elif(self.sameDagTraining):
+            if(self.sameDagTraining):
                 
                 dag = sorted_dag.data
                 
@@ -472,20 +446,6 @@ class RL_EDA(Abstract_EDA):
                 orderGenerator_optimizer.step()
          
 
-
-        if pairing is not None and pairing.mode != 'independent' and pairing.refresh == 'epoch':
-            self.last_pairing_metrics = pairing.finish_epochs()
-
-        # OLCO soft final loss v1
-        if pairing is not None and pairing.mode == 'sinkhorn-soft':
-            with torch.no_grad():
-                global_loss, d_kl, _ = soft_loss(self, input_pop, proba_action_init,
-                    init_distributions, self.weights, matched_masks,
-                    getattr(self, 'soft_coupling_chunk_size', 1), backward=False)
-
-        if pairing is not None and pairing.mode == 'sinkhorn-soft':
-            self.last_pairing_metrics['pairing_live_pairs'] = input_pop.shape[0]*input_pop.shape[1]**2*self.nb_train
-            self.last_pairing_metrics['soft_coupling_chunk_size'] = getattr(self, 'soft_coupling_chunk_size', 1)
 
         # OLCO structured logging v1
         self.last_update_metrics = {'policy_loss': global_loss.detach().item(), 'kl': d_kl.detach().item()}

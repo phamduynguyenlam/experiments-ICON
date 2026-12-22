@@ -15,5 +15,5 @@ at the configured log interval. Training does not write checkpoints, so an
 interrupted run must be restarted.
 
 Historical experimental commands require the Git revision that produced
-their logs. The standalone [RL-EDA adapter](rl_eda_pairing.md) remains
-available.
+their logs. The RL-EDA baseline uses `scripts/patch_rl_eda_io.py` to apply
+the shared benchmark, logging and optional preference-replay adapters.

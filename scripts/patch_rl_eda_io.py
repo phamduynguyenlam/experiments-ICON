@@ -1,6 +1,7 @@
 """Apply portable output paths and CONFIG/TRAIN/DONE logs to upstream RL-EDA."""
 import argparse
 import ast
+import re
 from pathlib import Path
 
 
@@ -110,6 +111,17 @@ def patch_logging(source_dir):
         path = source_dir / name / "__init__.py"
         if not path.exists():
             path.write_text('"""Upstream RL-EDA local package."""\n', encoding="utf-8")
+    strategy = source_dir / 'eda_strategies/RL_EDA.py'
+    source = strategy.read_text(encoding='utf-8-sig')
+    source = source.replace(
+        'sorted_mask_gen = self.mask_gen.gather(1, indices.unsqueeze(2).unsqueeze(3).repeat([1, 1, self.N, self.N]))',
+        'sorted_mask_gen = self.mask_gen.gather(1, indices[:, :, None, None].expand_as(self.mask_gen)).transpose(-1, -2)')
+    strategy.write_text(source,encoding='utf-8',newline='\n')
+    layers = source_dir / 'utils/rl_eda_utils.py'
+    source = layers.read_text(encoding='utf-8-sig')
+    source = source.replace('selected_bias.squeeze()', 'selected_bias.squeeze(-1)')
+    source = source.replace('selected_bias.squeeze(2).squeeze(-1)', 'selected_bias.squeeze(-1)')
+    layers.write_text(source,encoding='utf-8',newline='\n')
     factory = source_dir / "eda_strategies/FactoryStrategyEA.py"
     text = factory.read_text(encoding="utf-8").replace('            print("OK")', '            # Strategy selection is reported by CONFIG logging.')
     factory.write_text(text, encoding="utf-8")
@@ -194,22 +206,46 @@ def patch_problems(source_dir):
         path.write_text(text,encoding='utf-8',newline='\n')
 
 
+def remove_legacy_pairing(source_dir):
+    """Remove retired hooks from checkouts that already received the old adapter."""
+    main = source_dir / 'main_rl_eda.py'
+    strategy = source_dir / 'eda_strategies/RL_EDA.py'
+    source = main.read_text(encoding='utf-8-sig')
+    if '# OLCO population pairing v1' in source:
+        source = re.sub(r'    # OLCO population pairing v1\n.*?(?=    # OLCO preference replay v1)', '', source, flags=re.S)
+        source = re.sub(r'    if args.soft_coupling_chunk_size < 1:.*?(?=    if args.log_every < 1:)', '', source, flags=re.S)
+        source = re.sub(r'^    strategy.soft_coupling_chunk_size = .*\n', '', source, flags=re.M)
+        source = re.sub(r'^    from utils.ot_pairing import .*\n    strategy.population_pairing = .*\n', '', source, flags=re.M)
+    source = source.replace('# OLCO soft run naming v1', '# OLCO algorithm run naming')
+    text = strategy.read_text(encoding='utf-8-sig')
+    if '# OLCO population pairing v1' in text:
+        text = re.sub(r'        # OLCO population pairing v1\n.*?(?=        for epoch in pbar:)', '', text, flags=re.S)
+        text = re.sub(r'            if pairing is not None.*?(?=            if matched_masks is not None:)', '', text, count=1, flags=re.S)
+        text = text.replace('            if matched_masks is not None:\n                dag = matched_masks\n            elif(self.sameDagTraining):',
+                            '            if(self.sameDagTraining):')
+        text = re.sub(r'        if pairing is not None.*?(?=        # OLCO structured logging v1)', '', text, count=1, flags=re.S)
+    for path, value in ((main, source), (strategy, text)):
+        ast.parse(value)
+        if value != path.read_text(encoding='utf-8-sig'):
+            path.write_text(value, encoding='utf-8', newline='\n')
+    for name in ('ot_pairing.py', 'cost.py', 'soft_coupling.py'):
+        (source_dir / 'utils' / name).unlink(missing_ok=True)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--file", type=Path, default=Path(__file__).resolve().parents[1] / "baseline/RL-EDA/source_code/main_rl_eda.py")
     args = parser.parse_args()
     patch(args.file)
+    remove_legacy_pairing(args.file.resolve().parent)
     patch_logging(args.file.resolve().parent)
     patch_naming(args.file.resolve().parent)
     if __package__:
-        from .patch_rl_eda_pairing import patch_pairing
         from .patch_rl_eda_replay import patch_replay
         from .patch_rl_eda_bot import patch_bot
     else:
-        from patch_rl_eda_pairing import patch_pairing
         from patch_rl_eda_replay import patch_replay
         from patch_rl_eda_bot import patch_bot
-    patch_pairing(args.file.resolve().parent)
     patch_replay(args.file.resolve().parent)
     patch_bot(args.file.resolve().parent)
     patch_problems(args.file.resolve().parent)

@@ -9,7 +9,6 @@ import math
 from benchmarks.catalog import resolve_instance_source
 
 
-POLICY_ARCH = 'continuous-ar'
 ACQUISITION_ALGORITHMS = ('acquisition-ppo','acquisition-nll')
 
 
@@ -94,6 +93,7 @@ class Config:
     teacher_mutation_scope: str = 'shared'
     teacher_score_transform: str | None = None
     teacher_score_power: float | None = None
+    teacher_conditioning: str = 'reference'
     teacher_prob_floor: float | None = None
     teacher_candidates: int = 128
     teacher_warmup_actor: str = 'fresh-ppo'
@@ -167,6 +167,12 @@ class Config:
 
 
     def validate(self):
+        if self.teacher_conditioning=='marginal':
+            if (self.algorithm!='classifier-ct-nll' or self.classifier_type!='pairwise'
+                    or self.teacher_mutation_scope!='shared' or self.teacher_score_transform!='exponential'
+                    or self.teacher_prob_floor!=0):
+                raise ValueError('Marginal teacher requires classifier-ct-nll, pairwise classifier, shared panel, '
+                                 'exponential score and teacher-prob-floor 0')
         if self.classifier_type in ('history-max','history-mean','batch-mean') and (
                 self.classifier_signal!='fitness' or self.transfer_delta):
             raise ValueError('History threshold classifiers use raw fitness and no additional margin')
@@ -339,6 +345,8 @@ class Config:
 
     def to_dict(self):
         settings = asdict(self)
+        if self.teacher_conditioning=='reference':
+            settings.pop('teacher_conditioning')
         if self.classifier_pair_sampling=='history':
             settings.pop('classifier_pair_sampling')
             settings.pop('classifier_recent_window')
@@ -430,6 +438,7 @@ class Config:
 
 
 CHOICES = {
+    'teacher_conditioning': ('reference','marginal'),
     'classifier_pair_sampling': ('history','mixed-recent'),
     'teacher_mutation_scope': ('shared','own-anchor'),
     'classifier_distance_mode': ('label','train-filter'),

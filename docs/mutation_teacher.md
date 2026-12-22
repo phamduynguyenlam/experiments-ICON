@@ -19,6 +19,28 @@ panel **for that anchor**. The mutation mixture is both proposal and prior,
 so its density cancels; the code does not multiply by policy likelihood.
 NLL endpoint sampling and all actor losses retain their existing behavior.
 
+## Marginal-improvement ablation
+
+For `classifier-ct-nll`, `--teacher-conditioning marginal` averages pairwise
+sigmoid probabilities across the current fresh batch before applying the
+exponential transform. With B fresh references and candidate m, all teacher
+rows use `softmax_m(beta * mean_i(c(candidate_m, reference_i)))`, including
+the existing prior/proposal correction when they differ. References retain
+draw multiplicity. B is the actual batch size, including a partial final batch.
+The same classifier, candidate sampler and number of NLL endpoint draws are
+used as in the default `--teacher-conditioning reference` mode. NLL still
+resamples endpoints each Adam step. No extra fitness calls are added.
+
+This mode requires the pairwise classifier, exponential scores, probability
+floor zero and shared candidate scope. Set `--margin-mode zero` in both arms
+to test strict improvement without an additional margin. With a positive
+margin, both arms use that same margin-conditioned comparison.
+
+Config and run naming distinguish marginal runs. Standard main-ICON plot
+panels exclude them. The CSV records `teacher_reference_count` and
+`teacher_marginal_score_mean/min/max`. `teacher_selected_score_mean` and
+optional audit accuracy retain their per-reference classifier interpretation.
+
 Set `--teacher-mutation-scope own-anchor` to restrict each anchor to the
 candidates mutated from that same anchor. The total panel size stays
 `--teacher-candidates`; candidates are allocated as evenly as possible, with

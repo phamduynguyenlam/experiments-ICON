@@ -33,11 +33,11 @@ def patch_bot(source_dir):
                             instance_sha256=hashes[0] if len(hashes) == 1 else hashes)
 
     # OLCO: portable output paths"""),
-        ('    # OLCO soft run naming v1', """    if bot_instances is not None:
+        ('    # OLCO algorithm run naming', """    if bot_instances is not None:
         instances = str(args.instance) if nb_instances_test == 1 else f'{args.instance}to{args.instance + nb_instances_test - 1}'
         problem_tag = problem_label('bot', N, None, 'file', instances, seed,
                                     bot_k=args.bot_k, bot_modes=args.bot_modes)
-    # OLCO soft run naming v1"""),
+    # OLCO algorithm run naming"""),
         ('json.dump(vars(args), config_file, indent=2)', 'json.dump({**vars(args), **bot_metadata}, config_file, indent=2)'),
         ('{**vars(args), "started_at": started_at.isoformat()', '{**vars(args), **bot_metadata, "started_at": started_at.isoformat()'),
         ('    if (type_problem == "QUBO"):\n        list_scores', """    if bot_instances is not None:
