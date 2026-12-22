@@ -6,7 +6,6 @@ build/
 dist/
 .venv/
 venv/
-figures/
 # NK256 checkpoints can exceed GitHub's size limit.
 /runs/*_nk256-*/checkpoint.pt
 /problems/NASBench101/*
