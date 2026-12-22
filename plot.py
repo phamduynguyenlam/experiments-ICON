@@ -167,13 +167,18 @@ def problem_group(config):
 QUBO_50_METHODS = ('ICON d_H=0','CMAL3',
                    'DiscreteLengler2OnePlusOne','NGOpt','RF1MetaModelLogNormal')
 NAS_METHODS = ('ICON d_H=0','MIMIC','LPCMA','VLPCMA')
-QUBO_50_COLORS = {'ICON d_H=0':'#1465b3',
+PLOT_COLORS = {'ICON d_H=0':'#1465b3',
                   'ICON':'#1465b3','Margin 0':'#d95f02','Batch mean':'#7570b3',
                   'Acquisition-PPO':'#e7298a','Acquisition-NLL':'#1b9e77',
                   'Reference, margin 0':'#1465b3','Marginal, margin 0':'#d95f02',
                   'CMAL3':'#d95f02','DiscreteLengler2OnePlusOne':'#7570b3',
                   'NGOpt':'#1b9e77','RF1MetaModelLogNormal':'#e7298a',
                   'MIMIC':'#1b9e77','LPCMA':'#d95f02','VLPCMA':'#7570b3'}
+
+
+def curve_color(config):
+    """Resolve colors by plotted algorithm, not serialized grouping settings."""
+    return PLOT_COLORS.get(method(config), PLOT_COLORS.get(algorithm_name(config)))
 
 
 def qubo_50_method(config):
@@ -392,7 +397,8 @@ def curves(runs, table, x, y, out, prefix, bootstrap_samples, *, show=False, y_m
             center=instance_mean(values,instances)
         if legend_order == 'final-mean':
             legend_scores[labels_by_method[label]] = float(center[-1])
-        style = dict(label=labels_by_method[label],linewidth=1.5,color=QUBO_50_COLORS.get(label))
+        style = dict(label=labels_by_method[label],linewidth=1.5,
+                     color=curve_color(selected[0]['config']))
         if smooth_nas:
             smoothed = pd.Series(center).rolling(5,center=True,min_periods=1).mean().to_numpy()
             smoothed[[0,-1]] = center[[0,-1]]

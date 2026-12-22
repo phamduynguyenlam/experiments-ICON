@@ -3,7 +3,7 @@ from pathlib import Path
 import pandas as pd
 import pytest
 
-from plot import select_ablation
+from plot import curves, select_ablation
 
 
 def run(seed, margin='positive', **changes):
@@ -34,3 +34,25 @@ def test_acquisition_can_plot_one_available_variant_and_marginal_needs_zero_refe
         select_ablation([run(0),run(0,'zero',teacher_conditioning='marginal')],'qubo','marginal')
     selected = select_ablation([run(0,'zero'),run(0,'zero',teacher_conditioning='marginal')],'qubo','marginal')
     assert len(selected)==2
+
+
+def test_icon_curve_color_is_stable_across_grouping_and_input_order(tmp_path, monkeypatch):
+    import matplotlib.pyplot as plt
+    from matplotlib.figure import Figure
+
+    captured = []
+    monkeypatch.setattr(Figure, 'tight_layout', lambda *args, **kwargs: None)
+    monkeypatch.setattr(Figure, 'savefig', lambda *args, **kwargs: None)
+    monkeypatch.setattr(plt, 'close', lambda figure: captured.append(figure))
+    main = run(0)
+    main['config']['instance_id'] = 'i1'
+    baseline = run(0,algorithm='CMAL3',baseline_family='nevergrad',instance_id='i1')
+    explicit = {**main,'config':{**main['config'],'_plot_method':'ICON d_H=0'}}
+    ablation = {**main,'config':{**main['config'],'_plot_method':'ICON'}}
+    for icon in (main, explicit, ablation):
+        curves([baseline,icon], 'metrics','fe','best',tmp_path,'colors',1,uncertainty=False)
+        colors = {line.get_label():line.get_color() for line in captured[-1].axes[0].lines}
+        assert colors['ICON']=='#1465b3'
+        assert colors['CMAL3']=='#d95f02'
+    for figure in captured:
+        plt._pylab_helpers.Gcf.destroy_fig(figure)
