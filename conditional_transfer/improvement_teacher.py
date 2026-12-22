@@ -198,6 +198,14 @@ class SampledTeacherContext:
             raise FloatingPointError('Nonfinite classifier logits')
         log_score = log_teacher_score(logits,config.teacher_score_transform,
                                      config.teacher_score_power,config.teacher_prob_floor)
+        marginal_info = {}
+        if config.teacher_conditioning=='marginal':
+            mean_scores = logits.double().sigmoid().mean(dim=0,keepdim=True)
+            log_score = (config.teacher_score_power*mean_scores).expand_as(logits)
+            marginal_info = dict(teacher_reference_count=len(anchors),
+                teacher_marginal_score_mean=mean_scores.mean().item(),
+                teacher_marginal_score_min=mean_scores.min().item(),
+                teacher_marginal_score_max=mean_scores.max().item())
         if config.teacher_proposal=='mutation' and config.teacher_mutation_scope=='own-anchor':
             ownership = sources[None,:]==torch.arange(len(anchors),device=device)[:,None]
             log_score = log_score.masked_fill(~ownership,-torch.inf)
@@ -231,7 +239,7 @@ class SampledTeacherContext:
                        teacher_target_kl=target_kl(weights,
                            (weights>0).sum(1) if config.teacher_proposal=='mutation'
                            and config.teacher_mutation_scope=='own-anchor' else None))
-        metrics.update(mutation_info)
+        metrics.update(mutation_info,**marginal_info)
         if config.teacher_proposal=='mutation' and config.teacher_mutation_scope=='own-anchor':
             counts=torch.bincount(sources,minlength=len(anchors))
             metrics.update(teacher_mutation_candidates_per_anchor_min=int(counts.min()),

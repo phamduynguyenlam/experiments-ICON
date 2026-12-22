@@ -11,8 +11,8 @@ python scripts/install_nasbench101.py
 ```
 
 The encoding follows BB-DOB. The first 21 variables are binary upper-triangle
-edges in row order. The last 5 are ternary operation IDs in the order 1×1
-convolution, 3×3 convolution, and 3×3 max pooling. The continuous AR policy
+edges in row order. The last 5 are ternary operation IDs in the order 1Ã—1
+convolution, 3Ã—3 convolution, and 3Ã—3 max pooling. The continuous AR policy
 masks each variable's categorical support before sampling, scoring, and mixing
 with uniform exploration. The same support applies to fresh PPO and replay.
 
@@ -46,8 +46,8 @@ The RL-EDA baseline can use the same validation oracle through
 generation and training permutations. Its default width is 20.
 
 ```powershell
-python -u baseline/RL-EDA/source_code/main_rl_eda.py nasbench101 26 --train-pairing independent --nb_instances_test 1 --nb_restarts 1 --budget 10000 --lambda_ 10 --nb_train 50 --nh 20 --grad-clip 10 --replay-coef 0 --device cuda:0 --seed 0
+python -u baseline/RL-EDA/source_code/main_rl_eda.py nasbench101 26 --nb_instances_test 1 --nb_restarts 1 --budget 10000 --lambda_ 10 --nb_train 50 --nh 20 --grad-clip 10 --replay-coef 0 --device cuda:0 --seed 0
 ```
 
-[Official dataset and SHA-256](https://github.com/google-research/nasbench#download-the-dataset) ·
+[Official dataset and SHA-256](https://github.com/google-research/nasbench#download-the-dataset) Â·
 [BB-DOB encoding and scoring](https://github.com/e5120/BB-DOB/blob/main/bbdob/nas_bench_101.py)

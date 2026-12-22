@@ -156,4 +156,11 @@ def policy_metadata(policy, config):
             result.update(teacher_target='per-anchor-coordinate-mutation-times-classifier-score',
                 teacher_panel='balanced-candidate-subsets-owned-by-current-evaluated-anchors',
                 teacher_weight='classifier-score-transform-normalized-over-own-anchor-candidates')
+    if config.teacher_conditioning=='marginal':
+        result.update(teacher_conditioning='marginal',
+            teacher_target='prior-times-exp-beta-mean-pairwise-probability',
+            teacher_reference='current-fresh-generation-batch-with-draw-multiplicity',
+            teacher_reference_count=config.batch_size,
+            teacher_weight='exp-beta-mean-probability-with-prior-proposal-correction',
+            teacher_score_diagnostic='teacher_selected_score_mean-is-raw-per-reference-probability')
     return result

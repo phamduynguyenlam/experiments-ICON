@@ -35,9 +35,7 @@ class MaskedConditionalNetwork(nn.Module):
             width = hidden
         self.net = nn.Sequential(*blocks,PerVariableLinear(dimension,width,alphabet_size))
 
-    def forward(self, X, visibility, variable, *, variable_index=None, first_layer_offset=None):
-        """first_layer_offset is added to the first per-variable linear output before its
-        activation (a conditional low-rank adapter); None leaves the network unchanged."""
+    def forward(self, X, visibility, variable, *, variable_index=None):
         values = F.one_hot(X.long(), self.alphabet_size).to(self.variable_embedding.weight.dtype)
         if visibility.ndim == 3:
             values = values[:, None]
@@ -47,8 +45,4 @@ class MaskedConditionalNetwork(nn.Module):
         for index in range(len(self.net)-1):
             layer = self.net[index]
             hidden = layer(hidden,variable_index) if isinstance(layer,PerVariableLinear) else layer(hidden)
-            if index==0 and first_layer_offset is not None:
-                hidden = hidden+first_layer_offset
-        if len(self.net)==1 and first_layer_offset is not None:
-            raise ValueError('A first-layer offset needs at least one hidden layer')
         return self.net[-1](hidden,variable_index)

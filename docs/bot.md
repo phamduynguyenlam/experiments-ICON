@@ -21,7 +21,7 @@ $instanceFile = 'problems/BoT/bot_n80_k5_m4_i0.json'
 
 python -u main.py --problem bot --n 80 --bot-k 5 --bot-modes 4 --instance-path $instanceFile --instance 0 --device cuda:0 --seed 0
 
-python -u baseline/RL-EDA/source_code/main_rl_eda.py BOT 80 5 --instance-path $instanceFile --bot-k 5 --bot-modes 4 --train-pairing independent --nh 64 --numberHiddenLayersG 1 --lambda_ 10 --nb_train 50 --budget 10000 --nb_instances_test 1 --nb_restarts 1 --replay-coef 0 --grad-clip 10 --device cuda:0 --seed 0
+python -u baseline/RL-EDA/source_code/main_rl_eda.py BOT 80 5 --instance-path $instanceFile --bot-k 5 --bot-modes 4 --nh 64 --numberHiddenLayersG 1 --lambda_ 10 --nb_train 50 --budget 10000 --nb_instances_test 1 --nb_restarts 1 --replay-coef 0 --grad-clip 10 --device cuda:0 --seed 0
 ```
 
 The RL-EDA runner accepts an instance directory and an optional

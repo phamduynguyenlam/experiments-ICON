@@ -58,12 +58,7 @@ def run_directory_name(config, started_at=None):
 
 
 def rl_eda_algorithm(config):
-    """Compact soft label; digest distinguishes iteration/chunk settings on Windows."""
+    """Label the native baseline and its preference-replay ablation."""
     if getattr(config,'replay_coef',0)>0:
         return 'rl-eda-preference-transfer'
-    if config.train_pairing!='sinkhorn-soft':
-        return 'rl-eda'
-    cost={'conditional-kl':'ckl','alignment':'aln','upper-tail-alignment':'tail',
-          'ei-alignment':'ei','best-of-two-alignment':'b2'}.get(config.pairing_cost,config.pairing_cost)
-    digest=hashlib.sha256(f'{config.ot_max_iters}/{config.soft_coupling_chunk_size}'.encode()).hexdigest()[:4]
-    return f'rl-eda-sinkhorn-soft-{cost}-e{config.ot_eps:g}-{digest}'
+    return 'rl-eda'

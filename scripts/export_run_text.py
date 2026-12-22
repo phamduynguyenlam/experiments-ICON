@@ -7,7 +7,7 @@ import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from utils.logging_utils import write_readable_text
-from utils.console_logging import config_log_values, train_log_values, done_log_values, format_line, progress_fields
+from utils.console_logging import format_line, progress_fields
 
 
 def numeric_row(row):
@@ -52,21 +52,20 @@ def export_run(directory):
             reader = csv.DictReader(stream)
             rows = [numeric_row(row) for row in reader if None not in row and all(value is not None for value in row.values())]
         out = Path((summary or {}).get("out") or config.get("out") or directory)
-        current = config.get("schema_version")==2 and config.get("algorithm") in ("replay-ct-nll","teacher-nll")
-        conditional = config.get("replay_variant")=="conditional-transfer"
+        current = config.get("schema_version")==2 and config.get("algorithm") in ("replay-ct-nll","teacher-nll","classifier-ct-nll","sequential-ct-nll","acquisition-ppo","acquisition-nll")
         with destination.open("w", encoding="utf-8") as output:
-            settings = config_log_values(config, out) if conditional else {**config,"out":str(out)}
+            settings = {**config,"out":str(out)}
             output.write(format_line("CONFIG", settings) + "\n")
             for index, row in enumerate(rows):
                 step = row.get("step", index+1)
                 if step % config.get("log_every", 1) == 0 or (summary is not None and index == len(rows)-1):
-                    values = train_log_values(row) if conditional else row
+                    values = row
                     if current:
                         values = progress_fields({key:value for key,value in values.items() if value is not None})
                     output.write(format_line("TRAIN", values) + "\n")
             if summary is not None:
                 values = (progress_fields({key:value for key,value in summary.items() if key!='best_solution'})
-                          if current else done_log_values(summary))
+                          if current else {key:summary[key] for key in ("fe","best","mean_reward","grad_norm","elapsed","out") if key in summary})
                 output.write(format_line("DONE", values) + "\n")
     print(f"EXPORTED {destination if source.exists() else directory}")
 

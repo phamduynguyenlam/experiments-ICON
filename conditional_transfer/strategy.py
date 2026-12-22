@@ -15,7 +15,8 @@ from .trainer import train_replay, train_teacher, train_sequential_nll
 
 TEACHER_FIELDS = ('teacher_pool_draws','teacher_pool_unique','teacher_valid_anchors','teacher_archive_unique',
     'teacher_pool_seconds','teacher_pool_scoring_seconds','teacher_candidate_novel_fraction',
-    'teacher_weight_ess','teacher_max_weight','teacher_target_kl')
+    'teacher_weight_ess','teacher_max_weight','teacher_target_kl',
+    'teacher_reference_count','teacher_marginal_score_mean','teacher_marginal_score_min','teacher_marginal_score_max')
 AUDIT_FIELDS = ('teacher_audit_pairs','teacher_audit_correct','teacher_audit_accuracy',
     'teacher_audit_improvement_rate','teacher_audit_oracle_evaluations')
 DEDUP_FIELDS = ('dedup_archive_size','dedup_duplicates_initial','dedup_replaced','dedup_remaining',
@@ -107,10 +108,10 @@ class ConditionalICON:
                     dedup_duplicates_initial=len(duplicates),dedup_extra_draws=0)
         pending = list(duplicates)
         if pending:
-            sample_rng,latent_rng = self.rng(56,X.device),self.rng(57)
-            d,block = latent.shape[1],config.dedup_block_size
+            sample_rng = self.rng(56,X.device)
+            block = config.dedup_block_size
             for _ in range(config.dedup_max_blocks):
-                z = torch.randn(block,d,generator=latent_rng).to(latent) if d else latent.new_empty(block,0)
+                z = latent.new_empty(block,0)
                 draws = behavior.sample(z,generator=sample_rng)
                 info['dedup_extra_draws'] += block
                 for index,key in enumerate(solution_keys(draws)):
@@ -119,8 +120,6 @@ class ConditionalICON:
                     taken.add(key)
                     row = pending.pop(0)
                     X[row] = draws[index]
-                    if d:
-                        latent[row] = z[index]
                     if not pending:
                         break
                 if not pending:
@@ -142,9 +141,7 @@ class ConditionalICON:
         return X
 
     def _sample_behavior(self, count):
-        d = 0
-        latent = (torch.randn(count,d,generator=self.rng(25)).to(self.device) if d else
-                  next(self.policy.parameters()).new_empty(count,0))
+        latent = next(self.policy.parameters()).new_empty(count,0)
         self._behavior = deepcopy(self.policy).eval().requires_grad_(False)
         X = self._behavior.sample(latent)
         if self.evaluated is not None:

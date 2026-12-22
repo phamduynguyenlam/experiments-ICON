@@ -27,7 +27,7 @@ class ContinuousARPolicy(nn.Module):
         if self.action_sizes is not None:
             mask = torch.arange(self.alphabet_size) < torch.tensor(self.action_sizes)[:,None]
             self.register_buffer('valid_actions',mask,persistent=False)
-    def _logits(self, X, U, visibility, variables, variable_index=None):
+    def _logits(self, X, visibility, variables, variable_index=None):
         raw = self.backbone(X,visibility,variables,variable_index=variable_index)
         if self.action_sizes is None:
             bit_logit = raw[...,1]-raw[...,0]
@@ -52,7 +52,7 @@ class ContinuousARPolicy(nn.Module):
         natural = torch.arange(self.dimension,device=X.device)
         variables = natural.expand(len(X),-1)
         prefix = (natural[None,:]<natural[:,None]).expand(len(X),-1,-1)
-        return self._logits(X,U[:,None,:],prefix,variables)
+        return self._logits(X,prefix,variables)
 
     @torch.no_grad()
     def sample(self, U, return_action_log_probs=False, *, generator=None):
@@ -64,7 +64,7 @@ class ContinuousARPolicy(nn.Module):
         rows = torch.arange(len(U),device=U.device)
         for j in range(self.dimension):
             variables = torch.full((len(U),),j,device=U.device,dtype=torch.long)
-            logits = self._logits(X,U,prefix,variables,variable_index=j)
+            logits = self._logits(X,prefix,variables,variable_index=j)
             bits = (torch.distributions.Categorical(logits=logits).sample() if generator is None
                     else torch.multinomial(logits.softmax(-1),1,generator=generator).squeeze(-1))
             X[rows,variables] = bits
