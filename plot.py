@@ -168,6 +168,9 @@ QUBO_50_METHODS = ('ICON d_H=0','CMAL3',
                    'DiscreteLengler2OnePlusOne','NGOpt','RF1MetaModelLogNormal')
 NAS_METHODS = ('ICON d_H=0','MIMIC','LPCMA','VLPCMA')
 QUBO_50_COLORS = {'ICON d_H=0':'#1465b3',
+                  'ICON':'#1465b3','Margin 0':'#d95f02','Batch mean':'#7570b3',
+                  'Acquisition-PPO':'#e7298a','Acquisition-NLL':'#1b9e77',
+                  'Reference, margin 0':'#1465b3','Marginal, margin 0':'#d95f02',
                   'CMAL3':'#d95f02','DiscreteLengler2OnePlusOne':'#7570b3',
                   'NGOpt':'#1b9e77','RF1MetaModelLogNormal':'#e7298a',
                   'MIMIC':'#1b9e77','LPCMA':'#d95f02','VLPCMA':'#7570b3'}
@@ -254,6 +257,82 @@ def select_panel(runs, panel):
 
 def select_qubo_50(runs):
     return select_panel(runs,'qubo')
+
+
+ABLATION_GROUPS = {
+    'margin': ('ICON','Margin 0'),
+    'batch-mean': ('ICON','Batch mean'),
+    'acquisition': ('ICON','Acquisition-NLL','Acquisition-PPO'),
+    'marginal': ('Reference, margin 0','Marginal, margin 0'),
+}
+
+
+def ablation_method(config, panel, group):
+    expected = {'qubo':('qubo',128,5),'nk128k4':('nk',128,4),
+                'nk128k5':('nk',128,5),'nasbench101':('nasbench101',26,5)}[panel]
+    if tuple(config.get(key) for key in ('problem','n','epistasis'))!=expected:
+        return None
+    if (config.get('budget')!=10000 or config.get('teacher_proposal')!='mutation'
+            or config.get('teacher_mutation_epsilon')!=.075
+            or config.get('classifier_min_distance',0)!=0
+            or config.get('classifier_distance_schedule','fixed')!='fixed'
+            or config.get('classifier_pair_sampling','history')!='history'
+            or config.get('fresh_ppo_coef',1)!=1 or config.get('replay_coef',1)!=1):
+        return None
+    algorithm = config.get('algorithm')
+    conditioning = config.get('teacher_conditioning','reference')
+    margin = config.get('margin_mode')
+    kind = config.get('classifier_type','pairwise')
+    if group=='acquisition' and algorithm in ('acquisition-ppo','acquisition-nll'):
+        if kind=='pairwise' and conditioning=='reference' and margin=='positive':
+            return {'acquisition-ppo':'Acquisition-PPO','acquisition-nll':'Acquisition-NLL'}[algorithm]
+        return None
+    if algorithm!='classifier-ct-nll':
+        return None
+    if group=='marginal':
+        if kind=='pairwise' and margin=='zero':
+            return 'Marginal, margin 0' if conditioning=='marginal' else 'Reference, margin 0'
+        return None
+    if conditioning!='reference':
+        return None
+    if kind=='pairwise' and margin=='positive':
+        return 'ICON'
+    if group=='margin' and kind=='pairwise' and margin=='zero':
+        return 'Margin 0'
+    if group=='batch-mean' and kind=='batch-mean':
+        return 'Batch mean'
+    return None
+
+
+def select_ablation(runs, panel, group):
+    selected = {label:{} for label in ABLATION_GROUPS[group]}
+    for run in runs:
+        label = ablation_method(run['config'],panel,group)
+        if label is None or run['metrics']['fe'].max()<10000:
+            continue
+        config = run['config']
+        instance,seed = int(config['instance']),int(config['seed'])
+        if panel=='nasbench101':
+            valid = instance==0 and 0<=seed<50
+        else:
+            valid = 1<=instance<=5 and 0<=seed<10
+        if not valid:
+            continue
+        key = (instance,seed)
+        previous = selected[label].get(key)
+        if previous is None or str(run['path'])>str(previous['path']):
+            selected[label][key] = run
+    # Acquisition variants can be plotted separately where only one has completed.
+    if group=='acquisition':
+        selected = {label:items for label,items in selected.items() if items}
+        if 'ICON' not in selected or len(selected)<2:
+            raise ValueError(f'{panel}/{group}: need ICON and at least one completed acquisition variant')
+    common = set.intersection(*(set(items) for items in selected.values()))
+    if not common:
+        raise ValueError(f'{panel}/{group}: no completed instance/seed pairs shared by all methods')
+    return [{**run,'config':{**run['config'],'_plot_method':label}}
+            for label,items in selected.items() for key in sorted(common)
+            for run in [items[key]]]
 
 
 def has_qubo_50_configs(inputs):
@@ -367,13 +446,49 @@ def curves(runs, table, x, y, out, prefix, bootstrap_samples, *, show=False, y_m
     return True
 
 
-def aggregate(inputs,out,bootstrap_samples=1000, *, show=False, problem='auto'):
+def aggregate(inputs,out,bootstrap_samples=1000, *, show=False, problem='auto', ablation=None):
     panel = ('qubo' if problem == 'auto' and has_qubo_50_configs(inputs) else problem)
     matched_panel = panel in ('qubo','nk128k4','nk128k5','nasbench101')
-    runs=read_runs(inputs,config_filter=(lambda config: panel_method(config,panel)) if matched_panel else None)
+    if ablation and not matched_panel:
+        raise ValueError('Ablation plots require --problem qubo, nk128k4, nk128k5 or nasbench101')
+    groups_to_plot = tuple(ABLATION_GROUPS) if ablation=='all' else (ablation,)
+    if ablation:
+        config_filter = lambda config: any(ablation_method(config,panel,group) for group in groups_to_plot)
+    else:
+        config_filter = (lambda config: panel_method(config,panel)) if matched_panel else None
+    runs=read_runs(inputs,config_filter=config_filter)
     out=Path(out)
     out.mkdir(parents=True,exist_ok=True)
     plt.rcParams.update({'font.size':10,'pdf.fonttype':42,'ps.fonttype':42,'axes.spines.top':False,'axes.spines.right':False})
+    if ablation:
+        plotted = 0
+        for group in groups_to_plot:
+            try:
+                selected = select_ablation(runs,panel,group)
+            except ValueError as error:
+                if ablation!='all':
+                    raise
+                print(f'SKIP {error}',flush=True)
+                continue
+            prefix = f'ablation-{panel}-{group}'
+            curves(selected,'metrics','fe','best',out,prefix,bootstrap_samples,show=show,
+                   y_min=.946 if panel=='nasbench101' else 400 if panel=='qubo' else .55,
+                   uncertainty=False,legend_order='final-mean')
+            methods = {method(run['config']) for run in selected}
+            pairs = sorted({(int(run['config']['instance']),int(run['config']['seed'])) for run in selected})
+            (out/f'{prefix}-manifest.json').write_text(json.dumps({
+                'panel':panel,'ablation':group,'matched_pairs':pairs,'runs_per_method':len(pairs),
+                'methods':{label:[str(run['path']) for run in selected if method(run['config'])==label]
+                           for label in sorted(methods)},
+                'curve':'centered 5-point moving average; endpoints preserved' if panel=='nasbench101' else 'unsmoothed step',
+                'selection':'completed runs, intersection of instance/seed pairs',
+                'configuration_note':'Acquisition variants can differ in teacher score transform and warmup.'
+                    if group=='acquisition' else None},indent=2),encoding='utf-8')
+            print(f'ABLATION problem={panel} group={group} runs_per_method={len(pairs)}',flush=True)
+            plotted += 1
+        if not plotted:
+            raise ValueError('No ablation group has matched completed runs')
+        return out
     if matched_panel:
         selected = select_panel(runs,panel)
         prefix = {'qubo':'qubo128-t5-5instances-10seeds',
@@ -425,11 +540,13 @@ def main():
     p.add_argument('--problem',choices=('auto','qubo','nk128k4','nk128k5','nk','nasbench101','all'),default='auto',
                    help='auto draws the matched QUBO 50-run panel when present')
     p.add_argument('--show',action='store_true',help='Open each plot in an interactive window; close it to continue')
+    p.add_argument('--ablation',choices=(*ABLATION_GROUPS,'all'),
+                   help='Plot matched ICON ablations without Hamming-distance variants')
     args=p.parse_args()
     if args.bootstrap_samples<1:
         p.error('bootstrap-samples must be positive')
     try:
-        out=aggregate(args.inputs,args.out,args.bootstrap_samples,show=args.show,problem=args.problem)
+        out=aggregate(args.inputs,args.out,args.bootstrap_samples,show=args.show,problem=args.problem,ablation=args.ablation)
     except (ValueError,FileExistsError) as error:
         p.error(str(error))
     print(f'PLOTS out={out}')
