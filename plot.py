@@ -480,6 +480,8 @@ def curves(runs, table, x, y, out, prefix, bootstrap_samples, *, show=False, y_m
             groups.setdefault(method(run['config']),[]).append(run)
     if not groups:
         return False
+    nas_only = all(run['config'].get('problem')=='nasbench101' for run in runs)
+    smooth_nas = nas_only and x=='fe' and y=='best'
     labels_by_method = legend_labels(groups)
     fig, ax = plt.subplots(figsize=(7.4,4.6))
     fig.patch.set_facecolor('white')
@@ -506,8 +508,13 @@ def curves(runs, table, x, y, out, prefix, bootstrap_samples, *, show=False, y_m
             center=instance_mean(values,instances)
         if legend_order == 'final-mean':
             legend_scores[labels_by_method[label]] = float(center[-1])
-        line,=ax.step(grid,center,where='post',label=labels_by_method[label],linewidth=1.5,
-                      color=QUBO_50_COLORS.get(label))
+        style = dict(label=labels_by_method[label],linewidth=1.5,color=QUBO_50_COLORS.get(label))
+        if smooth_nas:
+            smoothed = pd.Series(center).rolling(5,center=True,min_periods=1).mean().to_numpy()
+            smoothed[[0,-1]] = center[[0,-1]]
+            line,=ax.plot(grid,smoothed,**style)
+        else:
+            line,=ax.step(grid,center,where='post',**style)
         if uncertainty:
             ax.fill_between(grid,low,high,step='post',color=line.get_color(),alpha=.17,linewidth=0)
     if not ax.lines:
@@ -528,8 +535,7 @@ def curves(runs, table, x, y, out, prefix, bootstrap_samples, *, show=False, y_m
         ax.set_xticks([0,2000,4000,6000,8000,10000])
     if y_min is not None:
         ax.set_ylim(bottom=y_min)
-    if y in ('best','mean_reward') and all(
-            run['config'].get('problem')=='nasbench101' for run in runs):
+    if y in ('best','mean_reward') and nas_only:
         bottom = .946 if y_min is None else y_min
         step = .0005
         top = max(.95,bottom+step)
@@ -546,7 +552,7 @@ def curves(runs, table, x, y, out, prefix, bootstrap_samples, *, show=False, y_m
         ranked = final_mean_legend_order(legend_text,legend_scores)
         handles = [handles[index] for index in ranked]
         legend_text = [legend_text[index] for index in ranked]
-    ax.legend(handles,legend_text,fontsize=6,frameon=False)
+    ax.legend(handles,legend_text,fontsize=9,frameon=False)
     fig.tight_layout()
     for extension in ('png','pdf'):
         fig.savefig(out/f'{prefix}-{y}-vs-{x}.{extension}',dpi=300,bbox_inches='tight')
@@ -561,7 +567,7 @@ def aggregate(inputs,out,bootstrap_samples=1000, *, show=False, problem='auto'):
     matched_panel = panel in ('qubo','nk128k4','nk128k5','nasbench101')
     runs=read_runs(inputs,config_filter=(lambda config: panel_method(config,panel)) if matched_panel else None)
     out=Path(out)
-    out.mkdir(parents=True,exist_ok=False)
+    out.mkdir(parents=True,exist_ok=True)
     plt.rcParams.update({'font.size':10,'pdf.fonttype':42,'ps.fonttype':42,'axes.spines.top':False,'axes.spines.right':False})
     if matched_panel:
         selected = select_panel(runs,panel)
@@ -570,16 +576,17 @@ def aggregate(inputs,out,bootstrap_samples=1000, *, show=False, problem='auto'):
                   'nk128k5':'nk128-k5-5instances-10seeds',
                   'nasbench101':'nasbench101-50seeds'}[panel]
         curves(selected,'metrics','fe','best',out,prefix,bootstrap_samples,show=show,
-               y_min=.946 if panel=='nasbench101' else 300 if panel=='qubo' else .55,
+               y_min=.946 if panel=='nasbench101' else 400 if panel=='qubo' else .55,
                uncertainty=False,legend_order='final-mean')
-        (out/'manifest.json').write_text(json.dumps({
+        (out/f'{prefix}-manifest.json').write_text(json.dumps({
             'panel':panel,'instances':[0] if panel=='nasbench101' else [1,2,3,4,5],
             'seeds':list(range(50 if panel=='nasbench101' else 10)),'budget':10000,
             'methods':{name:[str(run['path']) for run in selected if method(run['config'])==name]
                        for name in (NAS_METHODS if panel=='nasbench101' else QUBO_50_METHODS)},
-            'curve':'equal-weight instance mean; unsmoothed step curve',
+            'curve':('equal-weight instance mean; centered 5-point moving average for display; endpoints preserved'
+                     if panel=='nasbench101' else 'equal-weight instance mean; unsmoothed step curve'),
             'legend_order':'unsmoothed mean best-so-far at 10000 FE, descending',
-            'fe_start':0,'y_min':.946 if panel=='nasbench101' else 300 if panel=='qubo' else .55,
+            'fe_start':0,'y_min':.946 if panel=='nasbench101' else 400 if panel=='qubo' else .55,
             'y_max':.95 if panel=='nasbench101' else None,
             'uncertainty_band':False},
             indent=2),encoding='utf-8')
@@ -601,7 +608,7 @@ def aggregate(inputs,out,bootstrap_samples=1000, *, show=False, problem='auto'):
         curves(selected,'metrics','elapsed','best',out,prefix,bootstrap_samples,show=show)
         manifest.append({'prefix':prefix,'group_key':json.loads(key),'runs':[str(r['path']) for r in selected],
                          'methods':sorted({method(r['config']) for r in selected})})
-    (out/'manifest.json').write_text(json.dumps({'groups':manifest,'ci':'95% hierarchical instance/seed bootstrap',
+    (out/f'{problem}-manifest.json').write_text(json.dumps({'groups':manifest,'ci':'95% hierarchical instance/seed bootstrap',
         'bootstrap_samples':bootstrap_samples},indent=2),encoding='utf-8')
     return out
 
