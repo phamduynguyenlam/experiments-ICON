@@ -274,6 +274,8 @@ class Config:
             raise ValueError('Seeds must lie in [0, 2**32)')
         if self.problem in ('nk','nk3') and not 0<=self.epistasis<self.n:
             raise ValueError('NK epistasis must satisfy 0 <= K < n')
+        if self.problem in ('leadingones','jump') and (str(self.instance)!='0' or self.instance_path):
+            raise ValueError('LeadingOnes/Jump use analytic instance 0 and do not accept instance-path')
         if self.problem=='nasbench101' and (self.n!=26 or str(self.instance)!='0'):
             raise ValueError('NAS-Bench-101 requires --n 26 and instance 0')
         if self.problem=='bot' and (self.bot_k<2 or self.n%self.bot_k or self.bot_modes<1):
@@ -448,7 +450,7 @@ CHOICES = {
     'dedup_evaluations': ('off','archive','reuse'),
     'classifier_distance_schedule': ('fixed','adaptive','stall-increment'),
     'sequential_teacher': ('classifier','empirical'),
-    'problem': ('qubo','nk','nk3','bot','nasbench101'),
+    'problem': ('qubo','nk','nk3','bot','nasbench101','leadingones','jump'),
     'surrogate_clipping': ('on','off'),
     'reward': ('rank','raw'),
     'replay_selection': ('top','diverse'),

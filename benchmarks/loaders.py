@@ -8,6 +8,7 @@ from .catalog import NK_INSTANCE_COUNT, NK_128_SELECTED_SEEDS, PROBLEMS_DIR
 from .nasbench101 import DEFAULT_INDEX, NASBench101
 from .qubo import QUBO
 from .nk import NK
+from .discrete import DiscreteBenchmark
 
 
 def puboi_matrix(problem):
@@ -143,6 +144,8 @@ def load_bot(path, n, k, modes):
 
 
 def make_benchmark(config):
+    if config.problem in ('leadingones', 'jump'):
+        return DiscreteBenchmark(config.problem, config.n)
     if config.problem == "nasbench101":
         return NASBench101(config.instance_path or DEFAULT_INDEX,seed=config.seed)
     if config.problem == "bot":

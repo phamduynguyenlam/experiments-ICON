@@ -35,6 +35,10 @@ def problem_label(problem, n, epistasis, source, instance=None, seed=None, *, bo
         label = f"bot{n}-k{bot_k}-m{bot_modes}"
         if source == "generated":
             label += "-gen"
+    elif problem in ('leadingones','jump'):
+        label = f'{problem}{n}-alternating'
+        if problem == 'jump':
+            label += f'-m{n//4}'
     else:
         kind = "t" if problem == "qubo" else "k"
         source_tag = "puboi" if problem == "qubo" and source == "rl-eda" else {"generated": "gen", "rl-eda": "rleda"}.get(source, source)

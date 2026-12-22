@@ -25,6 +25,10 @@ class BaselineLog:
             'mean_reward_scope':'current-evaluated-population','schema_version':2,
             'started_at':started.isoformat(),'time_zone':'Asia/Saigon','out':str(self.out.resolve())}
         self.started,self.fe,self.step,self.best = perf_counter(),0,0,-math.inf
+        self.optimum = instance_metadata.get('optimal_fitness')
+        self.first_optimum_fe = None
+        if self.optimum is not None:
+            self.fields = (*self.fields,'optimal_fitness','optimum_reached','first_optimum_fe')
         self.best_by_fe,self.last,self.closed = {},None,False
         self.next_log = config.log_every
         self._write_json('config',self.config)
@@ -53,12 +57,17 @@ class BaselineLog:
             raise ValueError('Baseline exceeded FE budget')
         for value in values:
             self.fe += 1
+            if self.optimum is not None and self.first_optimum_fe is None and value>=self.optimum:
+                self.first_optimum_fe = self.fe
             self.best = max(self.best,value)
             if self.fe in (1000,2000,5000,10000):
                 self.best_by_fe[str(self.fe)] = self.best
         self.step += 1
         self.last = dict(fe=self.fe,best=self.best,mean_reward=sum(values)/len(values),
                          objective_evaluations=self.fe,step=self.step,elapsed=perf_counter()-self.started)
+        if self.optimum is not None:
+            self.last.update(optimal_fitness=self.optimum,optimum_reached=self.first_optimum_fe is not None,
+                             first_optimum_fe=self.first_optimum_fe)
         self.writer.writerow(self.last)
         self.stream.flush()
         if self.fe>=self.next_log or self.fe==self.config['budget']:
