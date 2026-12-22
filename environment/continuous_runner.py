@@ -34,6 +34,8 @@ def train_continuous(config, *, strategy_factory=None, extra_columns=(),
     torch.set_num_threads(config.threads)
     seed_all(config.seed)
     benchmark = make_benchmark(config)
+    optimum = getattr(benchmark,'optimal_fitness',None)
+    first_optimum_fe = None
     nasbench = config.problem=='nasbench101'
     coverage = OptimumCoverage(benchmark) if config.problem=='bot' else None
     default_factory = AcquisitionICON if config.algorithm in ACQUISITION_ALGORITHMS else ConditionalICON
@@ -61,6 +63,8 @@ def train_continuous(config, *, strategy_factory=None, extra_columns=(),
     write_json(out/'config.json',run_config,text_copy=True)
     columns = [*counter.state(),*METRICS,*LOSS_FIELDS,*SEQUENTIAL_KL_FIELDS,
                'sequential_ppo_updates','sequential_nll_updates']
+    if optimum is not None:
+        columns += ['optimal_fitness','optimum_reached','first_optimum_fe']
     if config.debug and config.algorithm=='replay-ct-nll':
         columns += PROFILE_FIELDS
     if strategy.classifier is None:
@@ -112,6 +116,10 @@ def train_continuous(config, *, strategy_factory=None, extra_columns=(),
             evaluation_started = perf_counter() if config.debug else None
             old_fe = counter.queries
             rewards = counter.evaluate(X)
+            if optimum is not None and first_optimum_fe is None:
+                hits = (rewards>=optimum).nonzero(as_tuple=True)[0]
+                if hits.numel():
+                    first_optimum_fe = old_fe+int(hits[0])+1
             if config.debug and X.is_cuda:
                 torch.cuda.synchronize(X.device)
             evaluation_seconds = perf_counter()-evaluation_started if config.debug else None
@@ -130,6 +138,9 @@ def train_continuous(config, *, strategy_factory=None, extra_columns=(),
             state['elapsed'] = previous_elapsed+perf_counter()-started
             row = {**counter.state(),**update,'policy_arch':'continuous-ar','step':state['step'],
                    'best':state['best'],'mean_reward':rewards.mean().item(),'elapsed':state['elapsed']}
+            if optimum is not None:
+                row.update(optimal_fitness=optimum,optimum_reached=first_optimum_fe is not None,
+                           first_optimum_fe=first_optimum_fe)
             if config.debug:
                 row.update(sampling_seconds=evaluation_started-sampling_started,evaluation_seconds=evaluation_seconds)
             else:
