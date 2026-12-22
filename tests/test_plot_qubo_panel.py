@@ -5,7 +5,7 @@ import pandas as pd
 import numpy as np
 import pytest
 
-from plot import (QUBO_50_METHODS, QUBO_50_COLORS,
+from plot import (QUBO_50_METHODS, PLOT_COLORS,
                   final_mean_legend_order, instance_mean, method,
                   qubo_50_method, select_qubo_50)
 
@@ -41,7 +41,7 @@ def test_qubo_panel_has_exactly_fifty_complete_matched_runs_per_method():
     assert next(run for run in panel if method(run['config'])=='ICON d_H=0'
                 and run['config']['instance']=='1' and run['config']['seed']==0)['path'].name.endswith('-b')
     assert qubo_50_method(_run('ICON d_H=7',1,0)['config']) is None
-    assert QUBO_50_COLORS['ICON d_H=0'].startswith('#')
+    assert PLOT_COLORS['ICON d_H=0'].startswith('#')
 
 
 def test_qubo_panel_rejects_missing_seed():
