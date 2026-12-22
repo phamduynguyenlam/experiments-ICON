@@ -30,6 +30,21 @@ panel](docs/mutation_teacher.md) for sequential and simultaneous PPO + NLL.
 Training writes `config.json`, `metrics.csv`, `metrics.txt`, and `summary.json`
 to each run directory. It does not save a checkpoint or support resume.
 
+Plot completed ablations with matched instance/seed pairs (excluding Hamming
+distance ablations):
+
+```powershell
+python plot.py runs --problem qubo --ablation all --show
+```
+
+`--ablation` accepts `margin`, `batch-mean`, `acquisition`, `marginal`, or
+`all`. Problems are `qubo`, `nk128k4`, `nk128k5`, and `nasbench101`.
+Figures and selection manifests go directly into `figures/`. `all` skips
+groups without matched completed runs. Acquisition variants may also differ
+in score transform and warmup; this comparison does not isolate acquisition
+alone. The marginal group compares reference and marginal conditioning at
+zero margin.
+
 ```powershell
 python -m pytest -q
 ```
