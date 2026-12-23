@@ -1,0 +1,70 @@
+fe: 10000
+queries: 10000
+objective_evaluations: 10000
+unique_solutions: 1141
+duplicates: 8859
+duplicate_rate: 0.8859
+policy_loss: -0.0017349886475130916
+fresh_policy_loss: -0.0017349886475130916
+ppo_actor_loss: -0.0018278140341863036
+fresh_actor_weighted: -0.0018278140341863036
+ppo_entropy: 0.04477373883128166
+entropy_bonus: 0.0
+kl: 9.282542305300012e-05
+kl_penalty: 9.282542305300012e-05
+grad_norm: 0.002992138277105578
+ratio_mean: 0.997395932674408
+ratio_max: 1.0015285015106201
+ppo_clip_fraction: 0.011538461782038212
+teacher_status: "disabled"
+replay_enabled: false
+transfer_effective_coef: 0.0
+transfer_valid_anchors: 0
+transfer_teacher_samples: 0
+generator_updates: 50000
+population_unique_fraction: 0.3
+policy_arch: "continuous-ar"
+step: 1000
+best: 0.9472155570983887
+mean_reward: 0.944130539894104
+elapsed: 194.14154780004174
+invalid_architectures: 0
+invalid_evaluations: 244
+invalid_rate: 0.0244
+architecture_id: "continuous-ar-v1"
+algorithm: "classifier-ct-nll"
+objective: "classifier-ct-nll"
+objective_id: "classifier-ct-nll-v2"
+parameter_count: 64974
+action_sizes: [2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 3, 3, 3, 3, 3]
+ratio_scope: "per-variable"
+kl_direction: "behavior||live"
+kl_reduction: "mean-variables-mean-batch"
+nll_reduction: "mean-variables-mean-endpoints"
+improvement_convention: ">"
+effective_reward: "rank"
+effective_baseline: "none"
+warmup_kl_reduction: "mean-variables-mean-batch"
+order: "fixed-natural"
+fresh_ppo_scope: "all-rounds-including-warmup"
+teacher_target: "evaluated-anchor-mutation-mixture-times-classifier-score"
+teacher_panel: "fixed-size-coordinate-mutation-panel-of-current-evaluated-batch"
+teacher_endpoint_sampling: "with-replacement-each-adam-step"
+fresh_actor: "per-variable-ppo"
+kl_scope: "once-on-fresh-generation-prefixes"
+teacher_proposal_snapshot: "current-evaluated-batch-before-classifier-observe"
+teacher_mutation_epsilon: 0.075
+teacher_mutation_coordinate: "redraw-uniform-valid-action-with-probability-epsilon"
+teacher_weight: "classifier-score-transform-self-normalized-per-anchor"
+schema_version: 2
+started_at: "2026-12-23T07:07:16.818651+07:00"
+time_zone: "Asia/Saigon"
+out: "runs\\icon-classifier-ct-nll-7f47cd_nasbench101-cifar10-e108-i0-s33_20261223-070716-818651"
+best_solution: [0, 0, 1, 1, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2]
+best_by_fe:
+  1000: 0.9435096383094788
+  2000: 0.9471153616905212
+  5000: 0.9472155570983887
+  10000: 0.9472155570983887
+native_objective_score: 0.9472155570983887
+instance_id: "nasbench101-cifar10-108"

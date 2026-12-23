@@ -1,0 +1,67 @@
+fe: 10000
+queries: 10000
+objective_evaluations: 10000
+unique_solutions: 4363
+duplicates: 5637
+duplicate_rate: 0.5637
+policy_loss: -0.008077757433056831
+fresh_policy_loss: -0.008077757433056831
+ppo_actor_loss: -0.011022832244634628
+fresh_actor_weighted: -0.011022832244634628
+ppo_entropy: 0.10548975318670273
+entropy_bonus: 0.0
+kl: 0.0029450745787471533
+kl_penalty: 0.0029450745787471533
+grad_norm: 0.019538096255329675
+ratio_mean: 0.9845781326293945
+ratio_max: 1.2644622325897217
+ppo_clip_fraction: 0.03593749925494194
+teacher_status: "disabled"
+replay_enabled: false
+transfer_effective_coef: 0.0
+transfer_valid_anchors: 0
+transfer_teacher_samples: 0
+generator_updates: 50000
+population_unique_fraction: 0.6
+policy_arch: "continuous-ar"
+step: 1000
+best: 0.6620485782623291
+mean_reward: 0.6224192976951599
+elapsed: 300.0853987999726
+architecture_id: "continuous-ar-v1"
+algorithm: "classifier-ct-nll"
+objective: "classifier-ct-nll"
+objective_id: "classifier-ct-nll-v2"
+parameter_count: 1033984
+action_sizes: null
+ratio_scope: "per-variable"
+kl_direction: "behavior||live"
+kl_reduction: "mean-variables-mean-batch"
+nll_reduction: "mean-variables-mean-endpoints"
+improvement_convention: ">"
+effective_reward: "rank"
+effective_baseline: "none"
+warmup_kl_reduction: "mean-variables-mean-batch"
+order: "fixed-natural"
+fresh_ppo_scope: "all-rounds-including-warmup"
+teacher_target: "evaluated-anchor-mutation-mixture-times-classifier-score"
+teacher_panel: "fixed-size-coordinate-mutation-panel-of-current-evaluated-batch"
+teacher_endpoint_sampling: "with-replacement-each-adam-step"
+fresh_actor: "per-variable-ppo"
+kl_scope: "once-on-fresh-generation-prefixes"
+teacher_proposal_snapshot: "current-evaluated-batch-before-classifier-observe"
+teacher_mutation_epsilon: 0.075
+teacher_mutation_coordinate: "redraw-uniform-valid-action-with-probability-epsilon"
+teacher_weight: "classifier-score-transform-self-normalized-per-anchor"
+schema_version: 2
+started_at: "2026-12-23T05:25:36.733003+07:00"
+time_zone: "Asia/Saigon"
+out: "runs\\icon-classifier-ct-nll-dbfb53_nk128-k4-catalog-i5-s2_20261223-052536-733003"
+best_solution: [1, 0, 0, 0, 1, 1, 1, 1, 0, 0, 0, 0, 1, 0, 0, 1, 1, 1, 0, 1, 0, 1, 0, 0, 1, 1, 1, 0, 0, 0, 0, 1, 1, 0, 1, 0, 1, 0, 0, 0, 1, 1, 1, 0, 1, 0, 0, 1, 0, 1, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0, 0, 1, 1, 1, 0, 1, 1, 0, 0, 1, 1, 1, 0, 0, 0, 1, 0, 1, 0, 1, 1, 0, 1, 1, 0, 0, 1, 0, 1, 1, 1, 1, 1, 0, 1, 0, 1, 1, 0, 0, 0, 1, 1, 1, 0, 1, 1, 0, 1, 0, 1, 1, 0, 1, 0, 0, 1, 0, 0, 0, 0, 1, 0, 1, 1, 0]
+best_by_fe:
+  1000: 0.6238622069358826
+  2000: 0.6402562260627747
+  5000: 0.6555951833724976
+  10000: 0.6620485782623291
+native_objective_score: 0.6620485782623291
+instance_id: "nk_128_4_5"
