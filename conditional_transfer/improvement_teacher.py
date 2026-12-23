@@ -226,7 +226,20 @@ class SampledTeacherContext:
         credible =((logits>=0).any(1) if classifier.adaptive_margin and
                     config.algorithm not in ('classifier-ct-nll','sequential-ct-nll',
                                              'acquisition-ppo','acquisition-nll') else None)
-        rows,weights = normalized_teacher_weights(log_score,target,proposal,credible)
+        if config.teacher_conditioning=='global':
+            # Normalize over reference/candidate pairs before marginalizing references.
+            # Replicating the candidate marginal preserves B*K endpoint draws in the trainer.
+            joint_weights = log_score.flatten().softmax(0).reshape_as(log_score)
+            reference_mass = joint_weights.sum(1)
+            candidate_weights = joint_weights.sum(0)
+            rows = torch.arange(len(anchors),device=log_score.device)
+            weights = candidate_weights.expand(len(anchors),-1).contiguous()
+            marginal_info.update(teacher_reference_count=len(anchors),
+                teacher_reference_mass_min=reference_mass.min().item(),
+                teacher_reference_mass_max=reference_mass.max().item(),
+                teacher_reference_mass_ess=reference_mass.square().sum().reciprocal().item())
+        else:
+            rows,weights = normalized_teacher_weights(log_score,target,proposal,credible)
         keys = solution_keys(pool)
         novel = torch.tensor([key not in classifier.known_fitness for key in keys])
         scores = logits[rows].double().sigmoid().cpu()

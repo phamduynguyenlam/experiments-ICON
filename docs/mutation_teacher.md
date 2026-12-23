@@ -41,6 +41,38 @@ panels exclude them. The CSV records `teacher_reference_count` and
 `teacher_marginal_score_mean/min/max`. `teacher_selected_score_mean` and
 optional audit accuracy retain their per-reference classifier interpretation.
 
+### No-log / global normalization ablation
+
+Use `--teacher-conditioning global` for the pairwise shared-panel ablation.
+With `a[i,j] = exp(beta * C(x[j], y[i]))`, normalize over all B*M pairs:
+`W = softmax((beta*C).flatten()).reshape(B,M)`. The endpoint distribution is
+`v[j] = W[:,j].sum()`. Each update draws B*K endpoints iid with replacement
+from v, preserving duplicate panel draws and endpoint multiplicity. The trainer
+stores v repeated B times so its existing B-by-K sampler and NLL reductions
+remain unchanged. This is exponential -> average -> normalize, not the
+average -> exponential -> normalize of marginal conditioning.
+
+Fresh PPO, its coefficients, prefix KL, panel generation, classifier fitting,
+and update counts are unchanged. Only teacher normalization changes. This
+constructs the no-log learning target; it does not claim that the combined
+PPO/NLL update exactly optimizes the linear surrogate objective.
+
+Global mode requires classifier-ct-nll, a pairwise classifier, shared panel,
+exponential scores, zero classifier probability floor, matching prior/proposal
+and prior temperature 1. The mutation setup satisfies these assumptions.
+The margin schedule remains independently selectable, including positive and zero.
+
+Metrics include `teacher_reference_mass_min/max/ess` before marginalization;
+`teacher_weight_ess` and `teacher_max_weight` describe the candidate marginal.
+`teacher_selected_score_mean` still averages raw probabilities over uniformly
+weighted references, not references sampled according to global row mass.
+Config/metadata record global normalization; main ICON plots exclude these runs.
+Use `--ablation normalization` to compare positive-margin ICON with global mode.
+
+```powershell
+python -u main.py --algorithm classifier-ct-nll --teacher-conditioning global --teacher-prior mutation --teacher-proposal mutation --teacher-mutation-eps 0.075 --classifier-min-distance 0 --margin-mode positive --problem qubo --n 128 --epistasis 5 --instance 1 --budget 10000 --dedup-evaluations off --device cuda:0 --seed 0
+```
+
 Set `--teacher-mutation-scope own-anchor` to restrict each anchor to the
 candidates mutated from that same anchor. The total panel size stays
 `--teacher-candidates`; candidates are allocated as evenly as possible, with

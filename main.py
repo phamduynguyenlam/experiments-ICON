@@ -167,6 +167,13 @@ class Config:
 
 
     def validate(self):
+        if self.teacher_conditioning=='global':
+            if (self.algorithm!='classifier-ct-nll' or self.classifier_type!='pairwise'
+                    or self.teacher_mutation_scope!='shared' or self.teacher_score_transform!='exponential'
+                    or self.teacher_prob_floor!=0 or self.teacher_prior!=self.teacher_proposal
+                    or self.teacher_prior_temperature!=1):
+                raise ValueError('Global teacher requires classifier-ct-nll, pairwise classifier, shared panel, '
+                                 'exponential score, teacher-prob-floor 0, matching prior/proposal and prior temperature 1')
         if self.teacher_conditioning=='marginal':
             if (self.algorithm!='classifier-ct-nll' or self.classifier_type!='pairwise'
                     or self.teacher_mutation_scope!='shared' or self.teacher_score_transform!='exponential'
@@ -440,7 +447,7 @@ class Config:
 
 
 CHOICES = {
-    'teacher_conditioning': ('reference','marginal'),
+    'teacher_conditioning': ('reference','marginal','global'),
     'classifier_pair_sampling': ('history','mixed-recent'),
     'teacher_mutation_scope': ('shared','own-anchor'),
     'classifier_distance_mode': ('label','train-filter'),

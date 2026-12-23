@@ -37,7 +37,7 @@ distance ablations):
 python plot.py runs --problem qubo --ablation all --show
 ```
 
-`--ablation` accepts `margin`, `batch-mean`, `acquisition`, `marginal`, or
+`--ablation` accepts `margin`, `batch-mean`, `acquisition`, `marginal`, `normalization`, or
 `all`. Problems are `qubo`, `nk128k4`, `nk128k5`, and `nasbench101`.
 Figures and selection manifests go directly into `figures/`. `all` skips
 groups without matched completed runs. Acquisition variants may also differ

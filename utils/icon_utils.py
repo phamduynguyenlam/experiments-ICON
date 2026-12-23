@@ -163,4 +163,13 @@ def policy_metadata(policy, config):
             teacher_reference_count=config.batch_size,
             teacher_weight='exp-beta-mean-probability-with-prior-proposal-correction',
             teacher_score_diagnostic='teacher_selected_score_mean-is-raw-per-reference-probability')
+    if config.teacher_conditioning=='global':
+        result.update(teacher_conditioning='global',
+            teacher_target='prior-times-mean-exp-beta-pairwise-probability',
+            teacher_reference='current-fresh-generation-batch-with-draw-multiplicity',
+            teacher_normalization='global-reference-candidate-softmax',
+            teacher_weight='candidate-marginal-of-global-exp-beta-probability',
+            teacher_endpoint_sampling='B-times-K-iid-draws-from-candidate-marginal-per-update',
+            teacher_score_diagnostic='teacher_selected_score_mean-is-raw-probability-averaged-over-uniform-references',
+            teacher_objective_interpretation='no-log-target-ablation-not-exact-joint-PPO-NLL-optimization')
     return result
