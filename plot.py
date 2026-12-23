@@ -171,6 +171,7 @@ PLOT_COLORS = {'ICON d_H=0':'#1465b3',
                   'ICON':'#1465b3','Margin 0':'#d95f02','Batch mean':'#7570b3',
                   'Acquisition-PPO':'#e7298a','Acquisition-NLL':'#1b9e77',
                   'Reference, margin 0':'#1465b3','Marginal, margin 0':'#d95f02',
+                  'No-log (global)':'#d95f02',
                   'CMAL3':'#d95f02','DiscreteLengler2OnePlusOne':'#7570b3',
                   'NGOpt':'#1b9e77','RF1MetaModelLogNormal':'#e7298a',
                   'MIMIC':'#1b9e77','LPCMA':'#d95f02','VLPCMA':'#7570b3'}
@@ -269,6 +270,7 @@ ABLATION_GROUPS = {
     'batch-mean': ('ICON','Batch mean'),
     'acquisition': ('ICON','Acquisition-NLL','Acquisition-PPO'),
     'marginal': ('Reference, margin 0','Marginal, margin 0'),
+    'normalization': ('ICON','No-log (global)'),
 }
 
 
@@ -295,9 +297,11 @@ def ablation_method(config, panel, group):
     if algorithm!='classifier-ct-nll':
         return None
     if group=='marginal':
-        if kind=='pairwise' and margin=='zero':
+        if kind=='pairwise' and margin=='zero' and conditioning in ('reference','marginal'):
             return 'Marginal, margin 0' if conditioning=='marginal' else 'Reference, margin 0'
         return None
+    if group=='normalization' and kind=='pairwise' and margin=='positive' and conditioning=='global':
+        return 'No-log (global)'
     if conditioning!='reference':
         return None
     if kind=='pairwise' and margin=='positive':

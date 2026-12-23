@@ -16,7 +16,8 @@ from .trainer import train_replay, train_teacher, train_sequential_nll
 TEACHER_FIELDS = ('teacher_pool_draws','teacher_pool_unique','teacher_valid_anchors','teacher_archive_unique',
     'teacher_pool_seconds','teacher_pool_scoring_seconds','teacher_candidate_novel_fraction',
     'teacher_weight_ess','teacher_max_weight','teacher_target_kl',
-    'teacher_reference_count','teacher_marginal_score_mean','teacher_marginal_score_min','teacher_marginal_score_max')
+    'teacher_reference_count','teacher_marginal_score_mean','teacher_marginal_score_min','teacher_marginal_score_max',
+    'teacher_reference_mass_min','teacher_reference_mass_max','teacher_reference_mass_ess')
 AUDIT_FIELDS = ('teacher_audit_pairs','teacher_audit_correct','teacher_audit_accuracy',
     'teacher_audit_improvement_rate','teacher_audit_oracle_evaluations')
 DEDUP_FIELDS = ('dedup_archive_size','dedup_duplicates_initial','dedup_replaced','dedup_remaining',
