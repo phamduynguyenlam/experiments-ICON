@@ -10,7 +10,7 @@ NK_128_SELECTED_SEEDS = {4: (0, 2, 3, 4, 8), 5: (1, 2, 3, 8, 9)}
 
 def resolve_instance_source(config):
     """Resolve the instance source for loading and run metadata."""
-    if config.problem in ('leadingones', 'jump'):
+    if config.problem == 'leadingones':
         return 'analytic'
     if config.instance_path or config.problem == 'nasbench101':
         return 'file'

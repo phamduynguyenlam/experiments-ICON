@@ -7,7 +7,6 @@ or support resume.
 
 | Option | Purpose |
 | --- | --- |
-| `--algorithm replay-ct-nll` | Fresh PPO and sampled empirical replay NLL |
 | `--algorithm teacher-nll` | Sampled classifier endpoints and prefix KL |
 | `--algorithm classifier-ct-nll` | Fresh PPO, exponential classifier endpoint NLL and one fresh-prefix KL |
 | `--algorithm sequential-ct-nll` | PPO phase, then a separate NLL phase using a post-PPO candidate panel |
@@ -41,7 +40,7 @@ prefix KL directly. It skips classifier construction and fitting, candidate
 sampling, teacher scoring, audit evaluation and endpoint NLL computation.
 | `--classifier-distance-panel-quantile q` | Needs a minimum distance (`--classifier-min-distance` or adaptive). Caps D at the floor of the q-quantile of candidate-anchor Hamming distances on the latest teacher panel, so D never exceeds what the panel can reach. The pair head then also receives `D/n`. `metrics.csv` adds `transfer_classifier_scheduled_distance` and `transfer_classifier_panel_distance_cap` |
 | `--teacher-best-neighbors` | sequential-ct-nll pairwise classifier teacher: append all unevaluated Hamming-1 neighbours of the best solution (every alternative category per variable) to the teacher panel |
-| `--debug` | Enable detailed timing and replay update/GPU profiling; disabled by default |
+| `--debug` | Enable detailed component timing; disabled by default |
 
 ## Evaluation deduplication
 
@@ -68,7 +67,7 @@ behavior made that is already in the archive (and was replaced for
 evaluation) is appended to the generator update with its first measured
 fitness, at no FE cost; each occurrence is kept, so the update sees what the
 unrestricted behavior proposed. Rank rewards, PPO ratios, KL and teacher anchors
-use the augmented batch. The replay buffer, margin schedule and classifier
+use the augmented batch. The classifier history and margin schedule
 archive still receive only the evaluated rows. For acquisition algorithms the
 unrestricted teacher selection is drawn first (as without dedup) and its
 archived picks are reused; the evaluated picks come from the masked teacher on
@@ -82,20 +81,13 @@ For `sequential-ct-nll`, the default exponential teacher score power is 5;
 other algorithms retain their existing default of 10.
 
 
-Margin defaults (all new runs): classifier and empirical replay use a frozen
-warmup fitness range R0 and tau = max(1e-8, k R0), with k decreasing linearly
-from 0.05 to 0.01 after warmup until the FE budget is exhausted. This halves
-the previous classifier range scale (0.10 to 0.02); replay previously used zero.
-Warmup/no-range/constant-range margins use the positive floor, not zero. NAS
-invalid zero rewards do not contribute to R0. The current round never changes
-its own reference range or margin. Replay uses strict fitness > anchor + tau;
-pairwise classifiers use the same strict f(x) > f(anchor) + tau label.
+Margin defaults: classifiers use a frozen warmup fitness range with a strictly
+positive schedule from 0.05 to 0.01 of that range. `--margin-mode zero` disables
+that margin; `negative-after-fe` switches its sign at the configured FE.
+`--classifier-margin-schedule warmup-range|fixed` selects the classifier schedule.
+The sequential empirical indicator uses the same configured margin.
 
-`--margin-start-fraction`, `--margin-end-fraction` and `--margin-floor` configure
-the shared scale. `--transfer-margin-schedule warmup-range|fixed|retained-mass`
-controls replay; `--classifier-margin-schedule warmup-range|fixed` controls the
-classifier. Existing fixed/retained-mass schedules remain selectable; the
-positive floor applies to their effective cutoff as well. Explicit
+The positive floor applies to effective cutoffs as well. Explicit
 `--margin-floor 0` allows zero-margin ablations. Start a new run to use the
 current margin defaults.
 

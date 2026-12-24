@@ -19,19 +19,18 @@ def make_policy(config, alphabet_size, device='cpu'):
 
 
 def policy_metadata(policy, config):
-    replay = config.algorithm=='replay-ct-nll'
     hybrid = config.algorithm in ('classifier-ct-nll','sequential-ct-nll')
     result = dict(architecture_id=ARCHITECTURE,policy_arch='continuous-ar',
         algorithm=config.algorithm,objective=config.algorithm,
         objective_id=config.algorithm+('-v3' if config.algorithm=='sequential-ct-nll' else '-v2'),
         parameter_count=policy.parameter_counts()['total'],action_sizes=policy.action_sizes,
-        ratio_scope='per-variable' if replay or hybrid else 'none',kl_direction='behavior||live',
-        kl_reduction='mean-variables-mean-batch' if replay or hybrid else 'sum-variables-mean-batch',
-        nll_reduction='mean-variables-mean-endpoints' if replay or hybrid else 'sum-variables-mean-endpoints',
+        ratio_scope='per-variable' if hybrid else 'none',kl_direction='behavior||live',
+        kl_reduction='mean-variables-mean-batch' if hybrid else 'sum-variables-mean-batch',
+        nll_reduction='mean-variables-mean-endpoints' if hybrid else 'sum-variables-mean-endpoints',
         improvement_convention='>',
-        effective_reward=config.reward if replay or hybrid else 'classifier-teacher',
+        effective_reward=config.reward if hybrid else 'classifier-teacher',
         effective_baseline='none',
-        warmup_kl_reduction='mean-variables-mean-batch' if not replay and config.teacher_warmup_actor=='fresh-ppo' else None,
+        warmup_kl_reduction='mean-variables-mean-batch' if config.teacher_warmup_actor=='fresh-ppo' else None,
         order='fixed-natural',fresh_ppo_scope='all-rounds-including-warmup')
     if hybrid:
         result.update(teacher_target='behavior-times-exp-beta-classifier',

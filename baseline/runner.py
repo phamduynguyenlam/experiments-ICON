@@ -40,7 +40,7 @@ def run(args, family='nevergrad'):
     results = []
     for instance in range(args.instance,args.instance+args.instances):
         settings = type(args)(**{**vars(args),'instance':instance})
-        config = Config(algorithm='replay-ct-nll',problem=args.problem,n=args.n,epistasis=args.epistasis,
+        config = Config(algorithm='classifier-ct-nll',problem=args.problem,n=args.n,epistasis=args.epistasis,
                         instance=str(instance),instance_path=args.instance_path,seed=args.seed)
         benchmark = make_benchmark(config)
         sizes = tuple(getattr(benchmark,'action_sizes',None) or (benchmark.alphabet_size,)*args.n)

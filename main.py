@@ -1,4 +1,4 @@
-"""Configuration and CLI for the two ICON training algorithms."""
+"""Configuration and CLI for ICON and its retained ablations."""
 import os
 os.environ.setdefault('KMP_DUPLICATE_LIB_OK', 'TRUE')
 
@@ -41,20 +41,7 @@ class Config:
     utility_scale: float = 200.
     grad_clip: float = 10.
     debug: bool = False
-    replay_pool_size: int = 512
-    replay_capacity: int = 128
-    replay_topk: int = 64
-    replay_selection: str = 'top'
-    replay_temperature: float = .5
     replay_coef: float = 1.
-    transfer_teacher_normalization: str = 'rank'
-    transfer_density_lambda: float = 0.
-    transfer_density_bandwidth: float = 4.
-    transfer_margin_schedule: str = 'auto'
-    transfer_margin_retain: float = .8
-    transfer_margin_anchor_fraction: float = .8
-    transfer_margin_rise: float = .2
-    transfer_margin_warmup_fe: int = 200
     margin_start_fraction: float = .05
     margin_end_fraction: float = .01
     margin_floor: float = 1e-8
@@ -117,7 +104,7 @@ class Config:
     def __post_init__(self):
         if self.sequential_nll_epochs is None:
             self.sequential_nll_epochs = self.ppo_epochs
-        compact = ('replay-ct-nll','classifier-ct-nll','sequential-ct-nll',*ACQUISITION_ALGORITHMS)
+        compact = ('classifier-ct-nll','sequential-ct-nll',*ACQUISITION_ALGORITHMS)
         if self.hidden is None:
             self.hidden = 20 if self.algorithm in compact else 64
         if self.layers is None:
@@ -153,8 +140,6 @@ class Config:
                 self.teacher_score_power = 1.
         if self.teacher_prob_floor is None:
             self.teacher_prob_floor = (.0001 if self.classifier_type=='threshold' else 0.) if self.algorithm=='teacher-nll' else 0.
-        if self.transfer_margin_schedule=='auto':
-            self.transfer_margin_schedule = 'fixed' if self.transfer_delta else 'warmup-range'
         if self.classifier_margin_schedule=='auto':
             self.classifier_margin_schedule = 'fixed' if self.transfer_delta else 'warmup-range'
         if self.classifier_type in ('history-max','history-mean','batch-mean'):
@@ -186,7 +171,7 @@ class Config:
         if self.classifier_pair_sampling=='mixed-recent':
             if (self.classifier_type!='pairwise' or self.classifier_signal!='fitness'
                     or self.classifier_distance_mode!='train-filter' or self.classifier_distance_schedule!='fixed'
-                    or self.algorithm=='replay-ct-nll' or self.classifier_min_distance<1):
+                    or self.classifier_min_distance<1):
                 raise ValueError('mixed-recent requires pairwise fitness train-filter and fixed positive distance')
             if self.classifier_recent_window<2 or self.classifier_batch_size<2 or self.classifier_batch_size%2:
                 raise ValueError('mixed-recent requires recent window >=2 and positive even classifier batch size')
@@ -202,7 +187,6 @@ class Config:
                 self.classifier_type=='pairwise' and self.classifier_signal=='fitness'
                 and self.classifier_min_distance>0 and self.classifier_distance_schedule in ('fixed','stall-increment')
                 and not self.classifier_distance_panel_quantile
-                and self.algorithm!='replay-ct-nll'
                 and (self.algorithm!='sequential-ct-nll' or self.sequential_teacher=='classifier')):
             raise ValueError('train-filter requires a pairwise fitness classifier with fixed positive min distance')
         if (isinstance(self.teacher_prior_temperature,bool) or not isinstance(self.teacher_prior_temperature,(int,float))
@@ -215,10 +199,6 @@ class Config:
         if (not all(math.isfinite(x) for x in (self.margin_start_fraction,self.margin_end_fraction,self.margin_floor))
                 or not 0 < self.margin_end_fraction <= self.margin_start_fraction or self.margin_floor<0):
             raise ValueError('Invalid positive margin scale')
-        if self.transfer_margin_warmup_fe<0:
-            raise ValueError('Margin warmup FE must be nonnegative')
-        if self.transfer_margin_schedule=='warmup-range' and self.transfer_delta:
-            raise ValueError('Use fixed replay margin schedule with nonzero transfer delta')
         if self.acquisition_warmup_update!='skip' and self.algorithm not in ACQUISITION_ALGORITHMS:
             raise ValueError('acquisition-warmup-update applies only to acquisition algorithms')
         if (not math.isfinite(self.classifier_distance_panel_quantile)
@@ -239,10 +219,10 @@ class Config:
                              'pairwise classifier teacher')
         if type(self.classifier_min_distance) is not int or not 0<=self.classifier_min_distance<=self.n:
             raise ValueError('classifier-min-distance must be an integer in [0, n]')
-        if self.classifier_min_distance and (self.algorithm=='replay-ct-nll' or self.classifier_type!='pairwise'):
+        if self.classifier_min_distance and (self.classifier_type!='pairwise'):
             raise ValueError('classifier-min-distance requires a pairwise classifier')
         if self.classifier_distance_schedule=='adaptive':
-            if self.algorithm=='replay-ct-nll' or self.classifier_type!='pairwise':
+            if self.classifier_type!='pairwise':
                 raise ValueError('Adaptive classifier distance requires a pairwise classifier')
             if self.classifier_min_distance:
                 raise ValueError('Adaptive classifier distance sets D itself; leave classifier-min-distance at 0')
@@ -254,7 +234,7 @@ class Config:
             if type(self.classifier_distance_stall_fe) is not int or self.classifier_distance_stall_fe<1:
                 raise ValueError('classifier-distance-stall-fe must be a positive integer')
         if self.classifier_distance_schedule=='stall-increment':
-            if (self.classifier_type!='pairwise' or self.algorithm=='replay-ct-nll'
+            if (self.classifier_type!='pairwise'
                     or self.classifier_min_distance<1 or self.classifier_distance_mode!='train-filter'):
                 raise ValueError('stall-increment requires pairwise train-filter with positive min distance')
             if type(self.classifier_distance_stall_rounds) is not int or self.classifier_distance_stall_rounds<1:
@@ -281,8 +261,8 @@ class Config:
             raise ValueError('Seeds must lie in [0, 2**32)')
         if self.problem in ('nk','nk3') and not 0<=self.epistasis<self.n:
             raise ValueError('NK epistasis must satisfy 0 <= K < n')
-        if self.problem in ('leadingones','jump') and (str(self.instance)!='0' or self.instance_path):
-            raise ValueError('LeadingOnes/Jump use analytic instance 0 and do not accept instance-path')
+        if self.problem=='leadingones' and (str(self.instance)!='0' or self.instance_path):
+            raise ValueError('LeadingOnes use analytic instance 0 and do not accept instance-path')
         if self.problem=='nasbench101' and (self.n!=26 or str(self.instance)!='0'):
             raise ValueError('NAS-Bench-101 requires --n 26 and instance 0')
         if self.problem=='bot' and (self.bot_k<2 or self.n%self.bot_k or self.bot_modes<1):
@@ -294,61 +274,45 @@ class Config:
             raise ValueError('own-anchor mutation needs teacher-candidates >= batch-size')
         if not math.isfinite(self.teacher_mutation_eps) or not 0<=self.teacher_mutation_eps<=1:
             raise ValueError('teacher-mutation-eps must be in [0, 1]')
-        if self.algorithm=='replay-ct-nll' and (mutation or self.teacher_mutation_eps!=.05):
-            raise ValueError('Mutation teacher only applies to sequential-ct-nll and classifier-ct-nll')
-        if self.algorithm=='replay-ct-nll':
-            if not self.replay_pool_size>=self.replay_capacity>=1:
-                raise ValueError('Replay requires pool size >= capacity >= 1')
-            if self.replay_selection=='diverse' and not self.replay_capacity>=self.replay_topk>=1:
-                raise ValueError('Diverse replay requires capacity >= topk >= 1')
-            for name in ('replay_temperature','transfer_density_bandwidth','transfer_density_lambda'):
-                value = getattr(self,name)
-                if not math.isfinite(value) or value<0 or (name!='transfer_density_lambda' and value==0):
-                    raise ValueError(f'Invalid {name}')
-            if self.transfer_margin_schedule=='retained-mass' and (
-                self.transfer_delta or self.transfer_margin_warmup_fe<0 or not all(0<x<=1 for x in
-                    (self.transfer_margin_retain,self.transfer_margin_anchor_fraction,self.transfer_margin_rise))):
-                raise ValueError('Invalid retained-mass margin settings')
-        else:
-            if mutation:
-                if (self.teacher_prior!='mutation' or self.teacher_proposal!='mutation'
-                        or self.algorithm not in ('sequential-ct-nll','classifier-ct-nll',*ACQUISITION_ALGORITHMS)
-                        or self.classifier_type not in ('pairwise','history-max','history-mean','batch-mean')
-                        or self.algorithm=='sequential-ct-nll' and self.sequential_teacher!='classifier'
-                        or self.teacher_perturb_candidates
-                        or self.teacher_best_neighbors or self.teacher_prior_temperature!=1):
-                    raise ValueError('Mutation teacher requires matching mutation prior/proposal, pairwise or history classifier, '
-                                     'fixed-order no-latent policy, and no kernel or extra candidates')
-            elif self.algorithm=='sequential-ct-nll' and (self.teacher_prior!='behavior' or self.teacher_proposal!='behavior'):
-                raise ValueError('Sequential teacher requires matching behavior prior/proposal unless mutation is selected')
-            if not mutation and self.teacher_mutation_eps!=.05:
-                raise ValueError('teacher-mutation-eps only applies to mutation teacher')
-            if self.algorithm in ACQUISITION_ALGORITHMS:
-                if self.teacher_prior!=self.teacher_proposal or self.teacher_prior not in ('behavior','uniform','mutation'):
-                    raise ValueError('Acquisition prior and proposal must match: behavior, uniform or mutation')
-                if self.classifier_type!='pairwise':
-                    raise ValueError('Acquisition scores anchor-candidate pairs; use --classifier-type pairwise')
-                if self.reward!='rank':
-                    raise ValueError('Acquisition updates use signed ranks of true endpoint fitness')
-            if self.algorithm=='sequential-ct-nll' and self.replay_coef<=0:
-                raise ValueError('Sequential NLL requires positive replay-coef')
-            if self.algorithm=='classifier-ct-nll' and self.teacher_warmup_actor!='fresh-ppo':
-                raise ValueError('classifier-ct-nll keeps fresh PPO during classifier warmup')
-            if self.classifier_type=='pairwise' and self.classifier_signal!='fitness':
-                raise ValueError('Pairwise classifier uses raw-fitness labels')
-            if self.classifier_margin_schedule=='warmup-range' and self.transfer_delta:
-                raise ValueError('Use fixed classifier margin schedule with a nonzero transfer delta')
-            if self.classifier_signal=='rank' and (self.transfer_delta or self.classifier_rank_window<1 or
-                    not all(0<=x<=1 for x in (self.classifier_rank_rho,self.classifier_rank_kappa))):
-                raise ValueError('Invalid classifier rank settings')
-            if min(self.classifier_hidden,self.classifier_steps,self.classifier_batch_size,self.teacher_candidates)<1:
-                raise ValueError('Classifier sizes, steps and candidate count must be positive')
-            if self.classifier_warmup_fe<0 or not math.isfinite(self.classifier_lr) or self.classifier_lr<=0:
-                raise ValueError('Invalid classifier warmup or learning rate')
-            if not 0<=self.teacher_prob_floor<=1 or not math.isfinite(self.teacher_score_power) or self.teacher_score_power<=0:
-                raise ValueError('Invalid teacher probability floor or score exponent')
-            if self.teacher_proposal=='mixture' and not 0<self.teacher_uniform_prob<1:
-                raise ValueError('Mixture proposal requires uniform probability in (0, 1)')
+        if mutation:
+            if (self.teacher_prior!='mutation' or self.teacher_proposal!='mutation'
+                    or self.algorithm not in ('sequential-ct-nll','classifier-ct-nll',*ACQUISITION_ALGORITHMS)
+                    or self.classifier_type not in ('pairwise','history-max','history-mean','batch-mean')
+                    or self.algorithm=='sequential-ct-nll' and self.sequential_teacher!='classifier'
+                    or self.teacher_perturb_candidates
+                    or self.teacher_best_neighbors or self.teacher_prior_temperature!=1):
+                raise ValueError('Mutation teacher requires matching mutation prior/proposal, pairwise or history classifier, '
+                                 'fixed-order no-latent policy, and no kernel or extra candidates')
+        elif self.algorithm=='sequential-ct-nll' and (self.teacher_prior!='behavior' or self.teacher_proposal!='behavior'):
+            raise ValueError('Sequential teacher requires matching behavior prior/proposal unless mutation is selected')
+        if not mutation and self.teacher_mutation_eps!=.05:
+            raise ValueError('teacher-mutation-eps only applies to mutation teacher')
+        if self.algorithm in ACQUISITION_ALGORITHMS:
+            if self.teacher_prior!=self.teacher_proposal or self.teacher_prior not in ('behavior','uniform','mutation'):
+                raise ValueError('Acquisition prior and proposal must match: behavior, uniform or mutation')
+            if self.classifier_type!='pairwise':
+                raise ValueError('Acquisition scores anchor-candidate pairs; use --classifier-type pairwise')
+            if self.reward!='rank':
+                raise ValueError('Acquisition updates use signed ranks of true endpoint fitness')
+        if self.algorithm=='sequential-ct-nll' and self.replay_coef<=0:
+            raise ValueError('Sequential NLL requires positive replay-coef')
+        if self.algorithm=='classifier-ct-nll' and self.teacher_warmup_actor!='fresh-ppo':
+            raise ValueError('classifier-ct-nll keeps fresh PPO during classifier warmup')
+        if self.classifier_type=='pairwise' and self.classifier_signal!='fitness':
+            raise ValueError('Pairwise classifier uses raw-fitness labels')
+        if self.classifier_margin_schedule=='warmup-range' and self.transfer_delta:
+            raise ValueError('Use fixed classifier margin schedule with a nonzero transfer delta')
+        if self.classifier_signal=='rank' and (self.transfer_delta or self.classifier_rank_window<1 or
+                not all(0<=x<=1 for x in (self.classifier_rank_rho,self.classifier_rank_kappa))):
+            raise ValueError('Invalid classifier rank settings')
+        if min(self.classifier_hidden,self.classifier_steps,self.classifier_batch_size,self.teacher_candidates)<1:
+            raise ValueError('Classifier sizes, steps and candidate count must be positive')
+        if self.classifier_warmup_fe<0 or not math.isfinite(self.classifier_lr) or self.classifier_lr<=0:
+            raise ValueError('Invalid classifier warmup or learning rate')
+        if not 0<=self.teacher_prob_floor<=1 or not math.isfinite(self.teacher_score_power) or self.teacher_score_power<=0:
+            raise ValueError('Invalid teacher probability floor or score exponent')
+        if self.teacher_proposal=='mixture' and not 0<self.teacher_uniform_prob<1:
+            raise ValueError('Mixture proposal requires uniform probability in (0, 1)')
         return self
 
 
@@ -364,54 +328,37 @@ class Config:
         if self.algorithm!='acquisition-nll':
             settings.pop('acquisition_nll_beta')
             settings.pop('acquisition_nll_reference_size')
-        if self.algorithm=='replay-ct-nll':
-            for name in tuple(settings):
-                if name.startswith(('teacher_','classifier_')):
-                    settings.pop(name)
-            if self.replay_selection=='top':
-                settings.pop('replay_topk')
-            if not self.transfer_density_lambda:
-                settings.pop('transfer_density_bandwidth')
-            if self.transfer_margin_schedule!='retained-mass':
-                for name in ('transfer_margin_retain','transfer_margin_anchor_fraction','transfer_margin_rise'):
-                    settings.pop(name)
-            if self.transfer_margin_schedule=='fixed':
-                settings.pop('transfer_margin_warmup_fe')
+        if self.algorithm not in ('classifier-ct-nll','sequential-ct-nll'):
+            settings.pop('replay_coef')
+        if self.teacher_proposal!='mixture':
+            settings.pop('teacher_uniform_prob')
+        if self.teacher_proposal!='mutation':
+            settings.pop('teacher_mutation_eps',None)
+        if self.teacher_score_transform=='identity':
+            settings.pop('teacher_score_power')
+        if self.teacher_prior_temperature==1:
+            # Untempered target: keep earlier run tags and config files unchanged.
+            settings.pop('teacher_prior_temperature')
+        if self.classifier_signal!='rank':
+            for name in ('classifier_rank_window','classifier_rank_rho','classifier_rank_kappa'):
+                settings.pop(name)
+        if not self.classifier_min_distance:
+            # Off: keep earlier run tags and config files unchanged.
+            settings.pop('classifier_min_distance')
+        if self.classifier_distance_schedule=='fixed':
+            for name in ('classifier_distance_schedule','classifier_distance_step_fraction',
+                         'classifier_distance_max_fraction','classifier_distance_fe_fraction',
+                         'classifier_distance_stall_fe','classifier_distance_stall_rounds'):
+                settings.pop(name)
+        elif self.classifier_distance_schedule=='stall-increment':
+            for name in ('classifier_distance_step_fraction','classifier_distance_max_fraction',
+                         'classifier_distance_fe_fraction','classifier_distance_stall_fe'):
+                settings.pop(name)
         else:
-            for name in tuple(settings):
-                if (name.startswith(('replay_','transfer_density_','transfer_margin_'))
-                        and not (self.algorithm in ('classifier-ct-nll','sequential-ct-nll') and name=='replay_coef')) or name in (
-                        'transfer_teacher_normalization',):
-                    settings.pop(name)
-            if self.teacher_proposal!='mixture':
-                settings.pop('teacher_uniform_prob')
-            if self.teacher_proposal!='mutation':
-                settings.pop('teacher_mutation_eps',None)
-            if self.teacher_score_transform=='identity':
-                settings.pop('teacher_score_power')
-            if self.teacher_prior_temperature==1:
-                # Untempered target: keep earlier run tags and config files unchanged.
-                settings.pop('teacher_prior_temperature')
-            if self.classifier_signal!='rank':
-                for name in ('classifier_rank_window','classifier_rank_rho','classifier_rank_kappa'):
-                    settings.pop(name)
-            if not self.classifier_min_distance:
-                # Off: keep earlier run tags and config files unchanged.
-                settings.pop('classifier_min_distance')
-            if self.classifier_distance_schedule=='fixed':
-                for name in ('classifier_distance_schedule','classifier_distance_step_fraction',
-                             'classifier_distance_max_fraction','classifier_distance_fe_fraction',
-                             'classifier_distance_stall_fe','classifier_distance_stall_rounds'):
-                    settings.pop(name)
-            elif self.classifier_distance_schedule=='stall-increment':
-                for name in ('classifier_distance_step_fraction','classifier_distance_max_fraction',
-                             'classifier_distance_fe_fraction','classifier_distance_stall_fe'):
-                    settings.pop(name)
-            else:
-                settings.pop('classifier_distance_stall_rounds')
-            if self.teacher_warmup_actor=='skip' and self.algorithm=='teacher-nll':
-                for name in ('ppo_clip','ppo_entropy_coef','surrogate_clipping','reward','utility_scale'):
-                    settings.pop(name)
+            settings.pop('classifier_distance_stall_rounds')
+        if self.teacher_warmup_actor=='skip' and self.algorithm=='teacher-nll':
+            for name in ('ppo_clip','ppo_entropy_coef','surrogate_clipping','reward','utility_scale'):
+                settings.pop(name)
         if self.algorithm in ACQUISITION_ALGORITHMS:
             # One endpoint per anchor, no audit, no separate fresh actor or replay coefficient.
             for name in ('transfer_samples','teacher_warmup_actor','teacher_audit','fresh_ppo_coef',
@@ -452,17 +399,14 @@ CHOICES = {
     'teacher_mutation_scope': ('shared','own-anchor'),
     'classifier_distance_mode': ('label','train-filter'),
     'margin_mode': ('positive','zero','negative-after-fe'),
-    'algorithm': ('replay-ct-nll','teacher-nll','classifier-ct-nll','sequential-ct-nll',*ACQUISITION_ALGORITHMS),
+    'algorithm': ('teacher-nll','classifier-ct-nll','sequential-ct-nll',*ACQUISITION_ALGORITHMS),
     'acquisition_warmup_update': ('skip','train'),
     'dedup_evaluations': ('off','archive','reuse'),
     'classifier_distance_schedule': ('fixed','adaptive','stall-increment'),
     'sequential_teacher': ('classifier','empirical'),
-    'problem': ('qubo','nk','nk3','bot','nasbench101','leadingones','jump'),
+    'problem': ('qubo','nk','nk3','bot','nasbench101','leadingones'),
     'surrogate_clipping': ('on','off'),
     'reward': ('rank','raw'),
-    'replay_selection': ('top','diverse'),
-    'transfer_teacher_normalization': ('rank','elite-zscore','raw'),
-    'transfer_margin_schedule': ('auto','fixed','retained-mass','warmup-range'),
     'classifier_type': ('threshold','pairwise','history-max','history-mean','batch-mean'),
     'classifier_signal': ('fitness','rank'),
     'classifier_margin_schedule': ('auto','warmup-range','fixed'),

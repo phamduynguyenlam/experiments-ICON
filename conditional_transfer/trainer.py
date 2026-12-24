@@ -1,5 +1,4 @@
-"""Loss updates on frozen-generation prefixes and sampled replay endpoints."""
-from contextlib import nullcontext
+"""Loss updates on frozen-generation prefixes and sampled teacher endpoints."""
 from time import perf_counter
 
 import torch
@@ -7,7 +6,6 @@ import torch
 from utils.loss import fresh_actor_terms, fresh_prefix_kl, sampled_endpoint_nll
 from utils.optim import clip_joint_grad_norm
 from utils.rewards import rank_advantages
-from utils.update_profile import UpdateProfile
 from .improvement_teacher import joint_log_probs
 
 
@@ -35,29 +33,20 @@ def _actor_terms(live, old, X, advantages, config, *, diagnostics=True):
     return live.new_zeros(()),entropy,None,None
 
 
-def _step(loss, policy, optimizer, clip, profile=None):
-    with profile.stage('loss_finite_check') if profile else nullcontext():
-        if not torch.isfinite(loss):
-            raise FloatingPointError('Nonfinite policy loss')
-    with profile.stage('backward') if profile else nullcontext():
-        loss.backward()
-    with profile.stage('grad_clip') if profile else nullcontext():
-        norm = (clip_joint_grad_norm(policy.parameters(),clip,profile=profile) if profile else
-                clip_joint_grad_norm(policy.parameters(),clip))
-    with profile.stage('adam') if profile else nullcontext():
-        optimizer.step()
+def _step(loss, policy, optimizer, clip):
+    if not torch.isfinite(loss):
+        raise FloatingPointError('Nonfinite policy loss')
+    loss.backward()
+    norm = clip_joint_grad_norm(policy.parameters(),clip)
+    optimizer.step()
     return norm
 
 
-def train_replay(policy, optimizer, X, rewards, latents, old, config, transfer=None, *, warmup=False,
-                 ):
-    """Fresh actor and optional empirical replay; a zero actor coefficient also skips warmup."""
-    actor_coef = config.fresh_ppo_coef
-    if not actor_coef and transfer is None:
-        return 0,dict(policy_loss=0.,grad_norm=0.)
-    if not actor_coef:
-        advantages = None
-    elif config.reward=='rank':
+def train_fresh_ppo(policy, optimizer, X, rewards, latents, old, config, *, warmup=False):
+    """Fresh PPO and prefix KL; zero actor coefficient skips the entire warmup update."""
+    if not config.fresh_ppo_coef:
+        return 0, dict(policy_loss=0.,grad_norm=0.)
+    if config.reward=='rank':
         advantages = rank_advantages(rewards)
     elif len(rewards)>1:
         fitness = rewards.detach().double()
@@ -65,50 +54,28 @@ def train_replay(policy, optimizer, X, rewards, latents, old, config, transfer=N
     else:
         advantages = torch.zeros_like(rewards)
 
-    train_latents = latents
-    profile = None
-
     def losses():
-        with profile.stage('fresh_forward') if profile else nullcontext():
-            live = policy.action_logits(X,train_latents).log_softmax(-1)
-            actor,entropy,ratio,clip_fraction = _actor_terms(live,old,X,advantages,config)
-            kl = fresh_prefix_kl(live,old,sum_variables=False)
-            fresh = actor_coef*actor+config.ppo_kl_coef*kl
-            if config.ppo_entropy_coef:
-                fresh = fresh-config.ppo_entropy_coef*entropy
-        with profile.stage('replay_forward') if profile and transfer is not None else nullcontext():
-            nll = transfer.loss(policy) if transfer is not None else None
-        return fresh,actor,entropy,kl,ratio,clip_fraction,nll
+        live = policy.action_logits(X,latents).log_softmax(-1)
+        actor,entropy,ratio,clip_fraction = _actor_terms(live,old,X,advantages,config)
+        kl = fresh_prefix_kl(live,old,sum_variables=False)
+        loss = config.fresh_ppo_coef*actor+config.ppo_kl_coef*kl-config.ppo_entropy_coef*entropy
+        return loss,actor,entropy,kl,ratio,clip_fraction
 
     started = perf_counter() if config.debug else None
-    if config.debug and config.algorithm=='replay-ct-nll':
-        profile = UpdateProfile(X.device)
-    try:
-        for epoch in range(config.ppo_epochs):
-            optimizer.zero_grad(set_to_none=True)
-            fresh,_,_,_,_,_,nll = losses()
-            loss = fresh if nll is None else fresh+config.replay_coef*nll
-            norm = _step(loss,policy,optimizer,config.grad_clip,profile)
-            if profile:
-                profile.steps += 1
-    finally:
-        profile_metrics = profile.finish() if profile else {}
+    for _ in range(config.ppo_epochs):
+        optimizer.zero_grad(set_to_none=True)
+        norm = _step(losses()[0],policy,optimizer,config.grad_clip)
     with torch.no_grad():
-        fresh,actor,entropy,kl,ratio,clip_fraction,nll = losses()
-        weighted = 0. if nll is None else config.replay_coef*nll.item()
-        metrics = dict(policy_loss=fresh.item()+weighted,fresh_policy_loss=fresh.item(),
-            ppo_actor_loss=actor.item(),fresh_actor_weighted=actor_coef*actor.item(),
-            ppo_entropy=entropy.item(),entropy_bonus=config.ppo_entropy_coef*entropy.item(),
-            kl=kl.item(),kl_penalty=config.ppo_kl_coef*kl.item(),
-            grad_norm=norm.item(),ratio_mean=ratio.mean().item() if ratio is not None else None,
-            ratio_max=ratio.max().item() if ratio is not None else None,
-            ppo_clip_fraction=clip_fraction.item() if clip_fraction is not None else None)
-        if config.debug:
-            metrics['actor_update_seconds'] = perf_counter()-started
-        if nll is not None:
-            metrics.update(transfer_nll_before=transfer.old_nll,transfer_nll_after=nll.item(),
-                           transfer_loss_weighted=weighted)
-    return config.ppo_epochs,{**metrics,**profile_metrics}
+        loss,actor,entropy,kl,ratio,clip_fraction = losses()
+    metrics = dict(policy_loss=loss.item(),fresh_policy_loss=loss.item(),
+        ppo_actor_loss=actor.item(),fresh_actor_weighted=config.fresh_ppo_coef*actor.item(),
+        ppo_entropy=entropy.item(),entropy_bonus=config.ppo_entropy_coef*entropy.item(),
+        kl=kl.item(),kl_penalty=config.ppo_kl_coef*kl.item(),grad_norm=norm.item(),
+        ratio_mean=ratio.mean().item(),ratio_max=ratio.max().item(),
+        ppo_clip_fraction=clip_fraction.item() if clip_fraction is not None else None)
+    if config.debug:
+        metrics['actor_update_seconds'] = perf_counter()-started
+    return config.ppo_epochs,metrics
 
 
 def train_teacher(policy, optimizer, panel, X, latents, old, config, endpoint_rng, diagnostic_rng, rewards=None):

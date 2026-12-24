@@ -126,7 +126,7 @@ def algorithm_name(config):
     if config.get('type_strategy') in ('RL_EDA','RL-EDA'):
         fitness = config.get('instance_metadata',{}).get('fitness','')
         return 'RL-EDA (mean 3 repeats)' if 'mean' in fitness and 'repeat' in fitness else 'RL-EDA'
-    names = {'classifier-ct-nll':'ICON','replay-ct-nll':'CT-NLL',
+    names = {'classifier-ct-nll':'ICON',
              'teacher-nll':'Teacher-NLL','sequential-ct-nll':'Sequential CT-NLL',
              'acquisition-ppo':'Acquisition-PPO','acquisition-nll':'Acquisition-NLL'}
     return names.get(algorithm,algorithm or 'ICON')
@@ -141,7 +141,7 @@ def legend_labels(groups):
     fields = (('hidden','h'),('layers','L'),
               ('classifier_type','classifier'),('teacher_conditioning','conditioning'),
               ('margin_mode','margin'),('classifier_min_distance','d_H'),
-              ('teacher_score_power','beta'),('transfer_density_lambda','density'),
+              ('teacher_score_power','beta'),
               ('fresh_ppo_coef','PPO'),('replay_coef','NLL'),('teacher_proposal','proposal'))
     for name,keys in families.items():
         varying = [(field,title) for field,title in fields if len({
