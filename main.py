@@ -7,6 +7,7 @@ from dataclasses import asdict, dataclass, fields
 import math
 
 from benchmarks.catalog import resolve_instance_source
+from utils.mutation import default_mutation_epsilon
 
 
 ACQUISITION_ALGORITHMS = ('acquisition-ppo','acquisition-nll')
@@ -125,8 +126,16 @@ class Config:
         if self.teacher_prior is None:
             self.teacher_prior = 'mutation' if self.algorithm in ACQUISITION_ALGORITHMS else 'behavior'
         if self.teacher_mutation_eps is None:
-            self.teacher_mutation_eps = (.075 if self.algorithm in ACQUISITION_ALGORITHMS
-                                         and self.teacher_prior=='mutation' else .05)
+            if self.teacher_prior=='mutation' or self.teacher_proposal=='mutation':
+                if self.problem=='nasbench101':
+                    from benchmarks.nasbench101 import ACTION_SIZES
+                    sizes = ACTION_SIZES
+                else:
+                    cardinality = self.colors if self.problem=='graph-coloring' else 3 if self.problem=='nk3' else 2
+                    sizes = (cardinality,)*self.n
+                self.teacher_mutation_eps = default_mutation_epsilon(sizes)
+            else:
+                self.teacher_mutation_eps = .05
         if self.teacher_proposal is None:
             self.teacher_proposal = 'mutation' if self.teacher_prior=='mutation' else 'behavior'
         if self.classifier_type is None:
