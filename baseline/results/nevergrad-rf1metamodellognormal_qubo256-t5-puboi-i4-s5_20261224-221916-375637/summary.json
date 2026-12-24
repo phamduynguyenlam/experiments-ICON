@@ -1,0 +1,16 @@
+{
+  "fe": 10000,
+  "best": 2583.0,
+  "mean_reward": 2547.0,
+  "objective_evaluations": 10000,
+  "step": 10000,
+  "elapsed": 33.26782949990593,
+  "best_by_fe": {
+    "1000": 2075.0,
+    "2000": 2149.0,
+    "5000": 2367.0,
+    "10000": 2583.0
+  },
+  "out": "D:\\NguyenLam\\ICON\\baseline\\results\\nevergrad-rf1metamodellognormal_qubo256-t5-puboi-i4-s5_20261224-221916-375637",
+  "score_direction": "max"
+}
