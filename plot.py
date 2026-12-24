@@ -416,7 +416,7 @@ def curves(runs, table, x, y, out, prefix, bootstrap_samples, *, show=False, y_m
             legend_scores[labels_by_method[label]] = float(center[-1])
         style = dict(label=labels_by_method[label],linewidth=1.5,
                      color=curve_color(selected[0]['config']),
-                     linestyle='--' if algorithm_name(selected[0]['config'])=='ICON-C' else '-')
+                     linestyle='-')
         if smooth_nas:
             smoothed = pd.Series(center).rolling(5,center=True,min_periods=1).mean().to_numpy()
             smoothed[[0,-1]] = center[[0,-1]]

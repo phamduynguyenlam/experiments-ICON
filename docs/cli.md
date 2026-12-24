@@ -108,6 +108,6 @@ normalization automatically; conflicting conditioning flags are rejected.
 Marginal Conditioning cannot be launched. Its historical files remain intact
 but are excluded from new plots and reports. New names contain the variant,
 configuration hash, problem identity and timestamp; historical files are never
-renamed. ICON-C uses blue (#1465b3), dashed; ICON-G uses sky blue (#0086c9), solid.
+renamed. ICON-C uses blue (#1465b3); ICON-G uses sky blue (#0086c9). Both use solid lines.
 Main comparisons match the completed ICON-G instance/seed pairs across all
 methods when its sweep is partial; manifests record the exact shared pairs.
