@@ -1,0 +1,62 @@
+{
+  "algorithm": "RF1MetaModelLogNormal",
+  "problem": "qubo",
+  "colors": 4,
+  "n": 256,
+  "epistasis": 5,
+  "instance": "5",
+  "instances": 1,
+  "budget": 10000,
+  "log_every": 100,
+  "seed": 5,
+  "instance_path": null,
+  "out": "D:\\NguyenLam\\ICON\\baseline\\results\\nevergrad-rf1metamodellognormal_qubo256-t5-puboi-i5-s5_20261224-222516-692803",
+  "instance_id": "puboi_evo_n_256_t_5_i_5",
+  "instance_source": "rl-eda",
+  "instance_metadata": {
+    "convention": "-(2x-1)^T Q (2x-1)",
+    "puboi_metadata": {
+      "type": "puboi",
+      "date": "19:59:26 01/10/24 CET",
+      "generator": "a",
+      "author": "a",
+      "seed": 4,
+      "n": 256,
+      "size": [
+        64,
+        192
+      ],
+      "degree": [
+        8.0,
+        1.0
+      ],
+      "m": 6528,
+      "factor": 1.1125,
+      "p_function": [
+        0.25,
+        0.25,
+        0.25,
+        0.25
+      ],
+      "typeWeight": 0,
+      "shift": true,
+      "objective": "min",
+      "bound": -22846
+    },
+    "source_url": "https://github.com/GoudetOlivier/RL-EDA/blob/eabe59991cc974290e03cbdbcb69e6f4a17ba2f0/source_code/instances/QUBO/puboi_evo_n_256_t_5_i_5.json",
+    "upstream_commit": "eabe59991cc974290e03cbdbcb69e6f4a17ba2f0",
+    "source_sha256": "4fd5d3d38370f1ea4d4de1e890532170dc810310d61a35e3a507add9f3fb99b8",
+    "source_git_blob_sha1": "a2eb24ab8a023e21da6860c261ad8bd4db37ddfb",
+    "source": "D:\\NguyenLam\\ICON\\problems\\QUBO\\puboi_evo_n_256_t_5_i_5.txt",
+    "sha256": "e22b6eb51291d868ad71cd4b721033f35441d1d27ab06ca3be40f4669b04c545"
+  },
+  "baseline_family": "nevergrad",
+  "objective": "nevergrad",
+  "objective_id": "nevergrad-maximize-v1",
+  "score_direction": "max",
+  "optimizer_loss": "negative-fitness",
+  "mean_reward_scope": "current-evaluated-population",
+  "schema_version": 2,
+  "started_at": "2026-12-24T22:25:16.692803+07:00",
+  "time_zone": "Asia/Saigon"
+}
