@@ -1,0 +1,16 @@
+{
+  "fe": 10000,
+  "best": 0.7663783431053162,
+  "mean_reward": 0.7553769946098328,
+  "objective_evaluations": 10000,
+  "step": 10000,
+  "elapsed": 27.037107500014827,
+  "best_by_fe": {
+    "1000": 0.7212705016136169,
+    "2000": 0.7424004673957825,
+    "5000": 0.7661681771278381,
+    "10000": 0.7663783431053162
+  },
+  "out": "D:\\NguyenLam\\ICON\\baseline\\results\\nevergrad-neural1metamodellognormal_nk3128-k4-catalog-i2-s5_20261224-234956-468358",
+  "score_direction": "max"
+}
