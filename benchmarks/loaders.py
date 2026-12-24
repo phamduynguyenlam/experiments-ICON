@@ -144,7 +144,7 @@ def load_bot(path, n, k, modes):
 
 
 def make_benchmark(config):
-    if config.problem in ('leadingones', 'jump'):
+    if config.problem == 'leadingones':
         return DiscreteBenchmark(config.problem, config.n)
     if config.problem == "nasbench101":
         return NASBench101(config.instance_path or DEFAULT_INDEX,seed=config.seed)

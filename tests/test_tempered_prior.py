@@ -82,8 +82,7 @@ def test_empirical_panel_tempers_only_the_post_ppo_factor(tau):
 
 @pytest.mark.parametrize('overrides',[dict(teacher_prior_temperature=0.),dict(teacher_prior_temperature=-.5),
     dict(teacher_prior_temperature=1.5),dict(teacher_prior_temperature=float('nan')),
-    dict(algorithm='classifier-ct-nll',teacher_prior_temperature=.9),
-    dict(algorithm='replay-ct-nll',teacher_prior_temperature=.9)])
+    dict(algorithm='classifier-ct-nll',teacher_prior_temperature=.9)])
 def test_invalid_temperature_is_rejected(overrides):
     with pytest.raises(ValueError):
         Config(**{'algorithm':'sequential-ct-nll',**overrides}).validate()

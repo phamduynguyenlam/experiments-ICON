@@ -9,9 +9,7 @@ from benchmarks.bot import BOT_METRICS, OptimumCoverage
 from conditional_transfer.acquisition import ACQUISITION_ALGORITHMS, ACQUISITION_FIELDS, AcquisitionICON
 from conditional_transfer.classifier import (CLASSIFIER_FIELDS, DISTANCE_FIELDS, STALL_DISTANCE_FIELDS, EXTRA_CANDIDATE_FIELDS,
                                              PANEL_CAP_FIELDS)
-from conditional_transfer.margin import MARGIN_FIELDS
 from conditional_transfer.strategy import AUDIT_FIELDS, DEDUP_FIELDS, REUSE_FIELDS, TEACHER_FIELDS, ConditionalICON
-from conditional_transfer.teacher import REPLAY_FIELDS
 from conditional_transfer.trainer import LOSS_FIELDS, SEQUENTIAL_KL_FIELDS
 from utils.benchmark_protocol import REPORT_FES
 from utils.console_logging import progress_fields
@@ -19,7 +17,6 @@ from utils.logging_utils import (CSVLogger, EvaluationCounter, line, output_dire
                                  resolve_device, seed_all, write_json)
 from utils.icon_utils import policy_metadata
 from utils.run_naming import run_start_time
-from utils.update_profile import PROFILE_FIELDS
 
 
 METRICS = ('policy_arch','step','best','mean_reward','generator_updates','population_unique_fraction','elapsed',
@@ -65,30 +62,25 @@ def train_continuous(config, *, strategy_factory=None, extra_columns=(),
                'sequential_ppo_updates','sequential_nll_updates']
     if optimum is not None:
         columns += ['optimal_fitness','optimum_reached','first_optimum_fe']
-    if config.debug and config.algorithm=='replay-ct-nll':
-        columns += PROFILE_FIELDS
-    if strategy.classifier is None:
-        columns += [*REPLAY_FIELDS,*MARGIN_FIELDS]
-    else:
-        columns += [*CLASSIFIER_FIELDS,*TEACHER_FIELDS]
-        if config.teacher_proposal=='mutation':
-            columns += ['teacher_mutation_epsilon','teacher_mutation_source_unique',
-                        'teacher_mutation_changed_fraction','teacher_mutation_hamming_mean']
-            if config.teacher_mutation_scope=='own-anchor':
-                columns += ['teacher_mutation_candidates_per_anchor_min',
-                            'teacher_mutation_candidates_per_anchor_max']
-        if config.classifier_distance_schedule=='adaptive':
-            columns += DISTANCE_FIELDS
-        if config.classifier_distance_schedule=='stall-increment':
-            columns += STALL_DISTANCE_FIELDS
-        if config.classifier_distance_panel_quantile:
-            columns += PANEL_CAP_FIELDS
-        if config.teacher_perturb_candidates or config.teacher_best_neighbors:
-            columns += EXTRA_CANDIDATE_FIELDS
-        if config.algorithm in ACQUISITION_ALGORITHMS:
-            columns += ACQUISITION_FIELDS
-        if audit_benchmark is not None:
-            columns += [*AUDIT_FIELDS,'teacher_audit_oracle_evaluations_total']
+    columns += [*CLASSIFIER_FIELDS,*TEACHER_FIELDS]
+    if config.teacher_proposal=='mutation':
+        columns += ['teacher_mutation_epsilon','teacher_mutation_source_unique',
+                    'teacher_mutation_changed_fraction','teacher_mutation_hamming_mean']
+        if config.teacher_mutation_scope=='own-anchor':
+            columns += ['teacher_mutation_candidates_per_anchor_min',
+                        'teacher_mutation_candidates_per_anchor_max']
+    if config.classifier_distance_schedule=='adaptive':
+        columns += DISTANCE_FIELDS
+    if config.classifier_distance_schedule=='stall-increment':
+        columns += STALL_DISTANCE_FIELDS
+    if config.classifier_distance_panel_quantile:
+        columns += PANEL_CAP_FIELDS
+    if config.teacher_perturb_candidates or config.teacher_best_neighbors:
+        columns += EXTRA_CANDIDATE_FIELDS
+    if config.algorithm in ACQUISITION_ALGORITHMS:
+        columns += ACQUISITION_FIELDS
+    if audit_benchmark is not None:
+        columns += [*AUDIT_FIELDS,'teacher_audit_oracle_evaluations_total']
     if config.dedup_evaluations!='off':
         columns += DEDUP_FIELDS
     if config.dedup_evaluations=='reuse':

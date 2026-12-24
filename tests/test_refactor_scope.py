@@ -34,7 +34,7 @@ def test_zero_nll_coefficient_runs_only_fresh_ppo(monkeypatch):
     assert metrics['ppo_actor_loss'] is not None
 
 
-@pytest.mark.parametrize('algorithm',['replay-ct-nll','classifier-ct-nll','sequential-ct-nll','teacher-nll'])
+@pytest.mark.parametrize('algorithm',['classifier-ct-nll','sequential-ct-nll','teacher-nll'])
 def test_zero_actor_coefficient_skips_warmup_without_policy_change(algorithm):
     strategy=ConditionalICON(small(algorithm=algorithm,fresh_ppo_coef=0),2,'cpu')
     before={k:v.clone() for k,v in strategy.policy.state_dict().items()}

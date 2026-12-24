@@ -1,16 +1,13 @@
-"""Population lifecycle shared by replay CT-NLL and the classifier teacher."""
+"""Population lifecycle for classifier teachers and retained ablations."""
 from copy import deepcopy
 from time import perf_counter
 
 import torch
 
-from utils.elite_replay import EliteReplayBuffer
 from utils.icon_utils import make_policy
 from .classifier import ClassifierTeacher, PairwiseClassifierTeacher, HistoryClassifierTeacher, far_enough, solution_keys
 from .improvement_teacher import SampledTeacherContext
-from .margin import RetainedMassMargin, WarmupRangeMargin, FixedMargin
-from .teacher import ConditionalTransferContext
-from .trainer import train_replay, train_teacher, train_sequential_nll
+from .trainer import train_fresh_ppo, train_teacher, train_sequential_nll
 
 
 TEACHER_FIELDS = ('teacher_pool_draws','teacher_pool_unique','teacher_valid_anchors','teacher_archive_unique',
@@ -30,18 +27,12 @@ class ConditionalICON:
         self.config,self.device = config,device
         self.policy = make_policy(config,alphabet_size,device)
         self.optimizer = torch.optim.Adam(self.policy.parameters(),lr=config.lr)
-        replay = config.algorithm=='replay-ct-nll'
-        self.replay_buffer = (EliteReplayBuffer(config.replay_pool_size,config.replay_capacity,config.replay_topk,
-            selection=config.replay_selection,action_sizes=self.policy.action_sizes) if replay and config.replay_coef else None)
         classifier_type = (PairwiseClassifierTeacher if config.classifier_type=='pairwise' else
                            HistoryClassifierTeacher if config.classifier_type in ('history-max','history-mean','batch-mean')
                            else ClassifierTeacher)
         action_sizes = self.policy.action_sizes or (alphabet_size,)*config.n
-        self.classifier = (None if replay or (config.algorithm=='classifier-ct-nll' and config.replay_coef==0)
+        self.classifier = (None if (config.algorithm=='classifier-ct-nll' and config.replay_coef==0)
                            else classifier_type(config,action_sizes,device))
-        schedules = {'retained-mass':RetainedMassMargin,'warmup-range':WarmupRangeMargin,'fixed':FixedMargin}
-        self.margin_schedule = (schedules[config.transfer_margin_schedule](config) if self.replay_buffer is not None
-                                and config.transfer_margin_schedule in schedules else None)
         self.population = self.generator_updates = 0
         self._rollout = self._behavior = None
         self.audit_evaluate = None
@@ -163,16 +154,10 @@ class ConditionalICON:
         # Archive state (replay buffer, margins, classifier) only receives the evaluated rows.
         trained = self._with_reused(X,rewards,latent,old)
         if self.config.algorithm=='classifier-ct-nll' and self.config.replay_coef==0:
-            count,metrics = train_replay(self.policy,self.optimizer,*trained,self.config)
+            count,metrics = train_fresh_ppo(self.policy,self.optimizer,*trained,self.config)
             metrics.update(teacher_status='disabled',replay_enabled=False,
                            transfer_effective_coef=0.,transfer_valid_anchors=0,
                            transfer_teacher_samples=0)
-        elif self.classifier is None:
-            count,metrics = self._replay_update(*trained)
-            if self.replay_buffer is not None:
-                self.replay_buffer.add(X,rewards,latent,self.population)
-            if isinstance(self.margin_schedule,(WarmupRangeMargin,FixedMargin)):
-                self.margin_schedule.observe(rewards)
         elif self.config.algorithm=='sequential-ct-nll':
             count,metrics = self._sequential_update(*trained)
             self.classifier.observe(X,rewards)
@@ -186,28 +171,6 @@ class ConditionalICON:
         self._rollout = self._behavior = None
         return {**metrics,**dedup,'generator_updates':self.generator_updates,
                 'population_unique_fraction':len(X.unique(dim=0))/len(X)}
-
-    def _replay_update(self, X, rewards, latent, old):
-        config,buffer = self.config,self.replay_buffer
-        started = perf_counter() if config.debug else None
-        elites = buffer.select_elites() if buffer is not None else ()
-        diagnostics = dict(replay_pool_size=len(buffer) if buffer is not None else 0,
-                           replay_buffer_size=len(elites),transfer_valid_anchors=0,transfer_teacher_samples=0)
-        archive = buffer.pool_solutions() if elites and config.transfer_density_lambda else None
-        transfer = ConditionalTransferContext.prepare(rewards,latent,elites,config,self.rng(24),
-            diagnostics,archive_solutions=archive,margin_schedule=self.margin_schedule)
-        if transfer is not None:
-            with torch.no_grad():
-                transfer.old_nll = transfer.loss(self._behavior).item()
-        status = ('active' if transfer is not None else 'disabled' if buffer is None
-                  else 'no-valid-teacher' if elites else 'empty-archive')
-        diagnostics.update(teacher_status=status,replay_enabled=transfer is not None,
-            replay_batch_size=diagnostics['transfer_teacher_samples'] or 0,
-            transfer_effective_coef=config.replay_coef if transfer is not None else 0.)
-        if config.debug:
-            diagnostics['replay_sampling_seconds'] = perf_counter()-started
-        count,metrics = train_replay(self.policy,self.optimizer,X,rewards,latent,old,config,transfer)
-        return count,{**diagnostics,**metrics}
 
     def _teacher_update(self, X, rewards, latent, old):
         config,classifier = self.config,self.classifier
@@ -231,7 +194,7 @@ class ConditionalICON:
         metrics['teacher_status'] = 'no-valid-teacher' if ready else metrics['transfer_classifier_status']
         metrics['teacher_fallback'] = config.teacher_warmup_actor
         if config.teacher_warmup_actor=='fresh-ppo':
-            count,actor = train_replay(self.policy,self.optimizer,X,rewards,latent,old,config,warmup=True)
+            count,actor = train_fresh_ppo(self.policy,self.optimizer,X,rewards,latent,old,config,warmup=True)
         else:
             count,actor = 0,dict(policy_loss=0.,grad_norm=0.)
         return count,{**metrics,**actor}
@@ -242,7 +205,7 @@ class ConditionalICON:
         metrics['transfer_classifier_tau'] = classifier.margin
         if config.sequential_teacher=='classifier':
             metrics.update(classifier.fit(thresholds,self.rng(30),self.rng(34)))
-        first,ppo = train_replay(self.policy,self.optimizer,X,rewards,latent,old,config,warmup=True)
+        first,ppo = train_fresh_ppo(self.policy,self.optimizer,X,rewards,latent,old,config,warmup=True)
         # The proposal is the policy after PPO, frozen throughout the NLL phase.
         post_ppo = deepcopy(self.policy).eval().requires_grad_(False)
         ready = config.sequential_teacher=='empirical' or metrics['transfer_classifier_ready']

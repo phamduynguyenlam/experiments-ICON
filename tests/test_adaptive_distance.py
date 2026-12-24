@@ -34,7 +34,7 @@ def feed(classifier, best, count=50):
 
 
 def test_flags_default_off_and_hidden():
-    for algorithm in ('sequential-ct-nll','acquisition-ppo','replay-ct-nll'):
+    for algorithm in ('sequential-ct-nll','acquisition-ppo','classifier-ct-nll'):
         saved = Config(algorithm=algorithm).validate().to_dict()
         assert not any(key.startswith('classifier_distance_') for key in saved)
     assert Config(algorithm='classifier-ct-nll').validate().classifier_distance_schedule=='fixed'
@@ -44,7 +44,7 @@ def test_flags_default_off_and_hidden():
     assert args.classifier_distance_schedule=='adaptive' and args.classifier_distance_stall_fe==200
 
 
-@pytest.mark.parametrize('overrides',[dict(classifier_min_distance=3),dict(algorithm='replay-ct-nll'),
+@pytest.mark.parametrize('overrides',[dict(classifier_min_distance=3),
                                       dict(classifier_distance_step_fraction=0),dict(classifier_distance_max_fraction=0),
                                       dict(classifier_distance_fe_fraction=1.5),dict(classifier_distance_stall_fe=0)])
 def test_invalid_settings_are_rejected(overrides):

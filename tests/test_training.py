@@ -69,18 +69,3 @@ def test_removed_cli_flags(flag,capsys):
     with pytest.raises(SystemExit):
         parser().parse_args([flag,'1'])
     assert f'unrecognized arguments: {flag}' in capsys.readouterr().err
-
-
-
-
-
-
-def test_plotting_cli(tmp_path):
-    for selection in ('top','diverse'):
-        train(Config(n=4,hidden=5,layers=1,embedding_dim=2,budget=7,batch_size=3,
-                     ppo_epochs=2,device='cpu',replay_selection=selection,out=str(tmp_path/selection)))
-    root = Path(__file__).resolve().parents[1]
-    result = subprocess.run([sys.executable,str(root/'plot.py'),str(tmp_path),'--out',str(tmp_path/'figures'),
-                             '--bootstrap-samples','20'],capture_output=True,text=True)
-    assert result.returncode==0,result.stdout+result.stderr
-    assert len(list((tmp_path/'figures').glob('*.pdf')))>=2

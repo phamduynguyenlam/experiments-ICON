@@ -1,8 +1,8 @@
 # Benchmark catalog
 
-Analytic binary [LeadingOnes and Jump](../docs/discrete_benchmarks.md) are also
-available through ICON and the shared Nevergrad/EDA runners. They require no
-instance files and use instance `0` with the alternating target `0101...`.
+Analytic binary [LeadingOnes](../docs/discrete_benchmarks.md) is also
+available through ICON and the shared Nevergrad/EDA runners. It requires no
+instance files and uses instance `0` with the alternating target `0101...`.
 
 Both `main.py` and the vendored RL-EDA runner load benchmark data here.
 

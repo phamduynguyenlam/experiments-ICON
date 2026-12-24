@@ -12,14 +12,14 @@ from baseline.nevergrad_cli import parse_args
 from utils.run_naming import problem_label
 
 
-@pytest.mark.parametrize('name', ['leadingones', 'jump'])
+@pytest.mark.parametrize('name', ['leadingones'])
 def test_exhaustive_against_nevergrad(name):
     from nevergrad.functions.corefuncs import DiscreteFunction
 
     n = 8
     X = torch.tensor(list(itertools.product(range(2), repeat=n)))
     loss = DiscreteFunction(name, 2)
-    offset = n if name == 'leadingones' else n-n//4
+    offset = n
     expected = torch.tensor([offset-loss(row.numpy()) for row in X], dtype=torch.float32)
     benchmark = DiscreteBenchmark(name, n)
     torch.testing.assert_close(benchmark.evaluate(X), expected)
@@ -27,20 +27,15 @@ def test_exhaustive_against_nevergrad(name):
     assert (expected == n).sum() == 1
 
 
-def test_jump_boundaries_and_leading_prefix():
-    n = 128
-    target = torch.arange(n) % 2
-    X = target.repeat(5, 1)
-    for row, matches in zip(X, (0, 96, 97, 127, 128)):
-        row[matches:] = 1-row[matches:]
-    torch.testing.assert_close(DiscreteBenchmark('jump', n).evaluate(X),
-                               torch.tensor([0., 96., -1., -31., 128.]))
-    X[1] = target
+def test_leading_prefix():
+    target = torch.arange(128) % 2
+    X = target.repeat(2, 1)
     X[1, 3] = 1-target[3]
-    assert DiscreteBenchmark('leadingones', n).evaluate(X[1:2]).item() == 3
+    torch.testing.assert_close(DiscreteBenchmark('leadingones', 128).evaluate(X),
+                               torch.tensor([128., 3.]))
 
 
-@pytest.mark.parametrize('name', ['leadingones', 'jump'])
+@pytest.mark.parametrize('name', ['leadingones'])
 def test_cli_factory_validation_and_naming(name):
     config = Config(**vars(parser().parse_args(['--problem',name,'--n','8'])))
     benchmark = make_benchmark(config)

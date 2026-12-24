@@ -20,7 +20,7 @@ def config(**overrides):
 
 
 def test_flag_defaults_off_and_is_hidden_from_existing_configs():
-    for algorithm in ('sequential-ct-nll','acquisition-ppo','teacher-nll','replay-ct-nll'):
+    for algorithm in ('sequential-ct-nll','acquisition-ppo','teacher-nll','classifier-ct-nll'):
         settings = Config(algorithm=algorithm).validate().to_dict()
         assert 'classifier_min_distance' not in settings
     assert Config(algorithm='classifier-ct-nll').validate().classifier_min_distance==0
@@ -30,7 +30,7 @@ def test_flag_defaults_off_and_is_hidden_from_existing_configs():
 
 
 @pytest.mark.parametrize('overrides',[dict(classifier_min_distance=-1),dict(classifier_min_distance=7),
-                                      dict(algorithm='replay-ct-nll'),dict(algorithm='teacher-nll')])
+                                      dict(algorithm='teacher-nll')])
 def test_invalid_settings_are_rejected(overrides):
     with pytest.raises(ValueError):
         config(**overrides)

@@ -52,7 +52,7 @@ def export_run(directory):
             reader = csv.DictReader(stream)
             rows = [numeric_row(row) for row in reader if None not in row and all(value is not None for value in row.values())]
         out = Path((summary or {}).get("out") or config.get("out") or directory)
-        current = config.get("schema_version")==2 and config.get("algorithm") in ("replay-ct-nll","teacher-nll","classifier-ct-nll","sequential-ct-nll","acquisition-ppo","acquisition-nll")
+        current = config.get("schema_version")==2 and config.get("algorithm") in ("teacher-nll","classifier-ct-nll","sequential-ct-nll","acquisition-ppo","acquisition-nll")
         with destination.open("w", encoding="utf-8") as output:
             settings = {**config,"out":str(out)}
             output.write(format_line("CONFIG", settings) + "\n")
