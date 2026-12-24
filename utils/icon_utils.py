@@ -164,4 +164,10 @@ def policy_metadata(policy, config):
             teacher_endpoint_sampling='B-times-K-iid-draws-from-candidate-marginal-per-update',
             teacher_score_diagnostic='teacher_selected_score_mean-is-raw-probability-averaged-over-uniform-references',
             teacher_objective_interpretation='no-log-target-ablation-not-exact-joint-PPO-NLL-optimization')
+    if config.classifier_type=='batch-quantile':
+        result.update(teacher_threshold_rule='current-evaluated-batch-quantile',
+            teacher_threshold_quantile=config.classifier_quantile,
+            teacher_threshold_interpolation='linear',
+            teacher_threshold_comparison='strict-greater',
+            teacher_threshold_scope='frozen-for-all-actor-updates-in-round')
     return result

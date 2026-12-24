@@ -19,7 +19,7 @@ CLASSIFIER_FIELDS = (
     'transfer_classifier_train_bce','transfer_classifier_train_brier','transfer_classifier_train_accuracy',
     'transfer_classifier_validation_bce','transfer_classifier_validation_brier','transfer_classifier_validation_accuracy',
     'transfer_classifier_threshold_mean','transfer_classifier_threshold_std','transfer_classifier_fit_seconds',
-    'transfer_threshold_min','transfer_threshold_mean','transfer_threshold_max',
+    'transfer_threshold_min','transfer_threshold_mean','transfer_threshold_max','transfer_threshold_quantile',
     'transfer_classifier_rank_reference_size','transfer_classifier_rank_percentile_mean',
     'transfer_classifier_rank_margin_mean',
     'transfer_classifier_filtered_train_pairs','transfer_classifier_filtered_validation_pairs',
@@ -353,7 +353,9 @@ class HistoryClassifierTeacher(ClassifierTeacher):
         return 0.
 
     def thresholds(self, rewards):
-        if self.config.classifier_type=='batch-mean':
+        if self.config.classifier_type=='batch-quantile':
+            threshold = torch.quantile(rewards.detach().double().cpu(),self.config.classifier_quantile,interpolation='linear')
+        elif self.config.classifier_type=='batch-mean':
             threshold = rewards.detach().double().cpu().mean()
         else:
             history = [value for split in (self.training,self.validation) for _,value in split]
@@ -361,7 +363,8 @@ class HistoryClassifierTeacher(ClassifierTeacher):
             threshold = (values.max() if self.config.classifier_type=='history-max' else values.mean()) if history else values.new_tensor(0.)
         thresholds = threshold.expand(len(rewards)).clone()
         return thresholds,dict(transfer_threshold_min=threshold.item(),
-                               transfer_threshold_mean=threshold.item(),transfer_threshold_max=threshold.item())
+                               transfer_threshold_mean=threshold.item(),transfer_threshold_max=threshold.item(),
+                               transfer_threshold_quantile=self.config.classifier_quantile if self.config.classifier_type=='batch-quantile' else None)
 
     def _sample_pairs(self, split, anchors, generator, training_fitness):
         count = self.config.classifier_batch_size
@@ -369,7 +372,7 @@ class HistoryClassifierTeacher(ClassifierTeacher):
         keys,fitness = zip(*(split[row] for row in rows),strict=True)
         xs = torch.frombuffer(bytearray(b''.join(keys)),dtype=torch.uint8).reshape(count,-1).to(self.device)
         thresholds = anchors[:1].expand(count)
-        comparison = (torch.gt if self.config.classifier_type=='batch-mean' else torch.ge)
+        comparison = (torch.gt if self.config.classifier_type in ('batch-mean','batch-quantile') else torch.ge)
         labels = comparison(torch.tensor(fitness,dtype=torch.double),thresholds).float().to(self.device)
         return xs,thresholds,labels
 

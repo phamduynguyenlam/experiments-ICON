@@ -182,7 +182,7 @@ QUBO_50_METHODS = ('ICON-C','ICON-G','CMAL3',
                    'DiscreteLengler2OnePlusOne','NGOpt','RF1MetaModelLogNormal')
 NAS_METHODS = ('ICON-C','ICON-G','MIMIC','LPCMA','VLPCMA')
 PLOT_COLORS = {'ICON-C':'#1465b3','Margin 0':'#d95f02','Batch mean':'#7570b3',
-                  'PPO only':'#b07800',
+                  'PPO only':'#b07800','Batch quantile':'#a65628',
                   'Acquisition-PPO':'#e7298a','Acquisition-NLL':'#1b9e77',
                   'ICON-G':'#0086c9',
                   'CMAL3':'#d95f02','DiscreteLengler2OnePlusOne':'#7570b3',
@@ -285,9 +285,10 @@ def select_qubo_50(runs):
 
 
 ABLATION_GROUPS = {
-    'combined': ('ICON-C','Batch mean','Acquisition-PPO','Acquisition-NLL','PPO only'),
+    'combined': ('ICON-C','Batch mean','Batch quantile','Acquisition-PPO','Acquisition-NLL','PPO only'),
     'margin': ('ICON-C','Margin 0'),
     'batch-mean': ('ICON-C','Batch mean'),
+    'batch-quantile': ('ICON-C','Batch quantile'),
     'acquisition': ('ICON-C','Acquisition-NLL','Acquisition-PPO'),
     'normalization': ('ICON-C','ICON-G'),
 }
@@ -321,6 +322,8 @@ def ablation_method(config, panel, group):
             return None
         if kind=='pairwise' and margin=='positive':
             return 'PPO only' if config.get('replay_coef',1)==0 else 'ICON-C'
+        if kind=='batch-quantile' and config.get('classifier_quantile')==.8 and config.get('replay_coef',1)==1:
+            return 'Batch quantile'
         if kind=='batch-mean' and config.get('replay_coef',1)==1:
             return 'Batch mean'
         return None
@@ -338,6 +341,8 @@ def ablation_method(config, panel, group):
         return 'ICON-C'
     if group=='margin' and kind=='pairwise' and margin=='zero':
         return 'Margin 0'
+    if group=='batch-quantile' and kind=='batch-quantile' and config.get('classifier_quantile')==.8:
+        return 'Batch quantile'
     if group=='batch-mean' and kind=='batch-mean':
         return 'Batch mean'
     return None
