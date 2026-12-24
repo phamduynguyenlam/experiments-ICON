@@ -28,7 +28,7 @@ class ConditionalICON:
         self.policy = make_policy(config,alphabet_size,device)
         self.optimizer = torch.optim.Adam(self.policy.parameters(),lr=config.lr)
         classifier_type = (PairwiseClassifierTeacher if config.classifier_type=='pairwise' else
-                           HistoryClassifierTeacher if config.classifier_type in ('history-max','history-mean','batch-mean')
+                           HistoryClassifierTeacher if config.classifier_type in ('history-max','history-mean','batch-mean','batch-quantile')
                            else ClassifierTeacher)
         action_sizes = self.policy.action_sizes or (alphabet_size,)*config.n
         self.classifier = (None if (config.algorithm in ('icon-c','icon-g') and config.replay_coef==0)
