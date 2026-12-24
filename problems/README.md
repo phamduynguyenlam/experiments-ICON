@@ -1,5 +1,10 @@
 # Benchmark catalog
 
+[LABS and Graph Coloring](../docs/labs_coloring.md) are supported by ICON and
+the shared Nevergrad/EDA runners. LABS is analytic. `graph_coloring/` contains
+the DIMACS myciel3 example and its source provenance; other DIMACS files can
+be selected with `--instance-path`.
+
 Analytic binary [LeadingOnes](../docs/discrete_benchmarks.md) is also
 available through ICON and the shared Nevergrad/EDA runners. It requires no
 instance files and uses instance `0` with the alternating target `0101...`.

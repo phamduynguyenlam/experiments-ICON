@@ -80,7 +80,7 @@ def test_sequential_kl_samples_default_and_metadata():
 
 def test_sequential_teacher_score_power_default_is_scoped_to_algorithm():
     sequential = Config(algorithm='sequential-ct-nll')
-    classifier = Config(algorithm='classifier-ct-nll')
+    classifier = Config(algorithm='icon-c')
     assert sequential.teacher_score_power == 5.
     assert Config(algorithm='sequential-ct-nll', teacher_score_power=7.).teacher_score_power == 7.
     assert classifier.teacher_score_power == 10.

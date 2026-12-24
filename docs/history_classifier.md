@@ -3,7 +3,7 @@
 `--classifier-type pairwise` keeps the improvement-conditioned comparison
 `P(f(candidate)>f(anchor)+margin | candidate,anchor)`.
 
-Two absolute-threshold ablations are available for `classifier-ct-nll`,
+Two absolute-threshold ablations are available for `icon-c`,
 `teacher-nll` and `sequential-ct-nll` with classifier teacher:
 
 * `--classifier-type history-max`: `P(f(candidate)>=max(history fitness))`.

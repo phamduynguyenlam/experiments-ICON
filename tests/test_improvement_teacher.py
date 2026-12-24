@@ -106,7 +106,7 @@ def test_population_budget_and_resampling(tmp_path,monkeypatch,classifier_type):
 
 
 def test_classifier_ct_nll_combines_fresh_ppo_and_sampled_teacher(tmp_path):
-    cfg = Config(algorithm='classifier-ct-nll',classifier_type='pairwise',n=8,epistasis=1,
+    cfg = Config(algorithm='icon-c',classifier_type='pairwise',n=8,epistasis=1,
         hidden=5,layers=1,classifier_warmup_fe=4,classifier_steps=2,classifier_batch_size=8,
         teacher_candidates=16,budget=20,batch_size=4,ppo_epochs=2,teacher_audit=False,
         device='cpu',out=str(tmp_path/'hybrid'))

@@ -11,7 +11,7 @@ from environment.runner import train
 
 
 def small(**changes):
-    settings = dict(algorithm='classifier-ct-nll',n=4,epistasis=1,hidden=4,layers=1,
+    settings = dict(algorithm='icon-c',n=4,epistasis=1,hidden=4,layers=1,
         ppo_epochs=2,sequential_nll_epochs=2,batch_size=4,classifier_warmup_fe=4,
         classifier_steps=2,classifier_batch_size=8,teacher_candidates=8,
         teacher_audit=False,device='cpu')
@@ -34,7 +34,7 @@ def test_zero_nll_coefficient_runs_only_fresh_ppo(monkeypatch):
     assert metrics['ppo_actor_loss'] is not None
 
 
-@pytest.mark.parametrize('algorithm',['classifier-ct-nll','sequential-ct-nll','teacher-nll'])
+@pytest.mark.parametrize('algorithm',['icon-c','sequential-ct-nll','teacher-nll'])
 def test_zero_actor_coefficient_skips_warmup_without_policy_change(algorithm):
     strategy=ConditionalICON(small(algorithm=algorithm,fresh_ppo_coef=0),2,'cpu')
     before={k:v.clone() for k,v in strategy.policy.state_dict().items()}
@@ -45,7 +45,7 @@ def test_zero_actor_coefficient_skips_warmup_without_policy_change(algorithm):
         torch.testing.assert_close(strategy.policy.state_dict()[key],value,atol=0,rtol=0)
 
 
-@pytest.mark.parametrize('algorithm',['classifier-ct-nll','sequential-ct-nll'])
+@pytest.mark.parametrize('algorithm',['icon-c','sequential-ct-nll'])
 def test_nll_still_updates_after_warmup_when_ppo_is_off(algorithm,monkeypatch):
     def forbidden(*args,**kwargs):
         raise AssertionError('PPO terms/advantages computed while actor is disabled')

@@ -9,6 +9,8 @@ from .nasbench101 import DEFAULT_INDEX, NASBench101
 from .qubo import QUBO
 from .nk import NK
 from .discrete import DiscreteBenchmark
+from .labs import LABS
+from .graph_coloring import GraphColoring
 
 
 def puboi_matrix(problem):
@@ -144,6 +146,11 @@ def load_bot(path, n, k, modes):
 
 
 def make_benchmark(config):
+    if config.problem == 'labs':
+        return LABS(config.n)
+    if config.problem == 'graph-coloring':
+        path = config.instance_path or PROBLEMS_DIR/'graph_coloring'/'myciel3.col'
+        return GraphColoring(path,config.colors,config.n)
     if config.problem == 'leadingones':
         return DiscreteBenchmark(config.problem, config.n)
     if config.problem == "nasbench101":

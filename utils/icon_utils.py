@@ -9,7 +9,7 @@ def make_policy(config, alphabet_size, device='cpu'):
     if config.problem=='nasbench101':
         from benchmarks.nasbench101 import ACTION_SIZES
         sizes = ACTION_SIZES
-    elif config.problem=='nk3':
+    elif config.problem in ('nk3','graph-coloring'):
         sizes = (alphabet_size,)*config.n
     elif alphabet_size!=2:
         raise ValueError('This benchmark requires binary actions')
@@ -19,7 +19,7 @@ def make_policy(config, alphabet_size, device='cpu'):
 
 
 def policy_metadata(policy, config):
-    hybrid = config.algorithm in ('classifier-ct-nll','sequential-ct-nll')
+    hybrid = config.algorithm in ('icon-c','icon-g','sequential-ct-nll')
     result = dict(architecture_id=ARCHITECTURE,policy_arch='continuous-ar',
         algorithm=config.algorithm,objective=config.algorithm,
         objective_id=config.algorithm+('-v3' if config.algorithm=='sequential-ct-nll' else '-v2'),
@@ -155,13 +155,6 @@ def policy_metadata(policy, config):
             result.update(teacher_target='per-anchor-coordinate-mutation-times-classifier-score',
                 teacher_panel='balanced-candidate-subsets-owned-by-current-evaluated-anchors',
                 teacher_weight='classifier-score-transform-normalized-over-own-anchor-candidates')
-    if config.teacher_conditioning=='marginal':
-        result.update(teacher_conditioning='marginal',
-            teacher_target='prior-times-exp-beta-mean-pairwise-probability',
-            teacher_reference='current-fresh-generation-batch-with-draw-multiplicity',
-            teacher_reference_count=config.batch_size,
-            teacher_weight='exp-beta-mean-probability-with-prior-proposal-correction',
-            teacher_score_diagnostic='teacher_selected_score_mean-is-raw-per-reference-probability')
     if config.teacher_conditioning=='global':
         result.update(teacher_conditioning='global',
             teacher_target='prior-times-mean-exp-beta-pairwise-probability',

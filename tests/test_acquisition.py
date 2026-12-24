@@ -50,7 +50,7 @@ def test_defaults_follow_the_specification(algorithm):
 
 
 def test_existing_algorithms_keep_their_config():
-    for algorithm in ('sequential-ct-nll','classifier-ct-nll','teacher-nll'):
+    for algorithm in ('sequential-ct-nll','icon-c','teacher-nll'):
         assert 'acquisition_warmup_update' not in Config(algorithm=algorithm).validate().to_dict()
 
 

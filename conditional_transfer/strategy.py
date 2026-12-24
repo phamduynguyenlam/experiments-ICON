@@ -13,7 +13,7 @@ from .trainer import train_fresh_ppo, train_teacher, train_sequential_nll
 TEACHER_FIELDS = ('teacher_pool_draws','teacher_pool_unique','teacher_valid_anchors','teacher_archive_unique',
     'teacher_pool_seconds','teacher_pool_scoring_seconds','teacher_candidate_novel_fraction',
     'teacher_weight_ess','teacher_max_weight','teacher_target_kl',
-    'teacher_reference_count','teacher_marginal_score_mean','teacher_marginal_score_min','teacher_marginal_score_max',
+    'teacher_reference_count',
     'teacher_reference_mass_min','teacher_reference_mass_max','teacher_reference_mass_ess')
 AUDIT_FIELDS = ('teacher_audit_pairs','teacher_audit_correct','teacher_audit_accuracy',
     'teacher_audit_improvement_rate','teacher_audit_oracle_evaluations')
@@ -31,7 +31,7 @@ class ConditionalICON:
                            HistoryClassifierTeacher if config.classifier_type in ('history-max','history-mean','batch-mean')
                            else ClassifierTeacher)
         action_sizes = self.policy.action_sizes or (alphabet_size,)*config.n
-        self.classifier = (None if (config.algorithm=='classifier-ct-nll' and config.replay_coef==0)
+        self.classifier = (None if (config.algorithm in ('icon-c','icon-g') and config.replay_coef==0)
                            else classifier_type(config,action_sizes,device))
         self.population = self.generator_updates = 0
         self._rollout = self._behavior = None
@@ -153,7 +153,7 @@ class ConditionalICON:
         self.optimizer = torch.optim.Adam(self.policy.parameters(),lr=self.config.lr)
         # Archive state (replay buffer, margins, classifier) only receives the evaluated rows.
         trained = self._with_reused(X,rewards,latent,old)
-        if self.config.algorithm=='classifier-ct-nll' and self.config.replay_coef==0:
+        if self.config.algorithm in ('icon-c','icon-g') and self.config.replay_coef==0:
             count,metrics = train_fresh_ppo(self.policy,self.optimizer,*trained,self.config)
             metrics.update(teacher_status='disabled',replay_enabled=False,
                            transfer_effective_coef=0.,transfer_valid_anchors=0,

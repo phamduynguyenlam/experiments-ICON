@@ -13,10 +13,10 @@ from conditional_transfer.strategy import ConditionalICON
 from environment.runner import train
 from main import Config, parser
 
-ALGORITHMS = ('teacher-nll','classifier-ct-nll','sequential-ct-nll','acquisition-ppo','acquisition-nll')
+ALGORITHMS = ('teacher-nll','icon-c','sequential-ct-nll','acquisition-ppo','acquisition-nll')
 
 
-def small(algorithm='classifier-ct-nll', **overrides):
+def small(algorithm='icon-c', **overrides):
     settings = dict(algorithm=algorithm,n=6,epistasis=1,hidden=5,teacher_candidates=16,classifier_warmup_fe=8,
                     classifier_steps=2,classifier_batch_size=6,ppo_epochs=2,batch_size=8,budget=40,device='cpu',
                     dedup_evaluations='archive')
@@ -77,7 +77,7 @@ def test_rows_stay_duplicated_when_the_block_budget_is_exhausted():
 
 
 def test_replacements_are_novel_behavior_draws():
-    strategy = ConditionalICON(small('classifier-ct-nll'),2,'cpu')
+    strategy = ConditionalICON(small('icon-c'),2,'cpu')
     archived = torch.tensor([[0,0,0,0,0,0],[1,1,1,1,1,1]])
     strategy.evaluated.update(dict.fromkeys(solution_keys(archived),0.))
     X = torch.tensor([[0,0,0,0,0,0],[1,0,1,0,1,0],[1,0,1,0,1,0],[1,1,1,1,1,1]])
@@ -173,7 +173,7 @@ def test_reuse_appends_archived_proposals_with_stored_fitness(monkeypatch):
 
 
 def test_archive_mode_does_not_reuse():
-    strategy = ConditionalICON(small('classifier-ct-nll'),2,'cpu')
+    strategy = ConditionalICON(small('icon-c'),2,'cpu')
     for _ in range(3):
         X = strategy.sample_solutions()
         update = strategy.updateDistribution(X,fitness(X))

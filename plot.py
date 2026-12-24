@@ -1,4 +1,6 @@
 """Aggregate continuous ICON logs with hierarchical instance/seed bootstrap intervals."""
+from utils.algorithm_names import icon_variant, deprecated_marginal
+
 import argparse
 import json
 import math
@@ -57,6 +59,8 @@ def read_runs(inputs, config_filter=None):
         except (OSError, json.JSONDecodeError):
             invalid += 1
             continue
+        if deprecated_marginal(config):
+            continue
         if config_filter is not None and not config_filter(config):
             continue
         if config.get('baseline_family') in ('nevergrad','eda','vsd') and config.get('score_direction')=='max':
@@ -109,6 +113,13 @@ def method(config):
         return config['_plot_method']
     if config.get('baseline_family'):
         return config['algorithm']
+    variant = icon_variant(config)
+    if variant:
+        config = dict(config,algorithm=variant)
+        config.pop('teacher_conditioning',None)
+        for key in ('objective','objective_id'):
+            if str(config.get(key,'')).startswith('classifier-ct-nll'):
+                config[key] = config[key].replace('classifier-ct-nll',variant,1)
     algorithm = config.get('algorithm',config.get('type_strategy','rl-eda'))
     excluded = {'problem','n','epistasis','instance','instance_id','instance_source',
                 'instance_path','instance_seed','instance_metadata','instance_sha256',
@@ -121,15 +132,18 @@ def method(config):
 def algorithm_name(config):
     """Short algorithm name for figure legends, independent of grouping."""
     if '_plot_method' in config:
-        return 'ICON' if config['_plot_method']=='ICON d_H=0' else config['_plot_method']
+        return config['_plot_method']
     algorithm = config.get('algorithm')
+    variant = icon_variant(config)
+    if variant:
+        return variant.upper()
     if config.get('type_strategy') in ('RL_EDA','RL-EDA'):
         fitness = config.get('instance_metadata',{}).get('fitness','')
         return 'RL-EDA (mean 3 repeats)' if 'mean' in fitness and 'repeat' in fitness else 'RL-EDA'
-    names = {'classifier-ct-nll':'ICON',
+    names = {
              'teacher-nll':'Teacher-NLL','sequential-ct-nll':'Sequential CT-NLL',
              'acquisition-ppo':'Acquisition-PPO','acquisition-nll':'Acquisition-NLL'}
-    return names.get(algorithm,algorithm or 'ICON')
+    return names.get(algorithm,algorithm or 'Unknown')
 
 
 def legend_labels(groups):
@@ -164,14 +178,12 @@ def problem_group(config):
     return json.dumps([(key,config.get(key)) for key in keys],sort_keys=True)
 
 
-QUBO_50_METHODS = ('ICON d_H=0','CMAL3',
+QUBO_50_METHODS = ('ICON-C','ICON-G','CMAL3',
                    'DiscreteLengler2OnePlusOne','NGOpt','RF1MetaModelLogNormal')
-NAS_METHODS = ('ICON d_H=0','MIMIC','LPCMA','VLPCMA')
-PLOT_COLORS = {'ICON d_H=0':'#1465b3',
-                  'ICON':'#1465b3','Margin 0':'#d95f02','Batch mean':'#7570b3',
+NAS_METHODS = ('ICON-C','ICON-G','MIMIC','LPCMA','VLPCMA')
+PLOT_COLORS = {'ICON-C':'#1465b3','Margin 0':'#d95f02','Batch mean':'#7570b3',
                   'Acquisition-PPO':'#e7298a','Acquisition-NLL':'#1b9e77',
-                  'Reference, margin 0':'#1465b3','Marginal, margin 0':'#d95f02',
-                  'No-log (global)':'#d95f02',
+                  'ICON-G':'#0086c9',
                   'CMAL3':'#d95f02','DiscreteLengler2OnePlusOne':'#7570b3',
                   'NGOpt':'#1b9e77','RF1MetaModelLogNormal':'#e7298a',
                   'MIMIC':'#1b9e77','LPCMA':'#d95f02','VLPCMA':'#7570b3'}
@@ -188,10 +200,12 @@ def qubo_50_method(config):
         return None
     if config.get('budget') != 10000:
         return None
+    if config.get('replay_coef',1)!=1 or config.get('fresh_ppo_coef',1)!=1:
+        return None
     algorithm = config.get('algorithm')
     if config.get('baseline_family') == 'nevergrad':
         return algorithm if algorithm in QUBO_50_METHODS else None
-    if (algorithm != 'classifier-ct-nll' or config.get('teacher_conditioning','reference')!='reference'
+    if (icon_variant(config) is None
             or config.get('classifier_type','pairwise') != 'pairwise'
             or config.get('teacher_proposal') != 'mutation'
             or config.get('teacher_mutation_epsilon') != .075
@@ -199,7 +213,7 @@ def qubo_50_method(config):
         return None
     distance = config.get('classifier_min_distance',0)
     if distance == 0 and config.get('classifier_distance_mode') in (None,'label'):
-        return 'ICON d_H=0'
+        return icon_variant(config).upper()
     return None
 
 
@@ -212,18 +226,19 @@ def panel_method(config, panel):
                 'nasbench101':('nasbench101',None,None)}[panel]
     if shape != expected or config.get('budget') != 10000:
         return None
+    if config.get('replay_coef',1)!=1 or config.get('fresh_ppo_coef',1)!=1:
+        return None
     algorithm = config.get('algorithm')
     if config.get('baseline_family') in ('nevergrad','eda'):
         methods = NAS_METHODS if panel=='nasbench101' else QUBO_50_METHODS
         return algorithm if algorithm in methods else None
-    if (algorithm == 'classifier-ct-nll' and config.get('classifier_type','pairwise') == 'pairwise'
-            and config.get('teacher_conditioning','reference')=='reference'
+    if (icon_variant(config) is not None and config.get('classifier_type','pairwise') == 'pairwise'
             and config.get('teacher_proposal') == 'mutation'
             and config.get('teacher_mutation_epsilon') == .075
             and config.get('margin_mode') == 'positive'
             and config.get('classifier_min_distance',0) == 0
             and config.get('classifier_distance_mode') in (None,'label')):
-        return 'ICON d_H=0'
+        return icon_variant(config).upper()
     return None
 
 
@@ -249,13 +264,16 @@ def select_panel(runs, panel):
             selected[name][key] = run
     required = {(instance,seed) for instance in ((0,) if panel == 'nasbench101' else range(1,6))
                 for seed in seeds}
-    missing = {name:sorted(required-set(group)) for name,group in selected.items() if set(group)!=required}
+    missing = {name:sorted(required-set(group)) for name,group in selected.items() if name!='ICON-G' and set(group)!=required}
     if missing:
         details = '; '.join(f'{name}: {len(pairs)} missing' for name,pairs in missing.items())
         raise ValueError(f'{panel} panel is incomplete ({details})')
+    if not selected['ICON-G']:
+        raise ValueError('No completed ICON-G runs for this panel')
+    common = required & set(selected['ICON-G'])
     panel = []
     for name,group in selected.items():
-        for key in sorted(group):
+        for key in sorted(common):
             run = group[key]
             panel.append({**run,'config':{**run['config'],'_plot_method':name}})
     return panel
@@ -266,11 +284,10 @@ def select_qubo_50(runs):
 
 
 ABLATION_GROUPS = {
-    'margin': ('ICON','Margin 0'),
-    'batch-mean': ('ICON','Batch mean'),
-    'acquisition': ('ICON','Acquisition-NLL','Acquisition-PPO'),
-    'marginal': ('Reference, margin 0','Marginal, margin 0'),
-    'normalization': ('ICON','No-log (global)'),
+    'margin': ('ICON-C','Margin 0'),
+    'batch-mean': ('ICON-C','Batch mean'),
+    'acquisition': ('ICON-C','Acquisition-NLL','Acquisition-PPO'),
+    'normalization': ('ICON-C','ICON-G'),
 }
 
 
@@ -287,25 +304,21 @@ def ablation_method(config, panel, group):
             or config.get('fresh_ppo_coef',1)!=1 or config.get('replay_coef',1)!=1):
         return None
     algorithm = config.get('algorithm')
-    conditioning = config.get('teacher_conditioning','reference')
+    conditioning = 'global' if icon_variant(config)=='icon-g' else config.get('teacher_conditioning','reference')
     margin = config.get('margin_mode')
     kind = config.get('classifier_type','pairwise')
     if group=='acquisition' and algorithm in ('acquisition-ppo','acquisition-nll'):
         if kind=='pairwise' and conditioning=='reference' and margin=='positive':
             return {'acquisition-ppo':'Acquisition-PPO','acquisition-nll':'Acquisition-NLL'}[algorithm]
         return None
-    if algorithm!='classifier-ct-nll':
-        return None
-    if group=='marginal':
-        if kind=='pairwise' and margin=='zero' and conditioning in ('reference','marginal'):
-            return 'Marginal, margin 0' if conditioning=='marginal' else 'Reference, margin 0'
+    if icon_variant(config) is None:
         return None
     if group=='normalization' and kind=='pairwise' and margin=='positive' and conditioning=='global':
-        return 'No-log (global)'
+        return 'ICON-G'
     if conditioning!='reference':
         return None
     if kind=='pairwise' and margin=='positive':
-        return 'ICON'
+        return 'ICON-C'
     if group=='margin' and kind=='pairwise' and margin=='zero':
         return 'Margin 0'
     if group=='batch-mean' and kind=='batch-mean':
@@ -334,7 +347,7 @@ def select_ablation(runs, panel, group):
     # Acquisition variants can be plotted separately where only one has completed.
     if group=='acquisition':
         selected = {label:items for label,items in selected.items() if items}
-        if 'ICON' not in selected or len(selected)<2:
+        if 'ICON-C' not in selected or len(selected)<2:
             raise ValueError(f'{panel}/{group}: need ICON and at least one completed acquisition variant')
     common = set.intersection(*(set(items) for items in selected.values()))
     if not common:
@@ -402,7 +415,8 @@ def curves(runs, table, x, y, out, prefix, bootstrap_samples, *, show=False, y_m
         if legend_order == 'final-mean':
             legend_scores[labels_by_method[label]] = float(center[-1])
         style = dict(label=labels_by_method[label],linewidth=1.5,
-                     color=curve_color(selected[0]['config']))
+                     color=curve_color(selected[0]['config']),
+                     linestyle='--' if algorithm_name(selected[0]['config'])=='ICON-C' else '-')
         if smooth_nas:
             smoothed = pd.Series(center).rolling(5,center=True,min_periods=1).mean().to_numpy()
             smoothed[[0,-1]] = center[[0,-1]]
@@ -505,10 +519,14 @@ def aggregate(inputs,out,bootstrap_samples=1000, *, show=False, problem='auto', 
                   'nk128k4':'nk128-k4-5instances-10seeds',
                   'nk128k5':'nk128-k5-5instances-10seeds',
                   'nasbench101':'nasbench101-50seeds'}[panel]
+        pairs = sorted({(int(r['config']['instance']),int(r['config']['seed'])) for r in selected})
+        if len(pairs)!=50:
+            prefix = f'{panel}-{len(pairs)}matched-runs'
         curves(selected,'metrics','fe','best',out,prefix,bootstrap_samples,show=show,
                y_min=.946 if panel=='nasbench101' else 400 if panel=='qubo' else .55,
                uncertainty=False,legend_order='final-mean')
         (out/f'{prefix}-manifest.json').write_text(json.dumps({
+            'matched_pairs':pairs,'runs_per_method':len(pairs),
             'panel':panel,'instances':[0] if panel=='nasbench101' else [1,2,3,4,5],
             'seeds':list(range(50 if panel=='nasbench101' else 10)),'budget':10000,
             'methods':{name:[str(run['path']) for run in selected if method(run['config'])==name]

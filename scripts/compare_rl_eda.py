@@ -13,6 +13,7 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from benchmarks.loaders import load_qubo
+from utils.algorithm_names import icon_variant
 
 
 def write_csv(path, rows):
@@ -22,13 +23,14 @@ def write_csv(path, rows):
         writer.writerows(rows)
 
 
-def comparison_runs(directory, instance, seed):
+def comparison_runs(directory, instance, seed, variant='icon-c'):
     """Find runs by saved identity; directory names can be historical or timestamped."""
     paths = [directory / "config.json"] if (directory / "config.json").is_file() else list(directory.glob("*/config.json"))
     matches = []
     for path in paths:
         config = json.loads(path.read_text(encoding="utf-8-sig"))
-        if str(config.get("instance")) == str(instance) and config.get("seed") == seed:
+        if (icon_variant(config)==variant and str(config.get("instance")) == str(instance)
+                and config.get("seed") == seed):
             matches.append(path.parent)
     return matches
 
@@ -38,8 +40,10 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--baseline-dir", type=Path, required=True)
     parser.add_argument("--comparison-dir", type=Path, required=True)
-    parser.add_argument("--label", default="ICON continuous (RL-EDA surrogate)")
+    parser.add_argument("--variant",choices=('icon-c','icon-g'),default='icon-c')
+    parser.add_argument("--label", default=None)
     args = parser.parse_args()
+    args.label = args.label or args.variant.upper()
     root = Path(__file__).resolve().parents[1]
     out = args.baseline_dir
     records = json.loads((out / "results.json").read_text())
@@ -63,7 +67,7 @@ def main():
             raise ValueError("Final scores disagree with baseline log")
         baseline_curves.append(-curve[:, 1])
         for instance, score in zip(record["instances"], record["maximizing_scores"]):
-            matches = comparison_runs(args.comparison_dir, instance, seed)
+            matches = comparison_runs(args.comparison_dir, instance, seed,args.variant)
             if len(matches) != 1:
                 raise ValueError(f"Expected one comparison run for instance={instance}, seed={seed}")
             run = matches[0]
@@ -115,7 +119,7 @@ def main():
     a, b = np.array([r["rl_eda"] for r in rows]), np.array([r["comparison"] for r in rows])
     lines = [f"# RL-EDA versus {args.label}", "",
              f"Comparison source: `{args.comparison_dir}`.",
-             "The requested alias 'RL-EDA4' was not found locally; this report uses the saved ICON PPO-4 configuration as an explicit assumption.",
+             "The requested alias 'RL-EDA4' was not found locally; this report uses the saved ICON-C PPO-4 configuration as an explicit assumption.",
              f"RL-EDA upstream commit: `{upstream_commit}`; local patch changes output paths and metadata only.", "",
              "QUBO n=128, t=5; instance IDs 1,2,3; seeds 0,1,2; 10,000 FE per instance; population 10.",
              "All scores maximize -(2x-1)^T Q (2x-1). RL-EDA output signs are reversed.",

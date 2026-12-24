@@ -19,6 +19,8 @@ def make_eda(name, categories):
     from eda.optimizer.replacement import RestrictedTournament, Truncation
     from eda.optimizer.selection import Top
     if name=='PBIL':
+        if max(categories)>2:
+            raise ValueError('Upstream PBIL supports binary actions only; use MIMIC/BOA or Nevergrad for categorical actions')
         return PBIL(categories=categories,lr=.1,lam=32,negative_lr=.075,mut_prob=.02,mut_shift=.05)
     if name=='MIMIC':
         return MIMIC(categories=categories,lam=100,
@@ -40,8 +42,9 @@ def run(args, family='nevergrad'):
     results = []
     for instance in range(args.instance,args.instance+args.instances):
         settings = type(args)(**{**vars(args),'instance':instance})
-        config = Config(algorithm='classifier-ct-nll',problem=args.problem,n=args.n,epistasis=args.epistasis,
-                        instance=str(instance),instance_path=args.instance_path,seed=args.seed)
+        config = Config(algorithm='icon-c',problem=args.problem,n=args.n,epistasis=args.epistasis,
+                        instance=str(instance),instance_path=args.instance_path,seed=args.seed,
+                        colors=getattr(args,'colors',4))
         benchmark = make_benchmark(config)
         sizes = tuple(getattr(benchmark,'action_sizes',None) or (benchmark.alphabet_size,)*args.n)
         if family=='nevergrad':

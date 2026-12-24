@@ -67,7 +67,7 @@ def test_panel_weights_use_classifier_and_keep_duplicate_mutations():
     torch.testing.assert_close(panel.weights,expected)
 
 
-@pytest.mark.parametrize('algorithm',['sequential-ct-nll','classifier-ct-nll'])
+@pytest.mark.parametrize('algorithm',['sequential-ct-nll','icon-c'])
 def test_own_anchor_scope_restricts_endpoint_sampling(algorithm,monkeypatch):
     import conditional_transfer.improvement_teacher as teacher
     cfg=_config(algorithm,teacher_mutation_scope='own-anchor',
@@ -106,7 +106,7 @@ def test_own_anchor_scope_restricts_endpoint_sampling(algorithm,monkeypatch):
     assert ownership.gather(1,chosen).all()
 
 
-@pytest.mark.parametrize('algorithm',['sequential-ct-nll','classifier-ct-nll'])
+@pytest.mark.parametrize('algorithm',['sequential-ct-nll','icon-c'])
 def test_own_anchor_smoke_preserves_fe(algorithm):
     with TemporaryDirectory(prefix='icon-own-anchor-smoke-') as directory:
         out=Path(directory)/'run'
@@ -120,7 +120,7 @@ def test_own_anchor_smoke_preserves_fe(algorithm):
         assert rows[1]['teacher_status']=='active'
 
 
-@pytest.mark.parametrize('algorithm',['sequential-ct-nll','classifier-ct-nll'])
+@pytest.mark.parametrize('algorithm',['sequential-ct-nll','icon-c'])
 def test_mutation_teacher_runs_with_exact_fes_and_distance_penalty(algorithm):
     with TemporaryDirectory(prefix='icon-mutation-smoke-') as directory:
         out=Path(directory)/'run'
