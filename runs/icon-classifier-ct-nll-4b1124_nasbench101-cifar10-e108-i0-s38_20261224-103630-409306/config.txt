@@ -1,0 +1,103 @@
+algorithm: "classifier-ct-nll"
+problem: "nasbench101"
+n: 26
+epistasis: 5
+instance: "0"
+instance_path: null
+instance_seed: 123
+hidden: 20
+layers: 1
+embedding_dim: 16
+likelihood_chunk_size: 64
+budget: 10000
+batch_size: 10
+ppo_epochs: 50
+lr: 0.001
+ppo_uniform_mix: 0.01
+ppo_clip: 0.2
+ppo_kl_coef: 1.0
+ppo_entropy_coef: 0.0
+surrogate_clipping: "on"
+fresh_ppo_coef: 1.0
+reward: "rank"
+grad_clip: 10.0
+debug: false
+replay_coef: 1.0
+margin_start_fraction: 0.05
+margin_end_fraction: 0.01
+margin_floor: 1e-08
+margin_mode: "positive"
+margin_negative_start_fe: 2000
+transfer_delta: 0.0
+transfer_samples: 2
+classifier_type: "pairwise"
+classifier_hidden: 128
+classifier_steps: 50
+classifier_batch_size: 128
+classifier_lr: 0.001
+classifier_warmup_fe: 200
+classifier_signal: "fitness"
+classifier_margin_schedule: "warmup-range"
+teacher_prior: "mutation"
+teacher_proposal: "mutation"
+teacher_mutation_eps: 0.075
+teacher_score_transform: "exponential"
+teacher_score_power: 10.0
+teacher_conditioning: "global"
+teacher_prob_floor: 0.0
+teacher_candidates: 128
+teacher_warmup_actor: "fresh-ppo"
+teacher_audit: true
+seed: 38
+device: "cuda:0"
+log_every: 1
+out: "runs\\icon-classifier-ct-nll-4b1124_nasbench101-cifar10-e108-i0-s38_20261224-103630-409306"
+threads: 1
+architecture_id: "continuous-ar-v1"
+policy_arch: "continuous-ar"
+objective: "classifier-ct-nll"
+objective_id: "classifier-ct-nll-v2"
+parameter_count: 64974
+action_sizes: [2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 3, 3, 3, 3, 3]
+ratio_scope: "per-variable"
+kl_direction: "behavior||live"
+kl_reduction: "mean-variables-mean-batch"
+nll_reduction: "mean-variables-mean-endpoints"
+improvement_convention: ">"
+effective_reward: "rank"
+effective_baseline: "none"
+warmup_kl_reduction: "mean-variables-mean-batch"
+order: "fixed-natural"
+fresh_ppo_scope: "all-rounds-including-warmup"
+teacher_target: "prior-times-mean-exp-beta-pairwise-probability"
+teacher_panel: "fixed-size-coordinate-mutation-panel-of-current-evaluated-batch"
+teacher_endpoint_sampling: "B-times-K-iid-draws-from-candidate-marginal-per-update"
+fresh_actor: "per-variable-ppo"
+kl_scope: "once-on-fresh-generation-prefixes"
+teacher_proposal_snapshot: "current-evaluated-batch-before-classifier-observe"
+teacher_mutation_epsilon: 0.075
+teacher_mutation_coordinate: "redraw-uniform-valid-action-with-probability-epsilon"
+teacher_weight: "candidate-marginal-of-global-exp-beta-probability"
+teacher_reference: "current-fresh-generation-batch-with-draw-multiplicity"
+teacher_normalization: "global-reference-candidate-softmax"
+teacher_score_diagnostic: "teacher_selected_score_mean-is-raw-probability-averaged-over-uniform-references"
+teacher_objective_interpretation: "no-log-target-ablation-not-exact-joint-PPO-NLL-optimization"
+schema_version: 2
+started_at: "2026-12-24T10:36:30.409306+07:00"
+time_zone: "Asia/Saigon"
+resolved_device: "cuda:0"
+instance_id: "nasbench101-cifar10-108"
+instance_source: "file"
+instance_metadata:
+  dataset_url: "https://storage.googleapis.com/nasbench/nasbench_only108.tfrecord"
+  format: "olco-nasbench101-v2"
+  sha256: "4c39c3936e36a85269881d659e44e61a245babcb72cb374eacacf75d0e5f4fd1"
+  source: "D:\\NguyenLam\\ICON\\problems\\NASBench101\\nasbench_only108_repeats.sqlite3"
+  epochs: 108
+  action_sizes: [2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 3, 3, 3, 3, 3]
+  operation_order: ["conv1x1-bn-relu", "conv3x3-bn-relu", "maxpool3x3"]
+  fitness: "random single-repeat validation accuracy"
+  repeat_seed: 38
+  invalid_fitness: 0.0
+adam_reset: "once per population"
+budget_convention: "one FE per attempted solution"

@@ -1,0 +1,19 @@
+{
+  "fe": 10000,
+  "best": 96.0,
+  "mean_reward": 95.0,
+  "objective_evaluations": 10000,
+  "step": 10000,
+  "elapsed": 14.282645599916577,
+  "optimal_fitness": 128,
+  "optimum_reached": false,
+  "first_optimum_fe": null,
+  "best_by_fe": {
+    "1000": 76.0,
+    "2000": 93.0,
+    "5000": 96.0,
+    "10000": 96.0
+  },
+  "out": "D:\\NguyenLam\\ICON\\baseline\\results\\nevergrad-discretelengler2oneplusone_jump128-alternating-m32-i0-s2_20261224-021515-136057",
+  "score_direction": "max"
+}
