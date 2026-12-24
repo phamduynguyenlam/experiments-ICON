@@ -182,6 +182,7 @@ QUBO_50_METHODS = ('ICON-C','ICON-G','CMAL3',
                    'DiscreteLengler2OnePlusOne','NGOpt','RF1MetaModelLogNormal')
 NAS_METHODS = ('ICON-C','ICON-G','MIMIC','LPCMA','VLPCMA')
 PLOT_COLORS = {'ICON-C':'#1465b3','Margin 0':'#d95f02','Batch mean':'#7570b3',
+                  'PPO only':'#b07800','Batch quantile':'#a65628',
                   'Acquisition-PPO':'#e7298a','Acquisition-NLL':'#1b9e77',
                   'ICON-G':'#0086c9',
                   'CMAL3':'#d95f02','DiscreteLengler2OnePlusOne':'#7570b3',
@@ -284,8 +285,10 @@ def select_qubo_50(runs):
 
 
 ABLATION_GROUPS = {
+    'combined': ('ICON-C','Batch mean','Batch quantile','Acquisition-PPO','Acquisition-NLL','PPO only'),
     'margin': ('ICON-C','Margin 0'),
     'batch-mean': ('ICON-C','Batch mean'),
+    'batch-quantile': ('ICON-C','Batch quantile'),
     'acquisition': ('ICON-C','Acquisition-NLL','Acquisition-PPO'),
     'normalization': ('ICON-C','ICON-G'),
 }
@@ -301,12 +304,29 @@ def ablation_method(config, panel, group):
             or config.get('classifier_min_distance',0)!=0
             or config.get('classifier_distance_schedule','fixed')!='fixed'
             or config.get('classifier_pair_sampling','history')!='history'
-            or config.get('fresh_ppo_coef',1)!=1 or config.get('replay_coef',1)!=1):
+            or config.get('fresh_ppo_coef',1)!=1
+            or (config.get('replay_coef',1)!=1 and not (group=='combined' and config.get('replay_coef')==0))):
         return None
     algorithm = config.get('algorithm')
     conditioning = 'global' if icon_variant(config)=='icon-g' else config.get('teacher_conditioning','reference')
     margin = config.get('margin_mode')
     kind = config.get('classifier_type','pairwise')
+    if group=='combined':
+        if algorithm in ('acquisition-ppo','acquisition-nll'):
+            if (kind=='pairwise' and margin=='positive' and
+                    config.get('teacher_score_transform')=='exponential' and
+                    config.get('teacher_score_power')==10):
+                return {'acquisition-ppo':'Acquisition-PPO','acquisition-nll':'Acquisition-NLL'}[algorithm]
+            return None
+        if icon_variant(config)!='icon-c' or conditioning!='reference':
+            return None
+        if kind=='pairwise' and margin=='positive':
+            return 'PPO only' if config.get('replay_coef',1)==0 else 'ICON-C'
+        if kind=='batch-quantile' and config.get('classifier_quantile')==.8 and config.get('replay_coef',1)==1:
+            return 'Batch quantile'
+        if kind=='batch-mean' and config.get('replay_coef',1)==1:
+            return 'Batch mean'
+        return None
     if group=='acquisition' and algorithm in ('acquisition-ppo','acquisition-nll'):
         if kind=='pairwise' and conditioning=='reference' and margin=='positive':
             return {'acquisition-ppo':'Acquisition-PPO','acquisition-nll':'Acquisition-NLL'}[algorithm]
@@ -321,6 +341,8 @@ def ablation_method(config, panel, group):
         return 'ICON-C'
     if group=='margin' and kind=='pairwise' and margin=='zero':
         return 'Margin 0'
+    if group=='batch-quantile' and kind=='batch-quantile' and config.get('classifier_quantile')==.8:
+        return 'Batch quantile'
     if group=='batch-mean' and kind=='batch-mean':
         return 'Batch mean'
     return None
@@ -345,7 +367,7 @@ def select_ablation(runs, panel, group):
         if previous is None or str(run['path'])>str(previous['path']):
             selected[label][key] = run
     # Acquisition variants can be plotted separately where only one has completed.
-    if group=='acquisition':
+    if group in ('acquisition','combined'):
         selected = {label:items for label,items in selected.items() if items}
         if 'ICON-C' not in selected or len(selected)<2:
             raise ValueError(f'{panel}/{group}: need ICON and at least one completed acquisition variant')
@@ -506,8 +528,10 @@ def aggregate(inputs,out,bootstrap_samples=1000, *, show=False, problem='auto', 
                            for label in sorted(methods)},
                 'curve':'centered 5-point moving average; endpoints preserved' if panel=='nasbench101' else 'unsmoothed step',
                 'selection':'completed runs, intersection of instance/seed pairs',
-                'configuration_note':'Acquisition variants can differ in teacher score transform and warmup.'
-                    if group=='acquisition' else None},indent=2),encoding='utf-8')
+                'configuration_note':('Batch mean uses zero margin; ICON-C uses positive margin. '
+                    'Acquisition variants may differ in warmup and actor objective.'
+                    if group=='combined' else 'Acquisition variants can differ in teacher score transform and warmup.'
+                    if group=='acquisition' else None)},indent=2),encoding='utf-8')
             print(f'ABLATION problem={panel} group={group} runs_per_method={len(pairs)}',flush=True)
             plotted += 1
         if not plotted:

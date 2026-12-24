@@ -38,3 +38,29 @@ PPO, NLL, KL, candidate generation and FE accounting retain their existing rules
 Config and metadata record classifier type/target; TRAIN metrics include
 `transfer_threshold_min/mean/max` and classifier accuracy/BCE. Standard comparison
 plots continue selecting only the pairwise ICON runs, avoiding mixed ablations.
+# Adaptive batch-quantile threshold
+
+`--classifier-type batch-quantile --classifier-quantile 0.8` uses the linear
+empirical quantile of the current evaluated fresh batch as a shared threshold.
+The level is configurable in [0,1]; 0.8 is an initial ablation setting.
+Labels are strictly `f(candidate) > threshold`, including ties. The same
+threshold is frozen during classifier fitting, teacher scoring and every
+actor update in the round. A final singleton batch uses its single fitness.
+
+The existing threshold-conditioned classifier trains on history from previous
+rounds only; the fresh batch supplies the threshold, and joins history after
+the actor update. No additional evaluations are introduced. The classifier
+warmup is unchanged. Like batch-mean, this mode uses no additional margin;
+`margin_mode` resolves to zero. For an ablation isolating conditioning, compare
+against ICON-C with `--margin-mode zero` and otherwise identical settings.
+The positive-margin ICON-C comparison also changes margin treatment.
+
+PPO, NLL, policy architecture, mutation proposal, endpoint sampling and update
+counts are shared with ICON-C. Config/metadata store the quantile level;
+metrics store `transfer_threshold_quantile` and the existing threshold values.
+`--ablation batch-quantile` compares the default 0.8 setting with ICON-C;
+`--ablation combined` includes that curve once completed matched runs exist.
+
+```powershell
+python -u main.py --algorithm icon-c --classifier-type batch-quantile --classifier-quantile 0.8 --teacher-prior mutation --teacher-proposal mutation --teacher-mutation-eps 0.075 --problem qubo --n 128 --epistasis 5 --instance 1 --budget 10000 --dedup-evaluations off --device cuda:0 --seed 0
+```

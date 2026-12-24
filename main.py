@@ -51,6 +51,7 @@ class Config:
     transfer_delta: float = 0.
     transfer_samples: int = 2
     classifier_type: str | None = None
+    classifier_quantile: float = .8
     classifier_hidden: int = 128
     classifier_steps: int = 50
     classifier_batch_size: int = 128
@@ -152,7 +153,7 @@ class Config:
             self.teacher_prob_floor = (.0001 if self.classifier_type=='threshold' else 0.) if self.algorithm=='teacher-nll' else 0.
         if self.classifier_margin_schedule=='auto':
             self.classifier_margin_schedule = 'fixed' if self.transfer_delta else 'warmup-range'
-        if self.classifier_type in ('history-max','history-mean','batch-mean'):
+        if self.classifier_type in ('history-max','history-mean','batch-mean','batch-quantile'):
             self.classifier_margin_schedule = 'fixed'
             self.margin_mode = 'zero'
 
@@ -162,6 +163,10 @@ class Config:
 
 
     def validate(self):
+        if not math.isfinite(self.classifier_quantile) or not 0<=self.classifier_quantile<=1:
+            raise ValueError('classifier-quantile must be in [0, 1]')
+        if self.classifier_type!='batch-quantile' and self.classifier_quantile!=.8:
+            raise ValueError('classifier-quantile only applies to batch-quantile')
         if self.teacher_conditioning=='global':
             if (self.algorithm not in ('icon-c','icon-g') or self.classifier_type!='pairwise'
                     or self.teacher_mutation_scope!='shared' or self.teacher_score_transform!='exponential'
@@ -169,7 +174,7 @@ class Config:
                     or self.teacher_prior_temperature!=1):
                 raise ValueError('ICON-G requires icon-g, pairwise classifier, shared panel, '
                                  'exponential score, teacher-prob-floor 0, matching prior/proposal and prior temperature 1')
-        if self.classifier_type in ('history-max','history-mean','batch-mean') and (
+        if self.classifier_type in ('history-max','history-mean','batch-mean','batch-quantile') and (
                 self.classifier_signal!='fitness' or self.transfer_delta):
             raise ValueError('History threshold classifiers use raw fitness and no additional margin')
         if self.classifier_pair_sampling=='mixed-recent':
@@ -287,7 +292,7 @@ class Config:
         if mutation:
             if (self.teacher_prior!='mutation' or self.teacher_proposal!='mutation'
                     or self.algorithm not in ('sequential-ct-nll','icon-c','icon-g',*ACQUISITION_ALGORITHMS)
-                    or self.classifier_type not in ('pairwise','history-max','history-mean','batch-mean')
+                    or self.classifier_type not in ('pairwise','history-max','history-mean','batch-mean','batch-quantile')
                     or self.algorithm=='sequential-ct-nll' and self.sequential_teacher!='classifier'
                     or self.teacher_perturb_candidates
                     or self.teacher_best_neighbors or self.teacher_prior_temperature!=1):
@@ -328,6 +333,8 @@ class Config:
 
     def to_dict(self):
         settings = asdict(self)
+        if self.classifier_type!='batch-quantile':
+            settings.pop('classifier_quantile')
         if self.problem!='graph-coloring':
             settings.pop('colors')
         if self.teacher_conditioning=='reference':
@@ -419,7 +426,7 @@ CHOICES = {
     'problem': ('qubo','nk','nk3','bot','nasbench101','leadingones','labs','graph-coloring'),
     'surrogate_clipping': ('on','off'),
     'reward': ('rank','raw'),
-    'classifier_type': ('threshold','pairwise','history-max','history-mean','batch-mean'),
+    'classifier_type': ('threshold','pairwise','history-max','history-mean','batch-mean','batch-quantile'),
     'classifier_signal': ('fitness','rank'),
     'classifier_margin_schedule': ('auto','warmup-range','fixed'),
     'teacher_prior': ('behavior','uniform','mutation'),
