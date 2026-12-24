@@ -10,7 +10,7 @@ from main import Config
 
 
 def config(**changes):
-    values=dict(algorithm='classifier-ct-nll',n=8,epistasis=1,hidden=4,layers=1,
+    values=dict(algorithm='icon-c',n=8,epistasis=1,hidden=4,layers=1,
         teacher_prior='mutation',teacher_candidates=8,classifier_warmup_fe=4,
         classifier_hidden=8,classifier_steps=2,classifier_batch_size=8,
         ppo_epochs=2,sequential_nll_epochs=2,sequential_kl_samples=2,
@@ -20,7 +20,7 @@ def config(**changes):
     return Config(**values).validate()
 
 
-@pytest.mark.parametrize('algorithm',['classifier-ct-nll','sequential-ct-nll'])
+@pytest.mark.parametrize('algorithm',['icon-c','sequential-ct-nll'])
 @pytest.mark.parametrize('distance',[0,6])
 def test_only_previous_evaluated_history_trains_classifier(algorithm,distance,monkeypatch):
     torch.set_num_threads(1)

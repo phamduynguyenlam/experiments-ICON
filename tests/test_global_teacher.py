@@ -26,7 +26,7 @@ def context(config, probabilities, anchors):
 
 
 def test_global_normalizes_pairs_then_marginalizes_candidates():
-    config = Config(n=4,hidden=4,layers=1,teacher_prior='mutation',teacher_candidates=4,
+    config = Config(algorithm='icon-g',n=4,hidden=4,layers=1,teacher_prior='mutation',teacher_candidates=4,
                     teacher_score_power=10.,teacher_conditioning='global').validate()
     scores = torch.tensor([[10,20,80,90],[100,180,140,180],[2,8,15,25]],dtype=torch.double)
     probabilities = (scores.log()/config.teacher_score_power).requires_grad_()
@@ -40,8 +40,8 @@ def test_global_normalizes_pairs_then_marginalizes_candidates():
     assert global_panel.metrics['teacher_reference_mass_ess']==pytest.approx(1/masses.square().sum())
     assert not global_panel.weights.requires_grad
     assert probabilities.grad is None
-    for mode in ('reference','marginal'):
-        other = context(replace(config,teacher_conditioning=mode),probabilities,anchors)
+    for mode in ('reference',):
+        other = context(replace(config,algorithm='icon-c',teacher_conditioning=mode),probabilities,anchors)
         torch.testing.assert_close(other.pool,global_panel.pool)
         assert not torch.allclose(other.weights.mean(0),expected)
     indices = global_panel.sample_indices(20000,torch.Generator().manual_seed(4))
@@ -50,39 +50,38 @@ def test_global_normalizes_pairs_then_marginalizes_candidates():
 
 
 def test_global_single_reference_and_extreme_beta():
-    config = Config(n=4,hidden=4,layers=1,teacher_prior='mutation',teacher_candidates=4,
+    config = Config(algorithm='icon-g',n=4,hidden=4,layers=1,teacher_prior='mutation',teacher_candidates=4,
                     teacher_score_power=1e6,teacher_conditioning='global').validate()
     probabilities = torch.tensor([[.1,.2,.8,.9]],dtype=torch.double)
     anchors = torch.zeros((1,4),dtype=torch.long)
     result = context(config,probabilities,anchors)
-    reference = context(replace(config,teacher_conditioning='reference'),probabilities,anchors)
+    reference = context(replace(config,algorithm='icon-c',teacher_conditioning='reference'),probabilities,anchors)
     assert torch.isfinite(result.weights).all()
     torch.testing.assert_close(result.weights,reference.weights)
     assert result.metrics['teacher_reference_mass_ess']==1
 
 
 def test_global_validation_metadata_and_plot_isolation():
-    config = Config(teacher_conditioning='global',teacher_prior='mutation').validate()
+    config = Config(algorithm='icon-g',teacher_conditioning='global',teacher_prior='mutation').validate()
     assert config.to_dict()['teacher_conditioning']=='global'
     assert 'teacher_conditioning' not in Config().to_dict()
     for changes in (dict(classifier_type='threshold'),dict(algorithm='sequential-ct-nll'),
             dict(teacher_score_transform='identity'),dict(teacher_prob_floor=.01),
             dict(teacher_mutation_scope='own-anchor'),dict(teacher_prior='uniform'),
             dict(teacher_prior_temperature=.5)):
-        with pytest.raises(ValueError,match='Global teacher'):
+        with pytest.raises(ValueError,match='ICON-G|conflict'):
             replace(config,**changes).validate()
     metadata = policy_metadata(make_policy(config,2),config)
     assert metadata['teacher_normalization']=='global-reference-candidate-softmax'
-    saved = dict(algorithm='classifier-ct-nll',problem='qubo',n=128,epistasis=5,
+    saved = dict(algorithm='icon-g',problem='qubo',n=128,epistasis=5,
         budget=10000,teacher_proposal='mutation',teacher_mutation_epsilon=.075,
         teacher_conditioning='global',margin_mode='positive')
-    assert panel_method(saved,'qubo') is None
-    assert ablation_method(saved,'qubo','normalization')=='No-log (global)'
-    assert ablation_method({**saved,'margin_mode':'zero'},'qubo','marginal') is None
+    assert panel_method(saved,'qubo')=='ICON-G'
+    assert ablation_method(saved,'qubo','normalization')=='ICON-G'
 
 
 def test_global_smoke_partial_batch_and_fixed_endpoint_draws(tmp_path,capsys):
-    config = Config(teacher_conditioning='global',n=6,epistasis=1,hidden=4,layers=1,
+    config = Config(algorithm='icon-g',teacher_conditioning='global',n=6,epistasis=1,hidden=4,layers=1,
         teacher_prior='mutation',classifier_hidden=4,classifier_steps=1,
         classifier_batch_size=8,classifier_warmup_fe=4,teacher_candidates=8,
         ppo_epochs=2,batch_size=4,budget=13,teacher_audit=False,

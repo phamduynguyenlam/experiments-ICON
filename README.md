@@ -1,12 +1,19 @@
 # ICON
 
+ICON is a framework with two official variants sharing one training pipeline:
+**ICON-C** normalizes candidates separately for each reference; **ICON-G**
+normalizes jointly over all reference/candidate pairs. `--algorithm icon-c`
+is the default, and `--algorithm icon-g` selects global normalization.
+
+
 ICON runs online black-box combinatorial optimization with one masked
 autoregressive MLP per variable. The runtime supports classifier NLL, simultaneous PPO + NLL,
 sequential PPO then NLL, and evaluated teacher acquisition:
 
-- **Classifier CT-NLL** fits fresh PPO and conditional NLL from a
+- **ICON-C** fits fresh PPO and conditional NLL from a
   classifier-weighted teacher panel. This is the default algorithm; it uses
   hidden 20, one layer, fixed natural order and `d_H=0` (no classifier Hamming filter).
+- **ICON-G** uses global reference/candidate normalization with the same PPO/NLL pipeline.
 - **Teacher NLL** fits the joint NLL of endpoints drawn from a frozen
   classifier-weighted panel, with prefix KL. The classifier can use either
   a fitness threshold or a pair of encodings.
@@ -34,13 +41,12 @@ distance ablations):
 python plot.py runs --problem qubo --ablation all --show
 ```
 
-`--ablation` accepts `margin`, `batch-mean`, `acquisition`, `marginal`, `normalization`, or
+`--ablation` accepts `margin`, `batch-mean`, `acquisition`, `normalization`, or
 `all`. Problems are `qubo`, `nk128k4`, `nk128k5`, and `nasbench101`.
 Figures and selection manifests go directly into `figures/`. `all` skips
 groups without matched completed runs. Acquisition variants may also differ
 in score transform and warmup; this comparison does not isolate acquisition
-alone. The marginal group compares reference and marginal conditioning at
-zero margin.
+alone. The normalization group compares ICON-C and ICON-G.
 
 ```powershell
 python -m pytest -q

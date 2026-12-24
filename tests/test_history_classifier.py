@@ -8,7 +8,7 @@ from main import Config
 
 @pytest.mark.parametrize('mode',['history-max','history-mean','batch-mean'])
 def test_absolute_threshold_frozen_and_labels_match_comparison(mode):
-    config=Config(algorithm='classifier-ct-nll',n=4,hidden=4,layers=1,classifier_type=mode,
+    config=Config(algorithm='icon-c',n=4,hidden=4,layers=1,classifier_type=mode,
                   classifier_hidden=4,classifier_warmup_fe=4,classifier_steps=1,
                   classifier_batch_size=16,budget=40).validate()
     teacher=HistoryClassifierTeacher(config,(2,)*4,'cpu')
@@ -28,7 +28,7 @@ def test_absolute_threshold_frozen_and_labels_match_comparison(mode):
 
 
 def test_batch_mean_uses_current_batch_and_strict_ties():
-    config=Config(algorithm='classifier-ct-nll',n=2,hidden=4,layers=1,
+    config=Config(algorithm='icon-c',n=2,hidden=4,layers=1,
                   classifier_type='batch-mean',classifier_hidden=4,
                   classifier_warmup_fe=2,budget=20).validate()
     teacher=HistoryClassifierTeacher(config,(2,)*2,'cpu')
@@ -41,7 +41,7 @@ def test_batch_mean_uses_current_batch_and_strict_ties():
     torch.testing.assert_close(labels,(observed>1.).float())
 
 
-@pytest.mark.parametrize('algorithm',['classifier-ct-nll','sequential-ct-nll'])
+@pytest.mark.parametrize('algorithm',['icon-c','sequential-ct-nll'])
 @pytest.mark.parametrize('mode',['history-max','history-mean','batch-mean'])
 def test_history_classifier_mutation_smoke(algorithm,mode):
     config=Config(algorithm=algorithm,problem='nk',n=4,epistasis=1,hidden=4,layers=1,

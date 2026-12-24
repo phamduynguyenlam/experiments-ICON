@@ -26,7 +26,7 @@ def test_rank_matches_rl_eda(values, device):
 def test_reward_cli_and_validation():
     config = Config(**vars(parser().parse_args([]))).validate()
     assert (config.algorithm,config.hidden,config.layers,config.classifier_type)==(
-        'classifier-ct-nll',20,1,'pairwise')
+        'icon-c',20,1,'pairwise')
     assert (config.problem,config.n,config.epistasis,config.instance_source,config.instance)==(
         'qubo',128,5,'rl-eda','1')
     assert (config.budget,config.batch_size,config.ppo_epochs,config.lr,config.reward)==(

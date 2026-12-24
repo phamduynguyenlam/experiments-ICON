@@ -13,9 +13,9 @@ from plot import (QUBO_50_METHODS, PLOT_COLORS,
 def _run(name, instance, seed, *, complete=True, suffix='a'):
     config = {'problem':'qubo','n':128,'epistasis':5,'budget':10000,
               'instance':str(instance),'seed':seed}
-    if name.startswith('ICON'):
-        distance = 0 if name.endswith('=0') else 7
-        config.update(algorithm='classifier-ct-nll',teacher_proposal='mutation',
+    if name.startswith('ICON-C'):
+        distance = 7 if name.endswith('=7') else 0
+        config.update(algorithm='icon-g' if name=='ICON-G' else 'icon-c',teacher_proposal='mutation',
                       teacher_mutation_epsilon=.075,margin_mode='positive')
         if distance:
             config.update(classifier_min_distance=distance,classifier_distance_mode='train-filter')
@@ -29,8 +29,8 @@ def _run(name, instance, seed, *, complete=True, suffix='a'):
 def test_qubo_panel_has_exactly_fifty_complete_matched_runs_per_method():
     runs = [_run(name,instance,seed) for name in QUBO_50_METHODS
             for instance in range(1,6) for seed in range(10)]
-    runs.extend([_run('ICON d_H=0',1,0,complete=False,suffix='z'),
-                 _run('ICON d_H=0',1,0,suffix='b'),
+    runs.extend([_run('ICON-C',1,0,complete=False,suffix='z'),
+                 _run('ICON-C',1,0,suffix='b'),
                  _run('ICON d_H=7',1,0)])
     panel = select_qubo_50(runs)
     for name in QUBO_50_METHODS:
@@ -38,18 +38,28 @@ def test_qubo_panel_has_exactly_fifty_complete_matched_runs_per_method():
         assert len(group)==50
         assert len({(run['config']['instance'],run['config']['seed']) for run in group})==50
         assert '(50 runs)' not in name
-    assert next(run for run in panel if method(run['config'])=='ICON d_H=0'
+    assert next(run for run in panel if method(run['config'])=='ICON-C'
                 and run['config']['instance']=='1' and run['config']['seed']==0)['path'].name.endswith('-b')
     assert qubo_50_method(_run('ICON d_H=7',1,0)['config']) is None
-    assert PLOT_COLORS['ICON d_H=0'].startswith('#')
+    assert PLOT_COLORS['ICON-C'].startswith('#')
 
 
 def test_qubo_panel_rejects_missing_seed():
     runs = [_run(name,instance,seed) for name in QUBO_50_METHODS
             for instance in range(1,6) for seed in range(10)
-            if not (name=='ICON d_H=0' and instance==5 and seed==9)]
-    with pytest.raises(ValueError,match='ICON d_H=0: 1 missing'):
+            if not (name=='ICON-C' and instance==5 and seed==9)]
+    with pytest.raises(ValueError,match='ICON-C: 1 missing'):
         select_qubo_50(runs)
+
+
+def test_partial_global_sweep_uses_identical_pairs_for_every_method():
+    runs = [_run(name,instance,seed) for name in QUBO_50_METHODS
+            for instance in range(1,6) for seed in range(10)
+            if not (name=='ICON-G' and instance==5 and seed==9)]
+    selected = select_qubo_50(runs)
+    for name in QUBO_50_METHODS:
+        assert len([r for r in selected if method(r['config'])==name])==49
+    assert all((r['config']['instance'],r['config']['seed'])!=('5',9) for r in selected)
 
 
 def test_qubo_curve_weights_instances_equally():
@@ -59,7 +69,7 @@ def test_qubo_curve_weights_instances_equally():
 
 
 def test_qubo_legend_ranks_raw_final_mean_high_to_low():
-    labels = ['CMAL3','ICON d_H=0','NGOpt']
-    scores = {'CMAL3':900.,'ICON d_H=0':920.,'NGOpt':910.}
+    labels = ['CMAL3','ICON-C','NGOpt']
+    scores = {'CMAL3':900.,'ICON-C':920.,'NGOpt':910.}
     assert [labels[index] for index in final_mean_legend_order(labels,scores)] == [
-        'ICON d_H=0','NGOpt','CMAL3']
+        'ICON-C','NGOpt','CMAL3']

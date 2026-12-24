@@ -5,5 +5,7 @@ from .nasbench101 import NASBench101
 from .nk import NK
 from .qubo import QUBO
 from .discrete import DiscreteBenchmark
+from .labs import LABS
+from .graph_coloring import GraphColoring
 
-__all__ = ["QUBO", "NK", "BestOfTraps", "NASBench101", "DiscreteBenchmark", "make_benchmark"]
+__all__ = ["QUBO", "NK", "BestOfTraps", "NASBench101", "DiscreteBenchmark", "LABS", "GraphColoring", "make_benchmark"]

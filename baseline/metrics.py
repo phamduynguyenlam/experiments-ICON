@@ -14,7 +14,9 @@ class BaselineLog:
 
     def __init__(self, config, family, *, instance_id, instance_source, instance_metadata):
         started = run_start_time()
-        label = problem_label(config.problem,config.n,config.epistasis,instance_source,config.instance,config.seed)
+        options = (dict(colors=config.colors,graph=Path(config.instance_path).stem if config.instance_path else 'myciel3')
+                   if config.problem=='graph-coloring' else {})
+        label = problem_label(config.problem,config.n,config.epistasis,instance_source,config.instance,config.seed,**options)
         self.out = Path(config.out) if config.out else Path(__file__).resolve().parent/'results'/experiment_name(
             family+'-'+config.algorithm,label,started)
         self.out.mkdir(parents=True,exist_ok=False)

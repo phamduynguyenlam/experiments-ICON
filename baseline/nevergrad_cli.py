@@ -5,7 +5,8 @@ import argparse
 def parser():
     cli = argparse.ArgumentParser(description='Nevergrad baselines',allow_abbrev=False)
     cli.add_argument('--algorithm',default='CMAL3',help='Nevergrad registry name')
-    cli.add_argument('--problem',choices=('qubo','nk','nk3','nasbench101','leadingones'),default='qubo')
+    cli.add_argument('--problem',choices=('qubo','nk','nk3','nasbench101','leadingones','labs','graph-coloring'),default='qubo')
+    cli.add_argument('--colors',type=int,default=4)
     cli.add_argument('--n',type=int,default=128)
     cli.add_argument('--epistasis',type=int,default=5,help='QUBO type or NK K')
     cli.add_argument('--instance',type=int,default=None)
@@ -33,8 +34,14 @@ def parse_args(argv=None):
         cli.error('QUBO type must lie in [0,5]')
     if args.problem=='nasbench101' and (args.n!=26 or args.instance!=0 or args.instances!=1):
         cli.error('NAS-Bench-101 requires --n 26 --instance 0 --instances 1')
-    if args.problem=='leadingones' and (args.instance!=0 or args.instances!=1 or args.instance_path):
-        cli.error('LeadingOnes require analytic instance 0, instances 1 and no instance-path')
+    if args.problem in ('leadingones','labs') and (args.instance!=0 or args.instances!=1 or args.instance_path):
+        cli.error('Analytic benchmarks require instance 0, instances 1 and no instance-path')
+    if args.problem=='labs' and args.n<2:
+        cli.error('LABS requires n >= 2')
+    if args.problem=='graph-coloring' and (args.instance!=0 or args.instances!=1 or not 2<=args.colors<=256):
+        cli.error('Graph Coloring requires instance 0, instances 1 and 2 <= colors <= 256')
+    if args.problem!='graph-coloring' and args.colors!=4:
+        cli.error('colors only applies to graph-coloring')
     if not 0<=args.seed<2**32:
         cli.error('seed must lie in [0,2**32)')
     return args
