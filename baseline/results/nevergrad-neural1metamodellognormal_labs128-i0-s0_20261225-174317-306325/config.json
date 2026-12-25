@@ -1,0 +1,33 @@
+{
+  "algorithm": "Neural1MetaModelLogNormal",
+  "problem": "labs",
+  "colors": 4,
+  "n": 128,
+  "epistasis": 5,
+  "instance": "0",
+  "instances": 1,
+  "budget": 10000,
+  "log_every": 100,
+  "seed": 0,
+  "instance_path": null,
+  "out": "D:\\NguyenLam\\ICON\\baseline\\results\\nevergrad-neural1metamodellognormal_labs128-i0-s0_20261225-174317-306325",
+  "instance_id": "labs-n128",
+  "instance_source": "analytic",
+  "instance_metadata": {
+    "source": "analytic",
+    "formula": "n^2/(2*sum(C_k^2)), k=1..n-1",
+    "encoding": "s=2*x-1",
+    "normalization": "merit-factor",
+    "ioh_pbo_function": 18,
+    "instance_transform": "none"
+  },
+  "baseline_family": "nevergrad",
+  "objective": "nevergrad",
+  "objective_id": "nevergrad-maximize-v1",
+  "score_direction": "max",
+  "optimizer_loss": "negative-fitness",
+  "mean_reward_scope": "current-evaluated-population",
+  "schema_version": 2,
+  "started_at": "2026-12-25T17:43:17.306325+07:00",
+  "time_zone": "Asia/Saigon"
+}
