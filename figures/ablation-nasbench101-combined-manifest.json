@@ -286,7 +286,7 @@
       "runs\\icon-classifier-ct-nll-7f47cd_nasbench101-cifar10-e108-i0-s29_20261223-065356-662099"
     ]
   },
-  "curve": "centered 5-point moving average; endpoints preserved",
+  "curve": "unsmoothed step",
   "selection": "completed runs, intersection of instance/seed pairs",
   "configuration_note": "Batch mean uses zero margin; ICON-C uses positive margin. Acquisition variants may differ in warmup and actor objective."
 }
