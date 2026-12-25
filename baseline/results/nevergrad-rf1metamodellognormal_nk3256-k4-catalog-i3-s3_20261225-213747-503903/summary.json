@@ -1,0 +1,16 @@
+{
+  "fe": 10000,
+  "best": 0.7465379238128662,
+  "mean_reward": 0.7415056228637695,
+  "objective_evaluations": 10000,
+  "step": 10000,
+  "elapsed": 38.45122030004859,
+  "best_by_fe": {
+    "1000": 0.6465595364570618,
+    "2000": 0.68830406665802,
+    "5000": 0.7134683132171631,
+    "10000": 0.7465379238128662
+  },
+  "out": "D:\\NguyenLam\\ICON\\baseline\\results\\nevergrad-rf1metamodellognormal_nk3256-k4-catalog-i3-s3_20261225-213747-503903",
+  "score_direction": "max"
+}
