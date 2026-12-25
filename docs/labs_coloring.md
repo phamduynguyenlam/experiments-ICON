@@ -27,7 +27,8 @@ is `problems/graph_coloring/myciel3.col`, N=11. `colors` is limited to 2..256
 to match the classifier's existing byte-based solution keys. Epistasis is unused.
 
 The parser accepts comments, a `p edge N M` (or `p edges`) header, and M
-distinct undirected `e u v` edges with 1-based vertex IDs. Duplicate edges,
+distinct `e u v` records with 1-based vertex IDs. Files listing every edge
+once in each direction are supported and counted as undirected edges. Duplicate records,
 loops, invalid IDs, inconsistent counts and weighted/list-coloring extensions
 are rejected rather than silently changing the objective. Only evaluator
 metadata stores the graph path/checksum and counts. A zero-conflict score
@@ -37,6 +38,9 @@ optimum value is asserted for arbitrary supplied graphs.
 The bundled myciel3 file comes from the
 [DIMACS instance collection](https://mat.tepper.cmu.edu/COLOR/instances.html).
 Its source URL and SHA-256 are stored in the adjacent `.source.json`.
+The catalog also includes DIMACS miles250, miles500 and miles1000. They have
+128 vertices and respectively 387, 1170 and 3216 undirected edges. Select
+the desired file using `--instance-path` and choose `--colors` explicitly.
 
 ```powershell
 python -u main.py --problem graph-coloring --n 11 --colors 4 --teacher-prior mutation --teacher-proposal mutation --teacher-mutation-eps 0.075 --budget 10000 --dedup-evaluations off --device cuda:0 --seed 0

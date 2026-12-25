@@ -27,13 +27,20 @@ class GraphColoring:
                     u,v = map(int,fields[1:])
                     if not (1<=u<=header[0] and 1<=v<=header[0]) or u==v:
                         raise ValueError()
-                    edges.append(tuple(sorted((u-1,v-1))))
+                    edges.append((u-1,v-1))
                 else:
                     raise ValueError()
             except ValueError as error:
                 raise ValueError(f'Invalid simple-graph DIMACS record at line {number}') from error
         if header is None or len(edges)!=header[1] or len(set(edges))!=len(edges):
-            raise ValueError('DIMACS requires a header and exactly the declared distinct edges')
+            raise ValueError('DIMACS requires a header and exactly the declared distinct edge records')
+        # Some DIMACS files list both directions of every undirected edge.
+        directed = set(edges)
+        undirected = {tuple(sorted(edge)) for edge in edges}
+        if len(undirected)!=len(edges):
+            if len(edges)!=2*len(undirected) or any((v,u) not in directed for u,v in directed):
+                raise ValueError('DIMACS edge records must be unique undirected edges or symmetric pairs')
+        edges = sorted(undirected)
         if n is not None and header[0]!=n:
             raise ValueError(f'Graph has {header[0]} vertices, differs from --n {n}')
         self.dimension,self.alphabet_size = header[0],colors

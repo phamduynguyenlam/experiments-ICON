@@ -1,0 +1,16 @@
+{
+  "fe": 10000,
+  "best": -4.0,
+  "mean_reward": -4.2,
+  "objective_evaluations": 10000,
+  "step": 199,
+  "elapsed": 106.98873989999993,
+  "best_by_fe": {
+    "1000": -31.0,
+    "2000": -26.0,
+    "5000": -4.0,
+    "10000": -4.0
+  },
+  "out": "C:\\Users\\dauma\\Documents\\HUST\\Research\\code\\ICON\\baseline\\results\\eda-mimic_coloring-miles250-n128-c8-i0-s0_20261226-022611-957326",
+  "score_direction": "max"
+}

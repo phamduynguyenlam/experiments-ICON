@@ -1,0 +1,16 @@
+{
+  "fe": 10000,
+  "best": -4.0,
+  "mean_reward": -6.0,
+  "objective_evaluations": 10000,
+  "step": 10000,
+  "elapsed": 56.38600470000529,
+  "best_by_fe": {
+    "1000": -5.0,
+    "2000": -5.0,
+    "5000": -5.0,
+    "10000": -4.0
+  },
+  "out": "C:\\Users\\dauma\\Documents\\HUST\\Research\\code\\ICON\\baseline\\results\\nevergrad-discreteoneplusone_coloring-miles250-n128-c8-i0-s0_20261226-022356-410053",
+  "score_direction": "max"
+}

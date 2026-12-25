@@ -1,0 +1,16 @@
+{
+  "fe": 10000,
+  "best": -1.0,
+  "mean_reward": -3.0,
+  "objective_evaluations": 10000,
+  "step": 10000,
+  "elapsed": 63.763320800004294,
+  "best_by_fe": {
+    "1000": -5.0,
+    "2000": -4.0,
+    "5000": -1.0,
+    "10000": -1.0
+  },
+  "out": "C:\\Users\\dauma\\Documents\\HUST\\Research\\code\\ICON\\baseline\\results\\nevergrad-ngopt_coloring-miles250-n128-c8-i0-s0_20261226-022500-598900",
+  "score_direction": "max"
+}
