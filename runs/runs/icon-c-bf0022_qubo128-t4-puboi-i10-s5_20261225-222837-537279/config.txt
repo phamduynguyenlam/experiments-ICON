@@ -1,0 +1,111 @@
+algorithm: "icon-c"
+problem: "qubo"
+n: 128
+epistasis: 4
+instance: "10"
+instance_path: null
+instance_seed: 123
+hidden: 20
+layers: 1
+embedding_dim: 16
+likelihood_chunk_size: 64
+budget: 10000
+batch_size: 10
+ppo_epochs: 50
+lr: 0.001
+ppo_uniform_mix: 0.01
+ppo_clip: 0.2
+ppo_kl_coef: 1.0
+ppo_entropy_coef: 0.0
+surrogate_clipping: "on"
+fresh_ppo_coef: 1.0
+reward: "rank"
+grad_clip: 10.0
+debug: false
+replay_coef: 1.0
+margin_start_fraction: 0.05
+margin_end_fraction: 0.01
+margin_floor: 1e-08
+margin_mode: "positive"
+margin_negative_start_fe: 2000
+transfer_delta: 0.0
+transfer_samples: 2
+classifier_type: "pairwise"
+classifier_hidden: 128
+classifier_steps: 50
+classifier_batch_size: 128
+classifier_lr: 0.001
+classifier_warmup_fe: 200
+classifier_signal: "fitness"
+classifier_margin_schedule: "warmup-range"
+teacher_prior: "mutation"
+teacher_proposal: "mutation"
+teacher_mutation_eps: 0.075
+teacher_score_transform: "exponential"
+teacher_score_power: 10.0
+teacher_prob_floor: 0.0
+teacher_candidates: 128
+teacher_warmup_actor: "fresh-ppo"
+teacher_audit: false
+seed: 5
+device: "cuda:0"
+log_every: 1
+out: "runs/icon-c-bf0022_qubo128-t4-puboi-i10-s5_20261225-222837-537279"
+threads: 1
+architecture_id: "continuous-ar-v1"
+policy_arch: "continuous-ar"
+objective: "icon-c"
+objective_id: "icon-c-v2"
+parameter_count: 1033984
+action_sizes: null
+ratio_scope: "per-variable"
+kl_direction: "behavior||live"
+kl_reduction: "mean-variables-mean-batch"
+nll_reduction: "mean-variables-mean-endpoints"
+improvement_convention: ">"
+effective_reward: "rank"
+effective_baseline: "none"
+warmup_kl_reduction: "mean-variables-mean-batch"
+order: "fixed-natural"
+fresh_ppo_scope: "all-rounds-including-warmup"
+teacher_target: "evaluated-anchor-mutation-mixture-times-classifier-score"
+teacher_panel: "fixed-size-coordinate-mutation-panel-of-current-evaluated-batch"
+teacher_endpoint_sampling: "with-replacement-each-adam-step"
+fresh_actor: "per-variable-ppo"
+kl_scope: "once-on-fresh-generation-prefixes"
+teacher_proposal_snapshot: "current-evaluated-batch-before-classifier-observe"
+teacher_mutation_epsilon: 0.075
+teacher_mutation_coordinate: "redraw-uniform-valid-action-with-probability-epsilon"
+teacher_weight: "classifier-score-transform-self-normalized-per-anchor"
+schema_version: 2
+started_at: "2026-12-25T22:28:37.537279+07:00"
+time_zone: "Asia/Saigon"
+resolved_device: "cuda:0"
+instance_id: "puboi_evo_n_128_t_4_i_10"
+instance_source: "rl-eda"
+instance_metadata:
+  convention: "-(2x-1)^T Q (2x-1)"
+  puboi_metadata:
+    type: "puboi"
+    date: "18:18:02 01/10/24 CET"
+    generator: "a"
+    author: "a"
+    seed: 9
+    n: 128
+    size: [32, 96]
+    degree: [8.0, 1.0]
+    m: 1626
+    factor: 1.0
+    p_function: [0.25, 0.25, 0.25, 0.25]
+    typeWeight: 0
+    shift: true
+    objective: "min"
+    bound: -5685
+  source_url: "https://github.com/GoudetOlivier/RL-EDA/blob/eabe59991cc974290e03cbdbcb69e6f4a17ba2f0/source_code/instances/QUBO/puboi_evo_n_128_t_4_i_10.json"
+  upstream_commit: "eabe59991cc974290e03cbdbcb69e6f4a17ba2f0"
+  source_sha256: "8cc5be13722ebcd870faa998955b636912470de35b57b98dd0ce69b7bcf44899"
+  source_git_blob_sha1: "0dff98bd71a0e15ede9eb3e7ca14cf4fd99cbfad"
+  source: "/tmp/icon-sweep-y7htci9r/ICON/problems/QUBO/puboi_evo_n_128_t_4_i_10.txt"
+  sha256: "7f51d1297d935aff18225e4149234ad63769b08460250cc64389e74b59788baf"
+adam_reset: "once per population"
+budget_convention: "one FE per attempted solution"
