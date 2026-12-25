@@ -32,6 +32,8 @@ def import_instances(source_dir, out, commit):
         problem = json.loads(raw)["problem"]
         match = re.fullmatch(r"puboi_evo_n_(\d+)_t_(\d+)_i_(\d+)\.json", source.name)
         n, kind, instance = map(int, match.groups())
+        if n == 256 and instance > 5:
+            continue
         if (n, kind) == (128, 5):
             if instance not in QUBO128_TYPE5_SELECTION:
                 continue
@@ -89,7 +91,7 @@ def import_instances(source_dir, out, commit):
         "Rows retain upstream coefficients, not matrix entries: pair weight w gives Qij=Qji=w/2.\n"
         "Evaluation matches RL-EDA: maximize -(2x-1)^T Q (2x-1), no normalization.\n"
         "Upstream bound/objective metadata are retained verbatim and are not used to transform rewards.\n"
-        "Instance IDs are 1..10 except n=128, t=5, which uses five selected instances numbered 1..5.\n",
+        "Instance IDs are 1..10 except n=256 (1..5) and n=128, t=5 (five selected instances numbered 1..5).\n",
         encoding="utf-8", newline="\n")
     print(f"IMPORTED instances={len(catalog)} matrices_verified={len(catalog)} random_solutions_verified={16*len(catalog)} out={out}")
     return catalog
