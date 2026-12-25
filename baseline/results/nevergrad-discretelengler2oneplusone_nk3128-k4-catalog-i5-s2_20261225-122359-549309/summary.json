@@ -1,0 +1,16 @@
+{
+  "fe": 10000,
+  "best": 0.773912787437439,
+  "mean_reward": 0.7677575349807739,
+  "objective_evaluations": 10000,
+  "step": 10000,
+  "elapsed": 16.671993299969472,
+  "best_by_fe": {
+    "1000": 0.6788917779922485,
+    "2000": 0.7133100032806396,
+    "5000": 0.7613356709480286,
+    "10000": 0.773912787437439
+  },
+  "out": "D:\\NguyenLam\\ICON\\baseline\\results\\nevergrad-discretelengler2oneplusone_nk3128-k4-catalog-i5-s2_20261225-122359-549309",
+  "score_direction": "max"
+}
