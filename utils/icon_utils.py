@@ -9,7 +9,7 @@ def make_policy(config, alphabet_size, device='cpu'):
     if config.problem=='nasbench101':
         from benchmarks.nasbench101 import ACTION_SIZES
         sizes = ACTION_SIZES
-    elif config.problem in ('nk3','graph-coloring'):
+    elif config.problem in ('nk3','graph-coloring','ehrlich'):
         sizes = (alphabet_size,)*config.n
     elif alphabet_size!=2:
         raise ValueError('This benchmark requires binary actions')

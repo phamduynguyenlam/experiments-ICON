@@ -13,6 +13,7 @@ dependencies = ["torch>=2.1", "numpy", "pandas", "matplotlib"]
 
 [project.optional-dependencies]
 dev = ["pytest"]
+ehrlich = ["poli-core==1.3.1"]
 nasbench101 = ["protobuf>=4.25"]
 vsd = ["botorch>=0.18.1,<0.19", "gpytorch>=1.15.2,<1.16", "scipy", "polyleven"]
 

@@ -5,6 +5,7 @@ import math
 from pathlib import Path
 from time import perf_counter
 
+from utils.logging_utils import json_safe
 from utils.console_logging import format_line
 from utils.run_naming import experiment_name, problem_label, run_start_time
 
@@ -43,7 +44,7 @@ class BaselineLog:
         self.emit('CONFIG',{key:self.config[key] for key in keys})
 
     def _write_json(self, name, value):
-        (self.out/(name+'.json')).write_text(json.dumps(value,indent=2,allow_nan=False)+'\n',encoding='utf-8')
+        (self.out/(name+'.json')).write_text(json.dumps(json_safe(value),indent=2,allow_nan=False)+'\n',encoding='utf-8')
 
     def emit(self, prefix, values):
         message = format_line(prefix,values)
@@ -53,7 +54,7 @@ class BaselineLog:
 
     def record(self, rewards):
         values = [float(x) for x in rewards]
-        if not values or not all(map(math.isfinite,values)):
+        if not values or not all(math.isfinite(v) or (self.config['problem']=='ehrlich' and v==-math.inf) for v in values):
             raise ValueError('Baseline rewards must be finite and nonempty')
         if self.fe+len(values)>self.config['budget']:
             raise ValueError('Baseline exceeded FE budget')

@@ -120,7 +120,7 @@ def train_continuous(config, *, strategy_factory=None, extra_columns=(),
                 if old_fe<milestone<=counter.queries:
                     state['best_by_fe'][str(milestone)] = max(state['best'],rewards[:milestone-old_fe].max().item())
             index = rewards.argmax().item()
-            if rewards[index].item()>state['best']:
+            if state['best_solution'] is None or rewards[index].item()>state['best']:
                 state['best'],state['best_solution'] = rewards[index].item(),X[index].cpu().tolist()
             # Raw count of differing variables, relative to the incumbent after this batch.
             incumbent = X.new_tensor(state['best_solution'])

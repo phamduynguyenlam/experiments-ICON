@@ -146,6 +146,9 @@ def load_bot(path, n, k, modes):
 
 
 def make_benchmark(config):
+    if config.problem == 'ehrlich':
+        from .ehrlich import Ehrlich
+        return Ehrlich(config.n,config.instance,config.ehrlich_motif_length,config.ehrlich_n_motifs)
     if config.problem == 'labs':
         return LABS(config.n)
     if config.problem == 'graph-coloring':

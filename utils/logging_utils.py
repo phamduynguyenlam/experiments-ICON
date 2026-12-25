@@ -1,4 +1,5 @@
 """Logging, reproducibility, timing, and query-budget accounting."""
+import math
 import random
 from time import perf_counter
 import numpy as np
@@ -31,7 +32,19 @@ def write_readable_text(path, value):
     Path(path).write_text("\n".join(render(value)) + "\n", encoding="utf-8")
 
 
+def json_safe(value):
+    """Encode nonfinite scalar metrics as null; CSV/text retain their raw values."""
+    if isinstance(value,float) and not math.isfinite(value):
+        return None
+    if isinstance(value,dict):
+        return {k:json_safe(v) for k,v in value.items()}
+    if isinstance(value,(list,tuple)):
+        return [json_safe(v) for v in value]
+    return value
+
+
 def write_json(path, value, text_copy=False):
+    value = json_safe(value)
     Path(path).write_text(json.dumps(value, indent=2, allow_nan=False) + "\n", encoding="utf-8")
     if text_copy:
         write_readable_text(Path(path).with_suffix(".txt"), value)
