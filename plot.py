@@ -50,7 +50,7 @@ def config_paths(inputs):
     return sorted(paths)
 
 
-def read_runs(inputs, config_filter=None):
+def read_runs(inputs, config_filter=None, metric_columns=None):
     paths = config_paths(inputs)
     runs, legacy, invalid = [], 0, 0
     for path in paths:
@@ -66,7 +66,7 @@ def read_runs(inputs, config_filter=None):
         if config.get('baseline_family') in ('nevergrad','eda','vsd') and config.get('score_direction')=='max':
             metrics = path.parent/'metrics.csv'
             if metrics.is_file():
-                frame = pd.read_csv(metrics)
+                frame = pd.read_csv(metrics, usecols=metric_columns)
                 if not frame.empty:
                     runs.append({'config':config,'metrics':frame,'path':path.parent})
             continue
@@ -83,7 +83,7 @@ def read_runs(inputs, config_filter=None):
                               if config.get('instance_metadata') else path.parent.name)
             if not (path.parent/'metrics.csv').is_file():
                 continue
-            frame = pd.read_csv(path.parent/'metrics.csv')
+            frame = pd.read_csv(path.parent/'metrics.csv', usecols=metric_columns)
             if not frame.empty:
                 runs.append({'config':config,'metrics':frame,'path':path.parent})
             continue
@@ -94,7 +94,7 @@ def read_runs(inputs, config_filter=None):
         config.setdefault('policy_arch','ar' if architecture=='unconditional-ar-v1' else architecture.removesuffix('-v1'))
         if not (path.parent/'metrics.csv').is_file():
             continue
-        frame = pd.read_csv(path.parent/'metrics.csv')
+        frame = pd.read_csv(path.parent/'metrics.csv', usecols=metric_columns)
         if frame.empty:
             continue
         runs.append({'config':config,'metrics':frame,'path':path.parent})
@@ -181,6 +181,8 @@ def problem_group(config):
 QUBO_50_METHODS = ('ICON-C','ICON-G','CMAL3',
                    'DiscreteLengler2OnePlusOne','NGOpt','RF1MetaModelLogNormal')
 NAS_METHODS = ('ICON-C','ICON-G','MIMIC','LPCMA','VLPCMA')
+NK3_METHODS = ('ICON-C','DiscreteLenglerOnePlusOne','Neural1MetaModelLogNormal',
+               'NGOpt','RF1MetaModelLogNormal')
 PLOT_COLORS = {'ICON-C':'#1465b3','Margin 0':'#d95f02','Batch mean':'#7570b3',
                   'PPO only':'#b07800','Batch quantile':'#a65628',
                   'Acquisition-PPO':'#e7298a','Acquisition-NLL':'#1b9e77',
@@ -221,6 +223,22 @@ def qubo_50_method(config):
 def panel_method(config, panel):
     if panel == 'qubo':
         return qubo_50_method(config)
+    if panel == 'nk3128':
+        if (config.get('problem'),config.get('n'),config.get('epistasis'),config.get('budget')) != ('nk3',128,4,10000):
+            return None
+        if config.get('baseline_family') == 'nevergrad':
+            name = config.get('algorithm')
+            return name if name in NK3_METHODS else None
+        epsilon = config.get('teacher_mutation_eps',config.get('teacher_mutation_epsilon'))
+        if (icon_variant(config) == 'icon-c' and config.get('classifier_type') == 'pairwise'
+                and config.get('teacher_proposal') == 'mutation'
+                and epsilon is not None and abs(epsilon - .05625) < 1e-8
+                and config.get('margin_mode') == 'positive'
+                and config.get('classifier_min_distance',0) == 0
+                and config.get('fresh_ppo_coef',1) == 1
+                and config.get('replay_coef',1) == 1):
+            return 'ICON-C'
+        return None
     shape = ((config.get('problem'),config.get('n'),config.get('epistasis'))
              if panel != 'nasbench101' else (config.get('problem'),None,None))
     expected = {'nk128k4':('nk',128,4),'nk128k5':('nk',128,5),
@@ -245,7 +263,8 @@ def panel_method(config, panel):
 
 def select_panel(runs, panel):
     """One complete run for each matched instance and seed per method."""
-    selected = {name:{} for name in (NAS_METHODS if panel=='nasbench101' else QUBO_50_METHODS)}
+    methods = NAS_METHODS if panel=='nasbench101' else NK3_METHODS if panel=='nk3128' else QUBO_50_METHODS
+    selected = {name:{} for name in methods}
     seeds = range(50) if panel == 'nasbench101' else range(10)
     for run in runs:
         config = run['config']
@@ -269,9 +288,12 @@ def select_panel(runs, panel):
     if missing:
         details = '; '.join(f'{name}: {len(pairs)} missing' for name,pairs in missing.items())
         raise ValueError(f'{panel} panel is incomplete ({details})')
-    if not selected['ICON-G']:
-        raise ValueError('No completed ICON-G runs for this panel')
-    common = required & set(selected['ICON-G'])
+    if panel == 'nk3128':
+        common = required
+    else:
+        if not selected['ICON-G']:
+            raise ValueError('No completed ICON-G runs for this panel')
+        common = required & set(selected['ICON-G'])
     panel = []
     for name,group in selected.items():
         for key in sorted(common):
@@ -494,7 +516,7 @@ def curves(runs, table, x, y, out, prefix, bootstrap_samples, *, show=False, y_m
 
 def aggregate(inputs,out,bootstrap_samples=1000, *, show=False, problem='auto', ablation=None):
     panel = ('qubo' if problem == 'auto' and has_qubo_50_configs(inputs) else problem)
-    matched_panel = panel in ('qubo','nk128k4','nk128k5','nasbench101')
+    matched_panel = panel in ('qubo','nk128k4','nk128k5','nk3128','nasbench101')
     if ablation and not matched_panel:
         raise ValueError('Ablation plots require --problem qubo, nk128k4, nk128k5 or nasbench101')
     groups_to_plot = tuple(ABLATION_GROUPS) if ablation=='all' else (ablation,)
@@ -502,7 +524,8 @@ def aggregate(inputs,out,bootstrap_samples=1000, *, show=False, problem='auto', 
         config_filter = lambda config: any(ablation_method(config,panel,group) for group in groups_to_plot)
     else:
         config_filter = (lambda config: panel_method(config,panel)) if matched_panel else None
-    runs=read_runs(inputs,config_filter=config_filter)
+    runs=read_runs(inputs,config_filter=config_filter,
+                   metric_columns=('fe','best') if matched_panel and not ablation else None)
     out=Path(out)
     out.mkdir(parents=True,exist_ok=True)
     plt.rcParams.update({'font.size':10,'pdf.fonttype':42,'ps.fonttype':42,'axes.spines.top':False,'axes.spines.right':False})
@@ -542,6 +565,7 @@ def aggregate(inputs,out,bootstrap_samples=1000, *, show=False, problem='auto', 
         prefix = {'qubo':'qubo128-t5-5instances-10seeds',
                   'nk128k4':'nk128-k4-5instances-10seeds',
                   'nk128k5':'nk128-k5-5instances-10seeds',
+                  'nk3128':'nk3-n128-k4-5instances-10seeds',
                   'nasbench101':'nasbench101-50seeds'}[panel]
         pairs = sorted({(int(r['config']['instance']),int(r['config']['seed'])) for r in selected})
         if len(pairs)!=50:
@@ -554,7 +578,7 @@ def aggregate(inputs,out,bootstrap_samples=1000, *, show=False, problem='auto', 
             'panel':panel,'instances':[0] if panel=='nasbench101' else [1,2,3,4,5],
             'seeds':list(range(50 if panel=='nasbench101' else 10)),'budget':10000,
             'methods':{name:[str(run['path']) for run in selected if method(run['config'])==name]
-                       for name in (NAS_METHODS if panel=='nasbench101' else QUBO_50_METHODS)},
+                       for name in (NAS_METHODS if panel=='nasbench101' else NK3_METHODS if panel=='nk3128' else QUBO_50_METHODS)},
             'curve':('equal-weight instance mean; centered 5-point moving average for display; endpoints preserved'
                      if panel=='nasbench101' else 'equal-weight instance mean; unsmoothed step curve'),
             'legend_order':'unsmoothed mean best-so-far at 10000 FE, descending',
@@ -564,7 +588,11 @@ def aggregate(inputs,out,bootstrap_samples=1000, *, show=False, problem='auto', 
             indent=2),encoding='utf-8')
         return out
     if problem != 'auto' and problem != 'all':
-        runs = [run for run in runs if run['config'].get('problem') == problem]
+        if problem=='nk3128':
+            runs = [run for run in runs if run['config'].get('problem')=='nk3'
+                    and run['config'].get('n')==128]
+        else:
+            runs = [run for run in runs if run['config'].get('problem') == problem]
         if not runs:
             raise ValueError(f'No runs found for problem={problem}')
     groups={}
@@ -589,7 +617,7 @@ def main():
     p.add_argument('inputs',nargs='+')
     p.add_argument('--out',default='figures')
     p.add_argument('--bootstrap-samples',type=int,default=1000)
-    p.add_argument('--problem',choices=('auto','qubo','nk128k4','nk128k5','nk','nasbench101','all'),default='auto',
+    p.add_argument('--problem',choices=('auto','qubo','nk128k4','nk128k5','nk','nk3128','nasbench101','all'),default='auto',
                    help='auto draws the matched QUBO 50-run panel when present')
     p.add_argument('--show',action='store_true',help='Open each plot in an interactive window; close it to continue')
     p.add_argument('--ablation',choices=(*ABLATION_GROUPS,'all'),
