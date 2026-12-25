@@ -431,7 +431,6 @@ def curves(runs, table, x, y, out, prefix, bootstrap_samples, *, show=False, y_m
     if not groups:
         return False
     nas_only = all(run['config'].get('problem')=='nasbench101' for run in runs)
-    smooth_nas = nas_only and x=='fe' and y=='best'
     labels_by_method = legend_labels(groups)
     fig, ax = plt.subplots(figsize=(7.4,4.6))
     fig.patch.set_facecolor('white')
@@ -461,12 +460,7 @@ def curves(runs, table, x, y, out, prefix, bootstrap_samples, *, show=False, y_m
         style = dict(label=labels_by_method[label],linewidth=1.5,
                      color=curve_color(selected[0]['config']),
                      linestyle='-')
-        if smooth_nas:
-            smoothed = pd.Series(center).rolling(5,center=True,min_periods=1).mean().to_numpy()
-            smoothed[[0,-1]] = center[[0,-1]]
-            line,=ax.plot(grid,smoothed,**style)
-        else:
-            line,=ax.step(grid,center,where='post',**style)
+        line,=ax.step(grid,center,where='post',**style)
         if uncertainty:
             ax.fill_between(grid,low,high,step='post',color=line.get_color(),alpha=.17,linewidth=0)
     if not ax.lines:
@@ -549,7 +543,7 @@ def aggregate(inputs,out,bootstrap_samples=1000, *, show=False, problem='auto', 
                 'panel':panel,'ablation':group,'matched_pairs':pairs,'runs_per_method':len(pairs),
                 'methods':{label:[str(run['path']) for run in selected if method(run['config'])==label]
                            for label in sorted(methods)},
-                'curve':'centered 5-point moving average; endpoints preserved' if panel=='nasbench101' else 'unsmoothed step',
+                'curve':'unsmoothed step',
                 'selection':'completed runs, intersection of instance/seed pairs',
                 'configuration_note':('Batch mean uses zero margin; ICON-C uses positive margin. '
                     'Acquisition variants may differ in warmup and actor objective.'
@@ -579,8 +573,7 @@ def aggregate(inputs,out,bootstrap_samples=1000, *, show=False, problem='auto', 
             'seeds':list(range(50 if panel=='nasbench101' else 10)),'budget':10000,
             'methods':{name:[str(run['path']) for run in selected if method(run['config'])==name]
                        for name in (NAS_METHODS if panel=='nasbench101' else NK3_METHODS if panel=='nk3128' else QUBO_50_METHODS)},
-            'curve':('equal-weight instance mean; centered 5-point moving average for display; endpoints preserved'
-                     if panel=='nasbench101' else 'equal-weight instance mean; unsmoothed step curve'),
+            'curve':'equal-weight instance mean; unsmoothed step curve',
             'legend_order':'unsmoothed mean best-so-far at 10000 FE, descending',
             'fe_start':0,'y_min':.946 if panel=='nasbench101' else 400 if panel=='qubo' else .55,
             'y_max':.95 if panel=='nasbench101' else None,
