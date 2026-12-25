@@ -1,0 +1,16 @@
+{
+  "fe": 10000,
+  "best": 0.7039362788200378,
+  "mean_reward": 0.6952381730079651,
+  "objective_evaluations": 10000,
+  "step": 10000,
+  "elapsed": 43.01586349995341,
+  "best_by_fe": {
+    "1000": 0.5914610624313354,
+    "2000": 0.6153783202171326,
+    "5000": 0.6544971466064453,
+    "10000": 0.7039362788200378
+  },
+  "out": "D:\\NguyenLam\\ICON\\baseline\\results\\nevergrad-discreteoneplusone_nk3256-k4-catalog-i3-s8_20261226-012747-705766",
+  "score_direction": "max"
+}

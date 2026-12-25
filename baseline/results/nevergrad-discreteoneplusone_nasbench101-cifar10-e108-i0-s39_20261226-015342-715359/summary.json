@@ -1,0 +1,16 @@
+{
+  "fe": 10000,
+  "best": 0.9472155570983887,
+  "mean_reward": 0.9349960088729858,
+  "objective_evaluations": 10000,
+  "step": 10000,
+  "elapsed": 22.311939000035636,
+  "best_by_fe": {
+    "1000": 0.9441105723381042,
+    "2000": 0.9441105723381042,
+    "5000": 0.9472155570983887,
+    "10000": 0.9472155570983887
+  },
+  "out": "D:\\NguyenLam\\ICON\\baseline\\results\\nevergrad-discreteoneplusone_nasbench101-cifar10-e108-i0-s39_20261226-015342-715359",
+  "score_direction": "max"
+}
