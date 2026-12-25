@@ -31,6 +31,9 @@ See the [CLI](docs/cli.md), [classifier teacher](docs/teacher_actors.md). ICON a
 The classifier teacher also supports an [evaluated-batch mutation
 panel](docs/mutation_teacher.md) for sequential and simultaneous PPO + NLL.
 
+Both ICON and Nevergrad support [Poli EhrlichBlackBox](docs/ehrlich.md) with
+`--problem ehrlich` and an optional `.[ehrlich]` installation.
+
 Training writes `config.json`, `metrics.csv`, `metrics.txt`, and `summary.json`
 to each run directory. It does not save a checkpoint or support resume.
 `population_best_hamming_mean` is the mean number of variables differing between

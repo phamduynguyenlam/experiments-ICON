@@ -101,7 +101,8 @@ class ClassifierTeacher:
         for key, fitness in observations:
             if (not isinstance(key,bytes) or len(key)!=len(self.action_sizes)
                     or any(action>=size for action,size in zip(key,self.action_sizes))
-                    or not math.isfinite(fitness)):
+                    or (not math.isfinite(fitness) and not
+                        (isinstance(self,PairwiseClassifierTeacher) and fitness == -math.inf))):
                 raise ValueError('Invalid evaluated classifier history entry')
             if not self.stochastic:
                 previous = self.known_fitness.get(key,incoming.setdefault(key,fitness))
@@ -123,6 +124,8 @@ class ClassifierTeacher:
         remaining = max(0,self.config.classifier_warmup_fe-self.past_fe)
         if remaining and self.adaptive_margin:
             for _,value in observations[:remaining]:
+                if not math.isfinite(value):
+                    continue
                 if self.stochastic and value==0:
                     continue
                 self.warmup_min = value if self.warmup_min is None else min(self.warmup_min,value)
@@ -266,10 +269,10 @@ class ClassifierTeacher:
                     metrics.update(transfer_classifier_far_train_pairs=far_pairs,
                                    transfer_classifier_recent_train_pairs=recent_pairs)
                 metrics['transfer_classifier_filtered_train_pairs'] = retained
-                if not completed:
-                    metrics.update(transfer_classifier_ready=False,transfer_classifier_status='no-eligible-training-pairs',
-                        transfer_classifier_train_bce=None,transfer_classifier_train_brier=None,
-                        transfer_classifier_train_accuracy=None)
+            if not completed:
+                metrics.update(transfer_classifier_ready=False,transfer_classifier_status='no-eligible-training-pairs',
+                    transfer_classifier_train_bce=None,transfer_classifier_train_brier=None,
+                    transfer_classifier_train_accuracy=None)
             if self.validation:
                 with torch.no_grad():
                     validation_metrics = self._pair_metrics(
@@ -645,6 +648,9 @@ class PairwiseClassifierTeacher(ClassifierTeacher):
             return 'no_training_history'
         if self.mu0 is None:
             fitness = torch.tensor([value for _,value in self.training],dtype=torch.double)
+            fitness = fitness[torch.isfinite(fitness)]
+            if not fitness.numel():
+                return 'no_finite_training_fitness'
             self.mu0,self.s0 = 0.,max(fitness.std(unbiased=False).item(),1e-7)
         return 'ready'
 
@@ -670,6 +676,7 @@ class PairwiseClassifierTeacher(ClassifierTeacher):
             for _ in range(64):
                 rows = torch.randint(len(pool),(2,max(64,2*(quota-count))),generator=generator)
                 mask = (solutions[rows[0]]!=solutions[rows[1]]).sum(-1)>=distance
+                mask &= ~(torch.isneginf(fitness[rows[0]]) & torch.isneginf(fitness[rows[1]]))
                 take = rows[:,mask][:,:quota-count]
                 if take.shape[1]:
                     accepted.append(take)
@@ -706,6 +713,10 @@ class PairwiseClassifierTeacher(ClassifierTeacher):
         indices = torch.randint(len(split),(2,count),generator=generator)
         x,y = solutions[indices[0]],solutions[indices[1]]
         fx,fy = fitness[indices[0]],fitness[indices[1]]
+        eligible = ~(torch.isneginf(fx) & torch.isneginf(fy))
+        x,y,fx,fy = x[eligible],y[eligible],fx[eligible],fy[eligible]
+        if not len(fx):
+            return None
         margin = self.margin
         # Strict improvement: p(f(x) > f(y) + tau); ties are not improvements. With
         # classifier-min-distance, improvements closer than that Hamming distance are negatives.

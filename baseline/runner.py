@@ -44,7 +44,9 @@ def run(args, family='nevergrad'):
         settings = type(args)(**{**vars(args),'instance':instance})
         config = Config(algorithm='icon-c',problem=args.problem,n=args.n,epistasis=args.epistasis,
                         instance=str(instance),instance_path=args.instance_path,seed=args.seed,
-                        colors=getattr(args,'colors',4))
+                        colors=getattr(args,'colors',4),
+                        ehrlich_motif_length=getattr(args,'ehrlich_motif_length',4),
+                        ehrlich_n_motifs=getattr(args,'ehrlich_n_motifs',2))
         benchmark = make_benchmark(config)
         sizes = tuple(getattr(benchmark,'action_sizes',None) or (benchmark.alphabet_size,)*args.n)
         if family=='nevergrad':
