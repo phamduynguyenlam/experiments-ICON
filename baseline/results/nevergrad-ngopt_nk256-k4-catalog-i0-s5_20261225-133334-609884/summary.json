@@ -1,0 +1,16 @@
+{
+  "fe": 10000,
+  "best": 0.7255198955535889,
+  "mean_reward": 0.7255198955535889,
+  "objective_evaluations": 10000,
+  "step": 10000,
+  "elapsed": 24.876947300042957,
+  "best_by_fe": {
+    "1000": 0.673547625541687,
+    "2000": 0.6821650266647339,
+    "5000": 0.7016580700874329,
+    "10000": 0.7255198955535889
+  },
+  "out": "D:\\NguyenLam\\ICON\\baseline\\results\\nevergrad-ngopt_nk256-k4-catalog-i0-s5_20261225-133334-609884",
+  "score_direction": "max"
+}
