@@ -1,0 +1,16 @@
+{
+  "fe": 10000,
+  "best": 0.6468931436538696,
+  "mean_reward": 0.6273505687713623,
+  "objective_evaluations": 10000,
+  "step": 10000,
+  "elapsed": 38.1928894999437,
+  "best_by_fe": {
+    "1000": 0.5461230874061584,
+    "2000": 0.5480861067771912,
+    "5000": 0.5674341917037964,
+    "10000": 0.6468931436538696
+  },
+  "out": "D:\\NguyenLam\\ICON\\baseline\\results\\nevergrad-cmal3_nk3256-k4-catalog-i2-s6_20261225-211448-773477",
+  "score_direction": "max"
+}
