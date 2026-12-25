@@ -1,0 +1,16 @@
+{
+  "fe": 10000,
+  "best": 3.9766990291262134,
+  "mean_reward": 1.3255663430420712,
+  "objective_evaluations": 10000,
+  "step": 10000,
+  "elapsed": 16.87339169997722,
+  "best_by_fe": {
+    "1000": 3.292604501607717,
+    "2000": 3.292604501607717,
+    "5000": 3.7785977859778597,
+    "10000": 3.9766990291262134
+  },
+  "out": "D:\\NguyenLam\\ICON\\baseline\\results\\nevergrad-doublefastgadiscreteoneplusone_labs128-i0-s3_20261225-191217-796166",
+  "score_direction": "max"
+}
