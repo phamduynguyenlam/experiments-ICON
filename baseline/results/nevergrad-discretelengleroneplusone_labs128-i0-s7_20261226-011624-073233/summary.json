@@ -1,0 +1,16 @@
+{
+  "fe": 10000,
+  "best": 3.6441281138790034,
+  "mean_reward": 3.0073421439060204,
+  "objective_evaluations": 10000,
+  "step": 10000,
+  "elapsed": 63.53584979999869,
+  "best_by_fe": {
+    "1000": 2.8131868131868134,
+    "2000": 3.056716417910448,
+    "5000": 3.6441281138790034,
+    "10000": 3.6441281138790034
+  },
+  "out": "C:\\Users\\dauma\\Documents\\HUST\\Research\\code\\ICON\\baseline\\results\\nevergrad-discretelengleroneplusone_labs128-i0-s7_20261226-011624-073233",
+  "score_direction": "max"
+}

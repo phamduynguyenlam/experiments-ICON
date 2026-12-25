@@ -27,8 +27,17 @@
     "CMAL3": [
       "baseline\\results\\nevergrad-cmal3_labs128-i0-s0_20261225-174343-555272"
     ],
+    "DiscreteLengler2OnePlusOne": [
+      "baseline\\results\\nevergrad-discretelengler2oneplusone_labs128-i0-s0_20261225-194450-107253"
+    ],
     "DiscreteLenglerOnePlusOne": [
       "baseline\\results\\nevergrad-discretelengleroneplusone_labs128-i0-s0_20261225-174234-973724"
+    ],
+    "DiscreteOnePlusOne": [
+      "baseline\\results\\nevergrad-discreteoneplusone_labs128-i0-s0_20261225-194409-178504"
+    ],
+    "DoubleFastGADiscreteOnePlusOne": [
+      "baseline\\results\\nevergrad-doublefastgadiscreteoneplusone_labs128-i0-s0_20261225-194428-802813"
     ],
     "ICON-C": [
       "runs\\icon-c-64d35a_labs128-i0-s0_20261225-184519-449998"

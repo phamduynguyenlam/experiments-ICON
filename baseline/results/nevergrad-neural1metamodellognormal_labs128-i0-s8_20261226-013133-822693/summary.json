@@ -1,0 +1,16 @@
+{
+  "fe": 10000,
+  "best": 3.8352059925093633,
+  "mean_reward": 3.4076539101497505,
+  "objective_evaluations": 10000,
+  "step": 10000,
+  "elapsed": 90.62500830000499,
+  "best_by_fe": {
+    "1000": 2.942528735632184,
+    "2000": 3.624778761061947,
+    "5000": 3.8352059925093633,
+    "10000": 3.8352059925093633
+  },
+  "out": "C:\\Users\\dauma\\Documents\\HUST\\Research\\code\\ICON\\baseline\\results\\nevergrad-neural1metamodellognormal_labs128-i0-s8_20261226-013133-822693",
+  "score_direction": "max"
+}

@@ -305,11 +305,13 @@ def select_panel(runs, panel):
             old=group.get(key)
             if old is None or (c.get('started_at',''),str(run['path'])) > (old['config'].get('started_at',''),str(old['path'])):
                 group[key]=run
+        common={(0,seed) for seed in range(10)}
+        incomplete={name:len(common-set(group)) for name,group in selected.items() if not common.issubset(group)}
+        for name,count in sorted(incomplete.items()):
+            print(f'SKIP {panel} method={name} missing_seeds={count}',flush=True)
+        selected={name:group for name,group in selected.items() if common.issubset(group)}
         if 'ICON-C' not in selected or len(selected)<2:
-            raise ValueError(f'{panel}: need completed ICON-C and at least one baseline')
-        common=set.intersection(*(set(group) for group in selected.values()))
-        if not common:
-            raise ValueError(f'{panel}: no completed seed shared by all methods')
+            raise ValueError(f'{panel}: need ICON-C and at least one baseline with all ten seeds 0-9')
         return [{**group[key],'config':{**group[key]['config'],'_plot_method':name}}
                 for name,group in selected.items() for key in sorted(common)]
     methods = NAS_METHODS if panel=='nasbench101' else NK3_METHODS if panel=='nk3128' else tuple(x for x in QUBO_50_METHODS if x!='ICON-G') if panel in ('qubo256k5','nk256k5','nk256k4') else QUBO_50_METHODS
