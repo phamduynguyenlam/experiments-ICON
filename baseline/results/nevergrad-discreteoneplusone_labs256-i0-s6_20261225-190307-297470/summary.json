@@ -1,0 +1,16 @@
+{
+  "fe": 10000,
+  "best": 3.7051108095884215,
+  "mean_reward": 2.92885234179478,
+  "objective_evaluations": 10000,
+  "step": 10000,
+  "elapsed": 20.353260300005786,
+  "best_by_fe": {
+    "1000": 2.0908626850433896,
+    "2000": 2.3807032839290905,
+    "5000": 3.223927587563951,
+    "10000": 3.7051108095884215
+  },
+  "out": "D:\\NguyenLam\\ICON\\baseline\\results\\nevergrad-discreteoneplusone_labs256-i0-s6_20261225-190307-297470",
+  "score_direction": "max"
+}

@@ -1,0 +1,16 @@
+{
+  "fe": 10000,
+  "best": 3.6917530419107707,
+  "mean_reward": 3.372581309180733,
+  "objective_evaluations": 10000,
+  "step": 10000,
+  "elapsed": 31.694508200045675,
+  "best_by_fe": {
+    "1000": 2.613078149920255,
+    "2000": 2.8623340321453528,
+    "5000": 3.2520841603811035,
+    "10000": 3.6917530419107707
+  },
+  "out": "D:\\NguyenLam\\ICON\\baseline\\results\\nevergrad-rf1metamodellognormal_labs256-i0-s0_20261225-194206-345566",
+  "score_direction": "max"
+}
