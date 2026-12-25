@@ -20,6 +20,7 @@ from utils.run_naming import run_start_time
 
 
 METRICS = ('policy_arch','step','best','mean_reward','generator_updates','population_unique_fraction','elapsed',
+           'population_best_hamming_mean',
            'sampling_seconds','evaluation_seconds','teacher_status','teacher_fallback')
 
 
@@ -121,6 +122,9 @@ def train_continuous(config, *, strategy_factory=None, extra_columns=(),
             index = rewards.argmax().item()
             if rewards[index].item()>state['best']:
                 state['best'],state['best_solution'] = rewards[index].item(),X[index].cpu().tolist()
+            # Raw count of differing variables, relative to the incumbent after this batch.
+            incumbent = X.new_tensor(state['best_solution'])
+            best_hamming_mean = (X != incumbent).sum(dim=-1).float().mean().item()
             update = strategy.updateDistribution(X,rewards)
             if audit_benchmark is not None:
                 state['audit_total'] += update.get('teacher_audit_oracle_evaluations',0)
@@ -129,7 +133,8 @@ def train_continuous(config, *, strategy_factory=None, extra_columns=(),
                 update['teacher_audit_oracle_evaluations_total'] = state['audit_total']
             state['elapsed'] = previous_elapsed+perf_counter()-started
             row = {**counter.state(),**update,'policy_arch':'continuous-ar','step':state['step'],
-                   'best':state['best'],'mean_reward':rewards.mean().item(),'elapsed':state['elapsed']}
+                   'best':state['best'],'mean_reward':rewards.mean().item(),'elapsed':state['elapsed'],
+                   'population_best_hamming_mean':best_hamming_mean}
             if optimum is not None:
                 row.update(optimal_fitness=optimum,optimum_reached=first_optimum_fe is not None,
                            first_optimum_fe=first_optimum_fe)
