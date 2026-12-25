@@ -188,6 +188,7 @@ PLOT_COLORS = {'ICON-C':'#1465b3','Margin 0':'#d95f02','Batch mean':'#7570b3',
                   'Acquisition-PPO':'#e7298a','Acquisition-NLL':'#1b9e77',
                   'ICON-G':'#0086c9',
                   'CMAL3':'#d95f02','DiscreteLengler2OnePlusOne':'#7570b3',
+                  'DiscreteLenglerOnePlusOne':'#d95f02',
                   'NGOpt':'#1b9e77','RF1MetaModelLogNormal':'#e7298a',
                   'MIMIC':'#1b9e77','LPCMA':'#d95f02','VLPCMA':'#7570b3'}
 
