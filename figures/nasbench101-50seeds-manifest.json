@@ -521,7 +521,7 @@
       "baseline\\results\\nevergrad-vlpcma_nasbench101-cifar10-e108-i0-s49_20261218-221111-703832"
     ]
   },
-  "curve": "equal-weight instance mean; centered 5-point moving average for display; endpoints preserved",
+  "curve": "equal-weight instance mean; unsmoothed step curve",
   "legend_order": "unsmoothed mean best-so-far at 10000 FE, descending",
   "fe_start": 0,
   "y_min": 0.946,

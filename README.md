@@ -33,6 +33,10 @@ panel](docs/mutation_teacher.md) for sequential and simultaneous PPO + NLL.
 
 Training writes `config.json`, `metrics.csv`, `metrics.txt`, and `summary.json`
 to each run directory. It does not save a checkpoint or support resume.
+`population_best_hamming_mean` is the mean number of variables differing between
+the evaluated population and the best-so-far solution, after updating that
+incumbent with the current batch. It is not divided by the problem dimension;
+categorical variables count as one difference regardless of their values.
 
 Plot completed ablations with matched instance/seed pairs (excluding Hamming
 distance ablations):
