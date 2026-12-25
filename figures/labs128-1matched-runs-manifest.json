@@ -1,0 +1,52 @@
+{
+  "matched_pairs": [
+    [
+      0,
+      0
+    ]
+  ],
+  "runs_per_method": 1,
+  "panel": "labs128",
+  "instances": [
+    0
+  ],
+  "seeds": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9
+  ],
+  "budget": 10000,
+  "methods": {
+    "CMAL3": [
+      "baseline\\results\\nevergrad-cmal3_labs128-i0-s0_20261225-174343-555272"
+    ],
+    "DiscreteLenglerOnePlusOne": [
+      "baseline\\results\\nevergrad-discretelengleroneplusone_labs128-i0-s0_20261225-174234-973724"
+    ],
+    "ICON-C": [
+      "runs\\icon-c-64d35a_labs128-i0-s0_20261225-184519-449998"
+    ],
+    "NGOpt": [
+      "baseline\\results\\nevergrad-ngopt_labs128-i0-s0_20261225-174215-264893"
+    ],
+    "Neural1MetaModelLogNormal": [
+      "baseline\\results\\nevergrad-neural1metamodellognormal_labs128-i0-s0_20261225-174317-306325"
+    ],
+    "RF1MetaModelLogNormal": [
+      "baseline\\results\\nevergrad-rf1metamodellognormal_labs128-i0-s0_20261225-174251-620595"
+    ]
+  },
+  "curve": "equal-weight instance mean; unsmoothed step curve",
+  "legend_order": "unsmoothed mean best-so-far at 10000 FE, descending",
+  "fe_start": 0,
+  "y_min": null,
+  "y_max": null,
+  "uncertainty_band": false
+}

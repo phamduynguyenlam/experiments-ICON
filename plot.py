@@ -188,7 +188,8 @@ PLOT_COLORS = {'ICON-C':'#1465b3','Margin 0':'#d95f02','Batch mean':'#7570b3',
                   'Acquisition-PPO':'#e7298a','Acquisition-NLL':'#1b9e77',
                   'ICON-G':'#0086c9',
                   'CMAL3':'#d95f02','DiscreteLengler2OnePlusOne':'#7570b3',
-                  'DiscreteLenglerOnePlusOne':'#d95f02',
+                  'DiscreteLenglerOnePlusOne':'#a6761d',
+                  'Neural1MetaModelLogNormal':'#333333',
                   'NGOpt':'#1b9e77','RF1MetaModelLogNormal':'#e7298a',
                   'MIMIC':'#1b9e77','LPCMA':'#d95f02','VLPCMA':'#7570b3'}
 
@@ -222,6 +223,21 @@ def qubo_50_method(config):
 
 
 def panel_method(config, panel):
+    if panel in ('labs128','labs256'):
+        n = 128 if panel=='labs128' else 256
+        if (config.get('problem'),config.get('n'),config.get('budget')) != ('labs',n,10000):
+            return None
+        if config.get('baseline_family')=='nevergrad':
+            return config.get('algorithm')
+        eps=config.get('teacher_mutation_eps',config.get('teacher_mutation_epsilon'))
+        if (icon_variant(config)=='icon-c' and config.get('teacher_prior')=='mutation'
+                and config.get('teacher_proposal')=='mutation' and eps is not None
+                and abs(eps-(.075 if n==128 else .0375))<1e-8
+                and config.get('classifier_type','pairwise')=='pairwise'
+                and config.get('classifier_min_distance',0)==0 and config.get('margin_mode')=='positive'
+                and config.get('fresh_ppo_coef',1)==1 and config.get('replay_coef',1)==1):
+            return 'ICON-C'
+        return None
     if panel in ('qubo256k5','nk256k5','nk256k4'):
         expected = ('qubo',256,5) if panel=='qubo256k5' else ('nk',256,4 if panel=='nk256k4' else 5)
         if (config.get('problem'),config.get('n'),config.get('epistasis')) != expected or config.get('budget') != 10000:
@@ -279,6 +295,23 @@ def panel_method(config, panel):
 
 def select_panel(runs, panel):
     """One complete run for each matched instance and seed per method."""
+    if panel in ('labs128','labs256'):
+        selected = {}
+        for run in runs:
+            c=run['config']; name=panel_method(c,panel)
+            if not name or int(c.get('instance',-1))!=0 or not 0<=int(c.get('seed',-1))<10 or run['metrics']['fe'].max()<10000:
+                continue
+            key=(0,int(c['seed'])); group=selected.setdefault(name,{})
+            old=group.get(key)
+            if old is None or (c.get('started_at',''),str(run['path'])) > (old['config'].get('started_at',''),str(old['path'])):
+                group[key]=run
+        if 'ICON-C' not in selected or len(selected)<2:
+            raise ValueError(f'{panel}: need completed ICON-C and at least one baseline')
+        common=set.intersection(*(set(group) for group in selected.values()))
+        if not common:
+            raise ValueError(f'{panel}: no completed seed shared by all methods')
+        return [{**group[key],'config':{**group[key]['config'],'_plot_method':name}}
+                for name,group in selected.items() for key in sorted(common)]
     methods = NAS_METHODS if panel=='nasbench101' else NK3_METHODS if panel=='nk3128' else tuple(x for x in QUBO_50_METHODS if x!='ICON-G') if panel in ('qubo256k5','nk256k5','nk256k4') else QUBO_50_METHODS
     selected = {name:{} for name in methods}
     seeds = range(50) if panel == 'nasbench101' else range(10)
@@ -530,7 +563,7 @@ def curves(runs, table, x, y, out, prefix, bootstrap_samples, *, show=False, y_m
 
 def aggregate(inputs,out,bootstrap_samples=1000, *, show=False, problem='auto', ablation=None):
     panel = ('qubo' if problem == 'auto' and has_qubo_50_configs(inputs) else problem)
-    matched_panel = panel in ('qubo','nk128k4','nk128k5','nk3128','qubo256k5','nk256k5','nk256k4','nasbench101')
+    matched_panel = panel in ('qubo','nk128k4','nk128k5','nk3128','qubo256k5','nk256k5','nk256k4','nasbench101','labs128','labs256')
     if ablation and not matched_panel:
         raise ValueError('Ablation plots require --problem qubo, nk128k4, nk128k5 or nasbench101')
     groups_to_plot = tuple(ABLATION_GROUPS) if ablation=='all' else (ablation,)
@@ -583,22 +616,24 @@ def aggregate(inputs,out,bootstrap_samples=1000, *, show=False, problem='auto', 
                   'qubo256k5':'qubo256-t5-5instances-10seeds',
                   'nk256k5':'nk256-k5-5instances-10seeds',
                   'nk256k4':'nk256-k4-5instances-10seeds',
+                  'labs128':'labs128-10seeds',
+                  'labs256':'labs256-10seeds',
                   'nasbench101':'nasbench101-50seeds'}[panel]
         pairs = sorted({(int(r['config']['instance']),int(r['config']['seed'])) for r in selected})
         if len(pairs)!=50:
             prefix = f'{panel}-{len(pairs)}matched-runs'
         curves(selected,'metrics','fe','best',out,prefix,bootstrap_samples,show=show,
-               y_min=.946 if panel=='nasbench101' else 400 if panel in ('qubo','qubo256k5') else .55,
+               y_min=.946 if panel=='nasbench101' else 400 if panel in ('qubo','qubo256k5') else None if panel.startswith('labs') else .55,
                uncertainty=False,legend_order='final-mean')
         (out/f'{prefix}-manifest.json').write_text(json.dumps({
             'matched_pairs':pairs,'runs_per_method':len(pairs),
-            'panel':panel,'instances':[0] if panel=='nasbench101' else [0,1,2,3,4] if panel=='nk256k4' else [1,2,3,4,5],
+            'panel':panel,'instances':[0] if panel=='nasbench101' or panel.startswith('labs') else [0,1,2,3,4] if panel=='nk256k4' else [1,2,3,4,5],
             'seeds':list(range(50 if panel=='nasbench101' else 10)),'budget':10000,
             'methods':{name:[str(run['path']) for run in selected if method(run['config'])==name]
                        for name in sorted({method(run['config']) for run in selected})},
             'curve':'equal-weight instance mean; unsmoothed step curve',
             'legend_order':'unsmoothed mean best-so-far at 10000 FE, descending',
-            'fe_start':0,'y_min':.946 if panel=='nasbench101' else 400 if panel in ('qubo','qubo256k5') else .55,
+            'fe_start':0,'y_min':.946 if panel=='nasbench101' else 400 if panel in ('qubo','qubo256k5') else None if panel.startswith('labs') else .55,
             'y_max':.95 if panel=='nasbench101' else None,
             'uncertainty_band':False},
             indent=2),encoding='utf-8')
@@ -633,7 +668,7 @@ def main():
     p.add_argument('inputs',nargs='+')
     p.add_argument('--out',default='figures')
     p.add_argument('--bootstrap-samples',type=int,default=1000)
-    p.add_argument('--problem',choices=('auto','qubo','nk128k4','nk128k5','nk','nk3128','qubo256k5','nk256k5','nk256k4','nasbench101','all'),default='auto',
+    p.add_argument('--problem',choices=('auto','qubo','nk128k4','nk128k5','nk','nk3128','qubo256k5','nk256k5','nk256k4','nasbench101','labs128','labs256','all'),default='auto',
                    help='auto draws the matched QUBO 50-run panel when present')
     p.add_argument('--show',action='store_true',help='Open each plot in an interactive window; close it to continue')
     p.add_argument('--ablation',choices=(*ABLATION_GROUPS,'all'),
