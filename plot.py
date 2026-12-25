@@ -189,6 +189,7 @@ PLOT_COLORS = {'ICON-C':'#1465b3','Margin 0':'#d95f02','Batch mean':'#7570b3',
                   'ICON-G':'#0086c9',
                   'CMAL3':'#d95f02','DiscreteLengler2OnePlusOne':'#7570b3',
                   'DiscreteLenglerOnePlusOne':'#a6761d',
+                  'DiscreteOnePlusOne':'#8c564b',
                   'Neural1MetaModelLogNormal':'#333333',
                   'NGOpt':'#1b9e77','RF1MetaModelLogNormal':'#e7298a',
                   'MIMIC':'#1b9e77','LPCMA':'#d95f02','VLPCMA':'#7570b3'}
@@ -625,7 +626,7 @@ def aggregate(inputs,out,bootstrap_samples=1000, *, show=False, problem='auto', 
         if len(pairs)!=50:
             prefix = f'{panel}-{len(pairs)}matched-runs'
         curves(selected,'metrics','fe','best',out,prefix,bootstrap_samples,show=show,
-               y_min=.946 if panel=='nasbench101' else 400 if panel in ('qubo','qubo256k5') else None if panel.startswith('labs') else .55,
+               y_min=.946 if panel=='nasbench101' else 400 if panel in ('qubo','qubo256k5') else 2.5 if panel.startswith('labs') else .55,
                uncertainty=False,legend_order='final-mean')
         (out/f'{prefix}-manifest.json').write_text(json.dumps({
             'matched_pairs':pairs,'runs_per_method':len(pairs),
@@ -635,7 +636,7 @@ def aggregate(inputs,out,bootstrap_samples=1000, *, show=False, problem='auto', 
                        for name in sorted({method(run['config']) for run in selected})},
             'curve':'equal-weight instance mean; unsmoothed step curve',
             'legend_order':'unsmoothed mean best-so-far at 10000 FE, descending',
-            'fe_start':0,'y_min':.946 if panel=='nasbench101' else 400 if panel in ('qubo','qubo256k5') else None if panel.startswith('labs') else .55,
+            'fe_start':0,'y_min':.946 if panel=='nasbench101' else 400 if panel in ('qubo','qubo256k5') else 2.5 if panel.startswith('labs') else .55,
             'y_max':.95 if panel=='nasbench101' else None,
             'uncertainty_band':False},
             indent=2),encoding='utf-8')
