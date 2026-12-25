@@ -1,0 +1,16 @@
+{
+  "fe": 10000,
+  "best": 0.9481169581413269,
+  "mean_reward": 0.8346354365348816,
+  "objective_evaluations": 10000,
+  "step": 10000,
+  "elapsed": 28.779679400031455,
+  "best_by_fe": {
+    "1000": 0.9426081776618958,
+    "2000": 0.9426081776618958,
+    "5000": 0.9481169581413269,
+    "10000": 0.9481169581413269
+  },
+  "out": "D:\\NguyenLam\\ICON\\baseline\\results\\nevergrad-rf1metamodellognormal_nasbench101-cifar10-e108-i0-s24_20261225-230420-783535",
+  "score_direction": "max"
+}
