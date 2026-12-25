@@ -89,7 +89,7 @@ class Config:
     teacher_prob_floor: float | None = None
     teacher_candidates: int = 128
     teacher_warmup_actor: str = 'fresh-ppo'
-    teacher_audit: bool = True
+    teacher_audit: bool = False
     sequential_teacher: str = 'classifier'
     sequential_kl_samples: int = 10
     teacher_prior_temperature: float = 1.
