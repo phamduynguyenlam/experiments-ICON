@@ -1,0 +1,16 @@
+{
+  "fe": 10000,
+  "best": 2.8824771287825475,
+  "mean_reward": 2.572056514913658,
+  "objective_evaluations": 10000,
+  "step": 10000,
+  "elapsed": 21.624348199926317,
+  "best_by_fe": {
+    "1000": 1.2120136114809883,
+    "2000": 1.2120136114809883,
+    "5000": 1.2120136114809883,
+    "10000": 2.8824771287825475
+  },
+  "out": "D:\\NguyenLam\\ICON\\baseline\\results\\nevergrad-discretelengler2oneplusone_labs256-i0-s9_20261225-191112-007427",
+  "score_direction": "max"
+}
