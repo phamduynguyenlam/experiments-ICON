@@ -126,7 +126,8 @@ class Config:
         if self.instance is None:
             self.instance = '1' if self.problem=='qubo' and self.instance_source!='generated' else '0'
         if self.teacher_prior is None:
-            self.teacher_prior = 'mutation' if self.algorithm in ACQUISITION_ALGORITHMS else 'behavior'
+            self.teacher_prior = ('mutation' if self.algorithm in ('icon-c','icon-g',*ACQUISITION_ALGORITHMS)
+                                  else 'behavior')
         if self.teacher_mutation_eps is None:
             if self.teacher_prior=='mutation' or self.teacher_proposal=='mutation':
                 if self.problem=='nasbench101':
