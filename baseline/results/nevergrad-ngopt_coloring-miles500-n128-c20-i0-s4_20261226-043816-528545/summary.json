@@ -1,0 +1,16 @@
+{
+  "fe": 10000,
+  "best": -1.0,
+  "mean_reward": -1.0,
+  "objective_evaluations": 10000,
+  "step": 10000,
+  "elapsed": 39.89619860006496,
+  "best_by_fe": {
+    "1000": -6.0,
+    "2000": -4.0,
+    "5000": -1.0,
+    "10000": -1.0
+  },
+  "out": "D:\\NguyenLam\\ICON\\baseline\\results\\nevergrad-ngopt_coloring-miles500-n128-c20-i0-s4_20261226-043816-528545",
+  "score_direction": "max"
+}
