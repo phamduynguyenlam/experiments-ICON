@@ -19,8 +19,6 @@ class Config:
     problem: str = 'qubo'
     n: int = 128
     epistasis: int = 5
-    ehrlich_motif_length: int = 4
-    ehrlich_n_motifs: int = 2
     colors: int = 4
     bot_k: int = 5
     bot_modes: int = 4
@@ -134,7 +132,7 @@ class Config:
                     from benchmarks.nasbench101 import ACTION_SIZES
                     sizes = ACTION_SIZES
                 else:
-                    cardinality = 20 if self.problem=='ehrlich' else self.colors if self.problem=='graph-coloring' else 3 if self.problem=='nk3' else 2
+                    cardinality = self.colors if self.problem=='graph-coloring' else 3 if self.problem=='nk3' else 2
                     sizes = (cardinality,)*self.n
                 self.teacher_mutation_eps = default_mutation_epsilon(sizes)
             else:
@@ -284,11 +282,6 @@ class Config:
             raise ValueError('NK epistasis must satisfy 0 <= K < n')
         if self.problem in ('leadingones','labs') and (str(self.instance)!='0' or self.instance_path):
             raise ValueError('Analytic benchmarks use analytic instance 0 and do not accept instance-path')
-        if self.problem=='ehrlich':
-            if self.n < self.ehrlich_motif_length*self.ehrlich_n_motifs or min(self.ehrlich_motif_length,self.ehrlich_n_motifs)<1:
-                raise ValueError('Ehrlich requires n >= motif_length * n_motifs > 0')
-            if self.instance_path or self.classifier_type!='pairwise' or self.reward!='rank':
-                raise ValueError('Ehrlich requires pairwise classifier, rank reward and no instance-path')
         if self.problem=='labs' and self.n<2:
             raise ValueError('LABS requires n >= 2')
         if self.problem=='graph-coloring' and (str(self.instance)!='0' or type(self.colors) is not int or not 2<=self.colors<=256):
@@ -440,7 +433,7 @@ CHOICES = {
     'dedup_evaluations': ('off','archive','reuse'),
     'classifier_distance_schedule': ('fixed','adaptive','stall-increment'),
     'sequential_teacher': ('classifier','empirical'),
-    'problem': ('qubo','nk','nk3','bot','nasbench101','leadingones','labs','graph-coloring','ehrlich'),
+    'problem': ('qubo','nk','nk3','bot','nasbench101','leadingones','labs','graph-coloring'),
     'surrogate_clipping': ('on','off'),
     'reward': ('rank','raw'),
     'classifier_type': ('threshold','pairwise','history-max','history-mean','batch-mean','batch-quantile'),

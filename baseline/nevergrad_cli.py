@@ -5,9 +5,7 @@ import argparse
 def parser():
     cli = argparse.ArgumentParser(description='Nevergrad baselines',allow_abbrev=False)
     cli.add_argument('--algorithm',default='CMAL3',help='Nevergrad registry name')
-    cli.add_argument('--problem',choices=('qubo','nk','nk3','nasbench101','leadingones','labs','graph-coloring','ehrlich'),default='qubo')
-    cli.add_argument('--ehrlich-motif-length',type=int,default=4)
-    cli.add_argument('--ehrlich-n-motifs',type=int,default=2)
+    cli.add_argument('--problem',choices=('qubo','nk','nk3','nasbench101','leadingones','labs','graph-coloring'),default='qubo')
     cli.add_argument('--colors',type=int,default=4)
     cli.add_argument('--n',type=int,default=128)
     cli.add_argument('--epistasis',type=int,default=5,help='QUBO type or NK K')
