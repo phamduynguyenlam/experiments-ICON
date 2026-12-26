@@ -1,0 +1,16 @@
+{
+  "fe": 10000,
+  "best": -14.0,
+  "mean_reward": -14.06,
+  "objective_evaluations": 10000,
+  "step": 199,
+  "elapsed": 49.90647469996475,
+  "best_by_fe": {
+    "1000": -35.0,
+    "2000": -31.0,
+    "5000": -14.0,
+    "10000": -14.0
+  },
+  "out": "D:\\NguyenLam\\ICON\\baseline\\results\\eda-mimic_coloring-miles500-n128-c20-i0-s11_20261226-045435-403082",
+  "score_direction": "max"
+}

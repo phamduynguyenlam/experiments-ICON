@@ -1,0 +1,16 @@
+{
+  "fe": 10000,
+  "best": -2.0,
+  "mean_reward": -3.0,
+  "objective_evaluations": 10000,
+  "step": 10000,
+  "elapsed": 32.083993199979886,
+  "best_by_fe": {
+    "1000": -8.0,
+    "2000": -5.0,
+    "5000": -3.0,
+    "10000": -2.0
+  },
+  "out": "D:\\NguyenLam\\ICON\\baseline\\results\\nevergrad-discreteoneplusone_coloring-miles500-n128-c20-i0-s45_20261226-062630-341833",
+  "score_direction": "max"
+}
