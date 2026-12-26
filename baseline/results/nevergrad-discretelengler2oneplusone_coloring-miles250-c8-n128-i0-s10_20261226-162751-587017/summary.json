@@ -1,0 +1,16 @@
+{
+  "fe": 10000,
+  "best": -1.0,
+  "mean_reward": -3.0,
+  "objective_evaluations": 10000,
+  "step": 10000,
+  "elapsed": 45.42973799600077,
+  "best_by_fe": {
+    "1000": -4.0,
+    "2000": -2.0,
+    "5000": -1.0,
+    "10000": -1.0
+  },
+  "out": "/kaggle/working/graph_coloring_baselines/DiscreteLengler2OnePlusOne/miles250/seed_10/run_1798277267896883920",
+  "score_direction": "max"
+}

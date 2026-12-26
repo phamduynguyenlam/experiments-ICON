@@ -1,0 +1,16 @@
+{
+  "fe": 10000,
+  "best": -8.0,
+  "mean_reward": -9.0,
+  "objective_evaluations": 10000,
+  "step": 10000,
+  "elapsed": 71.87029834399982,
+  "best_by_fe": {
+    "1000": -24.0,
+    "2000": -18.0,
+    "5000": -13.0,
+    "10000": -8.0
+  },
+  "out": "/kaggle/working/graph_coloring_baselines/CMAL3/miles250/seed_22/run_1798268781412941891",
+  "score_direction": "max"
+}

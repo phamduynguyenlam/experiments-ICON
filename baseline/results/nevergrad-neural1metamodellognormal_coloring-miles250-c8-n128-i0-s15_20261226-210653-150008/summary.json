@@ -1,0 +1,16 @@
+{
+  "fe": 10000,
+  "best": -0.0,
+  "mean_reward": -2.0,
+  "objective_evaluations": 10000,
+  "step": 10000,
+  "elapsed": 75.59434998199868,
+  "best_by_fe": {
+    "1000": -2.0,
+    "2000": -1.0,
+    "5000": -0.0,
+    "10000": -0.0
+  },
+  "out": "/kaggle/working/graph_coloring_baselines/Neural1MetaModelLogNormal/miles250/seed_15/run_1798294009475921969",
+  "score_direction": "max"
+}
