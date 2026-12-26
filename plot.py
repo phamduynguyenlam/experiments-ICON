@@ -1,4 +1,4 @@
-﻿"""Aggregate continuous ICON logs with hierarchical instance/seed bootstrap intervals."""
+"""Aggregate continuous ICON logs with hierarchical instance/seed bootstrap intervals."""
 from utils.algorithm_names import icon_variant, deprecated_marginal
 
 import argparse
@@ -190,6 +190,7 @@ PLOT_COLORS = {'ICON-C':'#1465b3','Margin 0':'#d95f02','Batch mean':'#7570b3',
                   'CMAL3':'#d95f02','DiscreteLengler2OnePlusOne':'#7570b3',
                   'DiscreteLenglerOnePlusOne':'#a6761d',
                   'DiscreteOnePlusOne':'#8c564b',
+                  'DoubleFastGADiscreteOnePlusOne':'#e6ab02',
                   'Neural1MetaModelLogNormal':'#333333',
                   'NGOpt':'#1b9e77','RF1MetaModelLogNormal':'#e7298a',
                   'MIMIC':'#1b9e77','LPCMA':'#d95f02','VLPCMA':'#7570b3'}
@@ -358,6 +359,57 @@ def select_panel(runs, panel):
     return panel
 
 
+def graph_coloring_method(config, panel):
+    """Select the requested DIMACS graph, color count, and main ICON-C or baseline."""
+    colors = {'miles250': 8, 'miles500': 20, 'miles1000': 42}[panel]
+    if (config.get('problem'), config.get('n'), config.get('colors'), config.get('budget')) != ('graph-coloring', 128, colors, 10000):
+        return None
+    instance_id = str(config.get('instance_id', '')).lower()
+    source = str(config.get('instance_path') or config.get('instance_metadata', {}).get('source', '')).replace('\\', '/').lower()
+    if instance_id != f'coloring-{panel}-c{colors}' and Path(source).name != f'{panel}.col':
+        return None
+    if config.get('baseline_family') in ('nevergrad', 'eda'):
+        return config.get('algorithm')
+    if (icon_variant(config) == 'icon-c' and config.get('classifier_type', 'pairwise') == 'pairwise'
+            and config.get('teacher_proposal') == 'mutation' and config.get('margin_mode') == 'positive'
+            and config.get('classifier_min_distance', 0) == 0
+            and config.get('fresh_ppo_coef', 1) == 1 and config.get('replay_coef', 1) == 1):
+        return 'ICON-C'
+    return None
+
+
+def select_coloring(runs, panel):
+    """Keep methods with completed runs for every seed from 0 through 49."""
+    groups = {}
+    for run in runs:
+        config = run['config']; name = graph_coloring_method(config, panel)
+        if not name or run['metrics']['fe'].max() < 10000:
+            continue
+        try:
+            seed = int(config['seed'])
+        except (KeyError, TypeError, ValueError):
+            continue
+        if seed not in range(50):
+            continue
+        group = groups.setdefault(name, {})
+        previous = group.get(seed)
+        if previous is None or (config.get('started_at', ''), str(run['path'])) > (previous['config'].get('started_at', ''), str(previous['path'])):
+            group[seed] = run
+    required = set(range(50))
+    complete = {}
+    for name, group in sorted(groups.items()):
+        missing = sorted(required - set(group))
+        if missing:
+            print(f'SKIP {panel} method={name} completed={len(group)}/50 missing_seeds={missing}', flush=True)
+        else:
+            print(f'COLORING method={name} completed=50/50', flush=True)
+            complete[name] = group
+    if not complete:
+        raise ValueError(f'{panel}: no method has all 50 completed seeds (0-49)')
+    return [{**group[seed], 'config': {**group[seed]['config'], '_plot_method': name}}
+            for name, group in complete.items() for seed in sorted(required)]
+
+
 def select_qubo_50(runs):
     return select_panel(runs,'qubo')
 
@@ -476,7 +528,7 @@ def final_mean_legend_order(labels, scores):
 
 
 def curves(runs, table, x, y, out, prefix, bootstrap_samples, *, show=False, y_min=None,
-           x_min=None, uncertainty=True, legend_order=None):
+           x_min=None, uncertainty=True, legend_order=None, y_max=None):
     if show and matplotlib.get_backend().lower()=='agg':
         plt.switch_backend('TkAgg')
     groups = {}
@@ -535,8 +587,8 @@ def curves(runs, table, x, y, out, prefix, bootstrap_samples, *, show=False, y_m
         ax.set_xlim(left=0)
     if x == 'fe':
         ax.set_xticks([0,2000,4000,6000,8000,10000])
-    if y_min is not None:
-        ax.set_ylim(bottom=y_min)
+    if y_min is not None or y_max is not None:
+        ax.set_ylim(bottom=y_min, top=y_max)
     if y in ('best','mean_reward') and nas_only:
         bottom = .946 if y_min is None else y_min
         step = .0005
@@ -566,6 +618,24 @@ def curves(runs, table, x, y, out, prefix, bootstrap_samples, *, show=False, y_m
 
 def aggregate(inputs,out,bootstrap_samples=1000, *, show=False, problem='auto', ablation=None):
     panel = ('qubo' if problem == 'auto' and has_qubo_50_configs(inputs) else problem)
+    if panel in ('miles250', 'miles500', 'miles1000'):
+        if ablation:
+            raise ValueError('Graph coloring panels do not support --ablation')
+        runs = read_runs(inputs, config_filter=lambda c: graph_coloring_method(c, panel), metric_columns=('fe', 'best'))
+        selected = select_coloring(runs, panel)
+        out = Path(out); out.mkdir(parents=True, exist_ok=True)
+        plt.rcParams.update({'font.size':10, 'pdf.fonttype':42, 'ps.fonttype':42, 'axes.spines.top':False, 'axes.spines.right':False})
+        seeds = sorted({int(r['config']['seed']) for r in selected})
+        prefix = f'{panel}-{len(seeds)}matched-seeds'
+        curves(selected, 'metrics', 'fe', 'best', out, prefix, bootstrap_samples,
+               show=show, y_min=-15, y_max=0, uncertainty=False, legend_order='final-mean')
+        (out / f'{prefix}-manifest.json').write_text(json.dumps({
+            'panel':panel, 'seeds':seeds, 'runs_per_method':len(seeds), 'budget':10000,
+            'methods':{name:[str(r['path']) for r in selected if method(r['config'])==name]
+                       for name in sorted({method(r['config']) for r in selected})},
+            'curve':'unsmoothed step; mean over matched seeds', 'y_min':-15, 'y_max':0, 'uncertainty_band':False,
+        }, indent=2), encoding='utf-8')
+        return out
     matched_panel = panel in ('qubo','nk128k4','nk128k5','nk3128','qubo256k5','nk256k5','nk256k4','nasbench101','labs128','labs256')
     if ablation and not matched_panel:
         raise ValueError('Ablation plots require --problem qubo, nk128k4, nk128k5 or nasbench101')
@@ -671,7 +741,7 @@ def main():
     p.add_argument('inputs',nargs='+')
     p.add_argument('--out',default='figures')
     p.add_argument('--bootstrap-samples',type=int,default=1000)
-    p.add_argument('--problem',choices=('auto','qubo','nk128k4','nk128k5','nk','nk3128','qubo256k5','nk256k5','nk256k4','nasbench101','labs128','labs256','all'),default='auto',
+    p.add_argument('--problem',choices=('auto','qubo','nk128k4','nk128k5','nk','nk3128','qubo256k5','nk256k5','nk256k4','nasbench101','labs128','labs256','miles250','miles500','miles1000','all'),default='auto',
                    help='auto draws the matched QUBO 50-run panel when present')
     p.add_argument('--show',action='store_true',help='Open each plot in an interactive window; close it to continue')
     p.add_argument('--ablation',choices=(*ABLATION_GROUPS,'all'),

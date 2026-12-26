@@ -132,6 +132,18 @@
       "runs\\icon-c-64d35a_labs128-i0-s8_20261225-194148-843235",
       "runs\\icon-c-64d35a_labs128-i0-s9_20261225-194755-016180"
     ],
+    "LPCMA": [
+      "baseline\\results\\nevergrad-lpcma_labs128-i0-s0_20261226-044912-895846",
+      "baseline\\results\\nevergrad-lpcma_labs128-i0-s1_20261226-044944-326551",
+      "baseline\\results\\nevergrad-lpcma_labs128-i0-s2_20261226-045016-106068",
+      "baseline\\results\\nevergrad-lpcma_labs128-i0-s3_20261226-045046-246343",
+      "baseline\\results\\nevergrad-lpcma_labs128-i0-s4_20261226-045116-742974",
+      "baseline\\results\\nevergrad-lpcma_labs128-i0-s5_20261226-045148-126589",
+      "baseline\\results\\nevergrad-lpcma_labs128-i0-s6_20261226-045219-767158",
+      "baseline\\results\\nevergrad-lpcma_labs128-i0-s7_20261226-045250-257293",
+      "baseline\\results\\nevergrad-lpcma_labs128-i0-s8_20261226-045320-525338",
+      "baseline\\results\\nevergrad-lpcma_labs128-i0-s9_20261226-045352-249361"
+    ],
     "NGOpt": [
       "baseline\\results\\nevergrad-ngopt_labs128-i0-s0_20261225-174215-264893",
       "baseline\\results\\nevergrad-ngopt_labs128-i0-s1_20261225-192941-534016",
@@ -167,6 +179,18 @@
       "baseline\\results\\nevergrad-rf1metamodellognormal_labs128-i0-s7_20261225-194042-734920",
       "baseline\\results\\nevergrad-rf1metamodellognormal_labs128-i0-s8_20261225-194110-878753",
       "baseline\\results\\nevergrad-rf1metamodellognormal_labs128-i0-s9_20261225-194138-995950"
+    ],
+    "VLPCMA": [
+      "baseline\\results\\nevergrad-vlpcma_labs128-i0-s0_20261226-084746-172584",
+      "baseline\\results\\nevergrad-vlpcma_labs128-i0-s1_20261226-084813-811322",
+      "baseline\\results\\nevergrad-vlpcma_labs128-i0-s2_20261226-084841-418258",
+      "baseline\\results\\nevergrad-vlpcma_labs128-i0-s3_20261226-084909-109967",
+      "baseline\\results\\nevergrad-vlpcma_labs128-i0-s4_20261226-084937-335907",
+      "baseline\\results\\nevergrad-vlpcma_labs128-i0-s5_20261226-085005-379036",
+      "baseline\\results\\nevergrad-vlpcma_labs128-i0-s6_20261226-085033-846465",
+      "baseline\\results\\nevergrad-vlpcma_labs128-i0-s7_20261226-085101-495168",
+      "baseline\\results\\nevergrad-vlpcma_labs128-i0-s8_20261226-085129-143317",
+      "baseline\\results\\nevergrad-vlpcma_labs128-i0-s9_20261226-085157-050540"
     ]
   },
   "curve": "equal-weight instance mean; unsmoothed step curve",
