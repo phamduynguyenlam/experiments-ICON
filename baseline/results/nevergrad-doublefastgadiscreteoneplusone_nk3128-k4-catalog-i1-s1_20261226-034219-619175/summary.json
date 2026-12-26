@@ -1,0 +1,16 @@
+{
+  "fe": 10000,
+  "best": 0.7571721076965332,
+  "mean_reward": 0.7514179348945618,
+  "objective_evaluations": 10000,
+  "step": 10000,
+  "elapsed": 22.555984600097872,
+  "best_by_fe": {
+    "1000": 0.7047334313392639,
+    "2000": 0.7073563933372498,
+    "5000": 0.728123664855957,
+    "10000": 0.7571721076965332
+  },
+  "out": "D:\\NguyenLam\\ICON\\baseline\\results\\nevergrad-doublefastgadiscreteoneplusone_nk3128-k4-catalog-i1-s1_20261226-034219-619175",
+  "score_direction": "max"
+}
