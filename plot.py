@@ -431,7 +431,7 @@ ABLATION_GROUPS = {
 def grouped_ablation_method(config, panel, group):
     """Classify explicitly configured variants without changing other plot groups."""
     expected = {'qubo':('qubo',128,5), 'nk128k4':('nk',128,4),
-                'nk128k5':('nk',128,5), 'nasbench101':('nasbench101',26,5)}[panel]
+                'nk128k5':('nk',128,5), 'nk3128':('nk3',128,4), 'nasbench101':('nasbench101',26,5)}[panel]
     if tuple(config.get(key) for key in ('problem','n','epistasis')) != expected or config.get('budget') != 10000:
         return None
     if (config.get('classifier_min_distance',0) != 0
@@ -453,6 +453,8 @@ def grouped_ablation_method(config, panel, group):
             return None
         if kind == 'pairwise' and margin == 'positive' and variant in ('icon-c','icon-g'):
             return variant.upper()
+        if variant == 'icon-c' and kind == 'annealed-threshold':
+            return 'Annealed threshold'
         if variant == 'icon-c' and kind == 'batch-mean':
             return 'Batch mean'
         if variant == 'icon-c' and kind == 'batch-quantile' and config.get('classifier_quantile') == .8:

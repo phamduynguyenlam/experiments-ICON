@@ -28,7 +28,7 @@ class ConditionalICON:
         self.policy = make_policy(config,alphabet_size,device)
         self.optimizer = torch.optim.Adam(self.policy.parameters(),lr=config.lr)
         classifier_type = (PairwiseClassifierTeacher if config.classifier_type=='pairwise' else
-                           HistoryClassifierTeacher if config.classifier_type in ('history-max','history-mean','batch-mean','batch-quantile')
+                           HistoryClassifierTeacher if config.classifier_type in ('history-max','history-mean','batch-mean','batch-quantile','annealed-threshold')
                            else ClassifierTeacher)
         action_sizes = self.policy.action_sizes or (alphabet_size,)*config.n
         self.classifier = (None if (config.algorithm in ('icon-c','icon-g') and config.replay_coef==0)
@@ -251,7 +251,7 @@ class ConditionalICON:
                                          self.classifier.min_distance).to(label.device)
         else:
             bound = thresholds[rows.to(thresholds.device)].to(fitness.device)
-            label = (fitness>=bound if self.config.classifier_type in ('history-max','history-mean') else fitness>bound)
+            label = (fitness>=bound if self.config.classifier_type in ('history-max','history-mean','annealed-threshold') else fitness>bound)
         correct = (predicted==label.cpu()).sum().item()
         return dict(teacher_audit_pairs=len(label),teacher_audit_correct=correct,
                     teacher_audit_accuracy=correct/len(label),
