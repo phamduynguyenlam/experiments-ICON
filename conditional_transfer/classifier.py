@@ -355,8 +355,38 @@ class HistoryClassifierTeacher(ClassifierTeacher):
     def margin(self):
         return 0.
 
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.evaluation_fitness = []
+        self.annealed_best = -math.inf
+
+    def observe(self, solutions, rewards):
+        super().observe(solutions, rewards)
+        self.evaluation_fitness.extend(rewards.detach().double().cpu().tolist())
+
     def thresholds(self, rewards):
-        if self.config.classifier_type=='batch-quantile':
+        percentile = None
+        if self.config.classifier_type=='annealed-threshold':
+            # BudgetAnnealedThreshold: p(t)=p0**((log(pT)/log(p0))**t).
+            start = self.config.classifier_warmup_fe
+            last_start = max(start, self.config.budget-self.config.batch_size)
+            progress = min(1., max(0., (self.past_fe-start)/max(1,last_start-start)))
+            p0, pT = self.config.classifier_percentile_start, self.config.classifier_percentile_end
+            percentile = p0 ** ((math.log(pT)/math.log(p0)) ** progress)
+            values = torch.tensor(self.evaluation_fitness, dtype=torch.double).sort().values
+            if not len(values):
+                threshold = torch.tensor(0., dtype=torch.double)
+            else:
+                # scipy.stats.mstats.mquantiles default alphap=betap=0.4.
+                position = len(values)*percentile + .4 + .2*percentile - 1
+                lo = max(0,min(len(values)-1,math.floor(position)))
+                hi = max(0,min(len(values)-1,math.floor(position)+1))
+                threshold = values[lo] + (position-math.floor(position))*(values[hi]-values[lo])
+                threshold = max(threshold.item(), self.annealed_best)
+                cap = values[-min(len(values),self.config.classifier_min_positives)].item()
+                threshold = values.new_tensor(min(threshold,cap))
+                self.annealed_best = threshold.item()
+        elif self.config.classifier_type=='batch-quantile':
             threshold = torch.quantile(rewards.detach().double().cpu(),self.config.classifier_quantile,interpolation='linear')
         elif self.config.classifier_type=='batch-mean':
             threshold = rewards.detach().double().cpu().mean()
@@ -367,7 +397,7 @@ class HistoryClassifierTeacher(ClassifierTeacher):
         thresholds = threshold.expand(len(rewards)).clone()
         return thresholds,dict(transfer_threshold_min=threshold.item(),
                                transfer_threshold_mean=threshold.item(),transfer_threshold_max=threshold.item(),
-                               transfer_threshold_quantile=self.config.classifier_quantile if self.config.classifier_type=='batch-quantile' else None)
+                               transfer_threshold_quantile=self.config.classifier_quantile if self.config.classifier_type=='batch-quantile' else percentile)
 
     def _sample_pairs(self, split, anchors, generator, training_fitness):
         count = self.config.classifier_batch_size
