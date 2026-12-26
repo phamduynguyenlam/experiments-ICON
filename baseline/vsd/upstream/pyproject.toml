@@ -34,7 +34,7 @@ experiments = [
     "torchvision"
 ]
 poli = [
-    "poli-baselines[lambo2,ehrlich]@git+ssh://git@github.com/MachineLearningLifeScience/poli-baselines.git",
+    "poli-baselines[lambo2]@git+ssh://git@github.com/MachineLearningLifeScience/poli-baselines.git",
     "fastapi",
     "pymoo",
     "pytorch-holo"
@@ -50,5 +50,3 @@ train_gp = "experiments.scripts.train_gp:train_surrogate"
 train_prior = "experiments.scripts.train_prior:train_prior"
 plot_results = "experiments.scripts.plot_results:plot_results"
 digits = "experiments.scripts.digits:digits"
-ehrlich = "experiments.scripts.ehrlich:ehrlich"
-plot_ehrlich = "experiments.scripts.plot_ehrlich:plot_results"
