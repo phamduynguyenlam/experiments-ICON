@@ -5,7 +5,7 @@ from time import perf_counter
 import torch
 
 from utils.icon_utils import make_policy
-from .classifier import ClassifierTeacher, PairwiseClassifierTeacher, HistoryClassifierTeacher, far_enough, solution_keys
+from .classifier import ClassifierTeacher, PairwiseClassifierTeacher, HistoryClassifierTeacher, solution_keys
 from .improvement_teacher import SampledTeacherContext
 from .trainer import train_fresh_ppo, train_teacher, train_sequential_nll
 
@@ -246,9 +246,6 @@ class ConditionalICON:
         if thresholds is None:
             label = fitness>rewards[rows.to(rewards.device)].double()+self.classifier.margin
             endpoints = panel.pool[indices[:,0].to(panel.pool.device)]
-            if self.config.classifier_distance_mode=='label':
-                label = label&far_enough(endpoints,anchors[rows.to(anchors.device)].to(endpoints.device),
-                                         self.classifier.min_distance).to(label.device)
         else:
             bound = thresholds[rows.to(thresholds.device)].to(fitness.device)
             label = (fitness>=bound if self.config.classifier_type in ('history-max','history-mean','annealed-threshold') else fitness>bound)

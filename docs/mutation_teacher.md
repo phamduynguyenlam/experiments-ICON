@@ -52,7 +52,7 @@ Config/metadata identify ICON-G; main benchmark plots include both variants.
 Use `--ablation normalization` to compare ICON-C with ICON-G.
 
 ```powershell
-python -u main.py --algorithm icon-g --teacher-prior mutation --teacher-proposal mutation --teacher-mutation-eps 0.075 --classifier-min-distance 0 --margin-mode positive --problem qubo --n 128 --epistasis 5 --instance 1 --budget 10000 --dedup-evaluations off --device cuda:0 --seed 0
+python -u main.py --algorithm icon-g --teacher-prior mutation --teacher-proposal mutation --teacher-mutation-eps 0.075 --margin-mode positive --problem qubo --n 128 --epistasis 5 --instance 1 --budget 10000 --dedup-evaluations off --device cuda:0 --seed 0
 ```
 
 Set `--teacher-mutation-scope own-anchor` to restrict each anchor to the
@@ -65,13 +65,7 @@ works with both mutation modes and both training algorithms. It requires
 `--teacher-candidates` to be at least `--batch-size`. The min/max candidate
 counts per anchor are recorded in the metrics.
 
-`--classifier-min-distance 6` gives pairs with Hamming distance below six
-a negative supervised label, even when their fitness improves. The
-classifier also receives the normalized distance as an input. This is a
-learned penalty, not a hard filter of teacher candidates: classifier
-probabilities remain positive and every panel draw stays eligible for
-weighted sampling. Set `--classifier-distance-mode label` explicitly if
-comparing against `train-filter` experiments.
+
 
 Training phases:
 
