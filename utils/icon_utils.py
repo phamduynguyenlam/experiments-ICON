@@ -78,46 +78,12 @@ def policy_metadata(policy, config):
                       classifier_threshold_scope='current-evaluated-batch-frozen-per-round',
                       classifier_anchor_conditioned=False,
                       improvement_label='f(candidate)>mean(current-evaluated-batch-fitness)')
-    if config.classifier_min_distance:
-        result.update(improvement_label=f'f(x\')>f(x)+tau and hamming(x\',x)>={config.classifier_min_distance}',
-                      classifier_distance_feature='normalized-hamming-input-to-pair-head')
-    if config.classifier_distance_schedule=='adaptive':
-        n = config.n
-        result.update(improvement_label="f(x')>f(x)+tau and hamming(x',x)>=D_t",
-            classifier_distance_feature='normalized-hamming-and-D_t/n-inputs-to-pair-head',
-            classifier_distance_rule=(f'D_t=min(round({config.classifier_distance_max_fraction}*{n}),'
-                f'floor({config.classifier_distance_fe_fraction}*{n}*FE/budget)'
-                f'+stall_level*round({config.classifier_distance_step_fraction}*{n})); stall_level+=1 every '
-                f'{config.classifier_distance_stall_fe} FE without best improvement, reset to 0 on improvement'))
-    if config.classifier_distance_schedule=='stall-increment':
-        result.update(classifier_distance_feature='normalized-hamming-and-D_t/n-inputs-to-pair-head',
-            classifier_distance_rule=(f'D_t=min(n,{config.classifier_min_distance}+raises); raises+=1 after '
-                f'{config.classifier_distance_stall_rounds} consecutive rounds without a new best; '
-                'the stall counter resets on improvement and D_t remains at its current value'))
-    if config.classifier_distance_panel_quantile:
-        result.update(classifier_distance_cap=(f'D=min(scheduled D, floor(q{config.classifier_distance_panel_quantile:g} '
-                                               "of hamming(panel candidate, anchor) on the latest panel))"),
-                      classifier_distance_feature='normalized-hamming-and-D/n-inputs-to-pair-head')
-    if config.classifier_distance_mode=='train-filter':
-        result.update(improvement_label="f(x')>f(x)+tau",
-                      classifier_training_filter=("hamming(x',x)>=D_t" if
-                          config.classifier_distance_schedule=='stall-increment' else
-                          f"hamming(x',x)>={config.classifier_min_distance}"),
-                      classifier_validation_filter='same as training',
-                      classifier_distance_mode='train-filter')
-    if config.classifier_pair_sampling=='mixed-recent':
-        result.update(classifier_pair_sampling='half-distant-history-half-nonidentical-recent',
-                      classifier_recent_window=config.classifier_recent_window,
-                      classifier_training_filter=f'50% history hamming>={config.classifier_min_distance}; '
-                                                 '50% recent evaluations hamming>0',
-                      classifier_validation_filter='same mixture within held-out solution-key split')
     if config.teacher_best_neighbors:
         result.update(teacher_best_neighbors='unevaluated-1-flip-neighbours-of-best-appended-to-panel')
     if config.teacher_perturb_candidates:
         result.update(teacher_perturbation=(f'{config.teacher_perturb_candidates} copies of uniformly chosen top-10 '
-                                            'elites with max(1,D) random bit flips appended to panel'
-                                            +(' once stall_level>0' if config.classifier_distance_schedule=='adaptive'
-                                              else '')))
+                                            'elites with one random bit flip appended to panel'
+                                            ))
     if config.teacher_best_neighbors or config.teacher_perturb_candidates:
         result.update(teacher_extra_candidate_weight='classifier-score-only, self-normalized with the behavior draws')
         if config.problem=='nasbench101':

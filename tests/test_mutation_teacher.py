@@ -18,7 +18,7 @@ def _config(algorithm='sequential-ct-nll', **changes):
         hidden=5,layers=1,budget=12,batch_size=4,ppo_epochs=2,sequential_nll_epochs=2,
         classifier_steps=1,classifier_batch_size=6,classifier_warmup_fe=4,
         teacher_prior='mutation',teacher_candidates=12,teacher_mutation_eps=.05,
-        classifier_min_distance=6,classifier_distance_schedule='fixed',classifier_distance_mode='label',
+        
         teacher_audit=False,device='cpu',seed=1)
     values.update(changes)
     return Config(**values).validate()
@@ -121,7 +121,7 @@ def test_own_anchor_smoke_preserves_fe(algorithm):
 
 
 @pytest.mark.parametrize('algorithm',['sequential-ct-nll','icon-c'])
-def test_mutation_teacher_runs_with_exact_fes_and_distance_penalty(algorithm):
+def test_mutation_teacher_runs_with_exact_fes(algorithm):
     with TemporaryDirectory(prefix='icon-mutation-smoke-') as directory:
         out=Path(directory)/'run'
         result=train(_config(algorithm,out=str(out)))
@@ -135,7 +135,7 @@ def test_mutation_teacher_runs_with_exact_fes_and_distance_penalty(algorithm):
         assert all(float(row['teacher_mutation_hamming_mean'])>=0 for row in rows[1:])
         assert rows[1]['transfer_classifier_past_fe']=='4'  # No current-batch leakage.
         assert 'teacher_audit_oracle_evaluations_total' not in rows[1]
-        assert 'hamming' in (out/'config.json').read_text(encoding='utf-8').lower()
+        assert 'classifier_min_distance' not in (out/'config.json').read_text(encoding='utf-8')
         if algorithm=='sequential-ct-nll':
             assert rows[1]['sequential_ppo_updates']=='2'
             assert rows[1]['sequential_nll_updates']=='2'

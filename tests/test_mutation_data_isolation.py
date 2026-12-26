@@ -15,18 +15,16 @@ def config(**changes):
         classifier_hidden=8,classifier_steps=2,classifier_batch_size=8,
         ppo_epochs=2,sequential_nll_epochs=2,sequential_kl_samples=2,
         teacher_audit=False,margin_mode='zero',device='cpu',
-        classifier_distance_schedule='fixed',classifier_distance_mode='label')
+        )
     values.update(changes)
     return Config(**values).validate()
 
 
 @pytest.mark.parametrize('algorithm',['icon-c','sequential-ct-nll'])
-@pytest.mark.parametrize('distance',[0,6])
-def test_only_previous_evaluated_history_trains_classifier(algorithm,distance,monkeypatch):
+def test_only_previous_evaluated_history_trains_classifier(algorithm,monkeypatch):
     torch.set_num_threads(1)
     torch.manual_seed(7)
-    strategy=ConditionalICON(config(algorithm=algorithm,
-                                   classifier_min_distance=distance),2,'cpu')
+    strategy=ConditionalICON(config(algorithm=algorithm),2,'cpu')
     classifier=strategy.classifier
     history=torch.tensor([[int(bit) for bit in f'{i:08b}'] for i in range(32)],dtype=torch.long)
     classifier.observe(history,history.sum(1).float())

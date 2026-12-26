@@ -12,7 +12,7 @@ sequential PPO then NLL, and evaluated teacher acquisition:
 
 - **ICON-C** fits fresh PPO and conditional NLL from a
   classifier-weighted teacher panel. This is the default algorithm; it uses
-  hidden 20, one layer, fixed natural order and `d_H=0` (no classifier Hamming filter).
+  hidden 20, one layer, fixed natural order.
 - **ICON-G** uses global reference/candidate normalization with the same PPO/NLL pipeline.
 - **Teacher NLL** fits the joint NLL of endpoints drawn from a frozen
   classifier-weighted panel, with prefix KL. The classifier can use either
