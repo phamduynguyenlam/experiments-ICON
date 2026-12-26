@@ -44,10 +44,8 @@ Or to also run the experiments, replace the last line above with,
     git lfs install
     git lfs pull
 
-If you wish to use to
-[poli](https://github.com/MachineLearningLifeScience/poli) solver interface or
-to run the Ehrlich function experiment, you will need to use the `poli` optional
-dependencies,
+To use the
+[poli](https://github.com/MachineLearningLifeScience/poli) solver interface, install the optional dependencies:
 
     pip install .[poli]
 
@@ -161,32 +159,6 @@ We have also provided a [slurm](https://slurm.schedmd.com/sacct.html) run script
 for these experiments, see `slurm/run_seq_exp.sh` and `slurm/all_seq_exp.sh`.
 
 
-### Ehrlich functions
-
-The Ehrlich functions operate slightly differently from the biological
-sequences since they are from the
-[poli](https://github.com/MachineLearningLifeScience/poli) benchmarks library.
-
-They have their own run script in `experiments/scripts/ehrlich.py` which can be
-run from the command line as,
-
-    ehrlich
-
-or run `ehrlich --help` to see a full list of options. For example, to run VSD
-with a transformer on the Ehrlich functions with a sequence length of 15 you
-could run,
-
-    ehrlich --solver vsd-tfm --sequence-length 15 --max-iter 32 --seed 42
-
-This will log all results to the `ehrlich` directory by default, or you can
-specify another `--logdir` location. To plot results, run
-
-    plot_ehrlich --resultsdir ehrlich
-
-Or wherever you decide to save results. We also provide some convenience
-scripts for running on a [slurm](https://slurm.schedmd.com/sacct.html) based
-cluster, see `slurm/run_ehlich.sh` and `slurm/all_ehrlich.sh`.
-
 
 ### Handwritten digit generation
 
@@ -228,5 +200,3 @@ The Thirteenth International Conference on Learning Representations (ICLR), 2025
 - DHFR data, supplementary material from
   https://doi.org/10.1126/science.adh3860
 - TrpB data, supplementary material from https://doi.org/10.22002/h5rah-5z170.
-- Ehrlich functions, [poli](https://github.com/MachineLearningLifeScience/poli)
-  benchmarks.
