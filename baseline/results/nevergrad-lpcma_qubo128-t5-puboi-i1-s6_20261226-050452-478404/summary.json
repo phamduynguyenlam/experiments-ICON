@@ -1,0 +1,16 @@
+{
+  "fe": 10000,
+  "best": 778.0,
+  "mean_reward": 562.0,
+  "objective_evaluations": 10000,
+  "step": 10000,
+  "elapsed": 28.72534679993987,
+  "best_by_fe": {
+    "1000": 518.0,
+    "2000": 588.0,
+    "5000": 778.0,
+    "10000": 778.0
+  },
+  "out": "D:\\NguyenLam\\ICON\\baseline\\results\\nevergrad-lpcma_qubo128-t5-puboi-i1-s6_20261226-050452-478404",
+  "score_direction": "max"
+}

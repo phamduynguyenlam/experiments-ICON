@@ -1,0 +1,16 @@
+{
+  "fe": 10000,
+  "best": 0.5713306665420532,
+  "mean_reward": 0.5267142653465271,
+  "objective_evaluations": 10000,
+  "step": 10000,
+  "elapsed": 27.35089459992014,
+  "best_by_fe": {
+    "1000": 0.5324030518531799,
+    "2000": 0.5337460041046143,
+    "5000": 0.5337460041046143,
+    "10000": 0.5713306665420532
+  },
+  "out": "D:\\NguyenLam\\ICON\\baseline\\results\\nevergrad-lpcma_nk3128-k4-catalog-i4-s8_20261226-080544-584926",
+  "score_direction": "max"
+}
