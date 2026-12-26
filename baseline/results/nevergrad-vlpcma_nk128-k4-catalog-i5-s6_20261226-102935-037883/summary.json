@@ -1,0 +1,16 @@
+{
+  "fe": 10000,
+  "best": 0.6286647915840149,
+  "mean_reward": 0.5652393102645874,
+  "objective_evaluations": 10000,
+  "step": 10000,
+  "elapsed": 23.866388399968855,
+  "best_by_fe": {
+    "1000": 0.5813899040222168,
+    "2000": 0.5977720022201538,
+    "5000": 0.6286647915840149,
+    "10000": 0.6286647915840149
+  },
+  "out": "D:\\NguyenLam\\ICON\\baseline\\results\\nevergrad-vlpcma_nk128-k4-catalog-i5-s6_20261226-102935-037883",
+  "score_direction": "max"
+}
