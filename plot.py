@@ -10,7 +10,11 @@ import pandas as pd
 import matplotlib
 matplotlib.use('Agg')
 import matplotlib.pyplot as plt
+from matplotlib.lines import Line2D
 from matplotlib.ticker import FuncFormatter
+
+HIDDEN_BASELINES = frozenset(('DiscreteLengler2OnePlusOne', 'Neural1MetaModelLogNormal'))
+
 def bootstrap_interval(values, instances, seeds, samples=1000, confidence=.95):
     """Equal-weight instances after averaging seeds; hierarchical resampling."""
     values = np.asarray(values, dtype=float)
@@ -58,6 +62,8 @@ def read_runs(inputs, config_filter=None, metric_columns=None):
             config = json.loads(path.read_text(encoding='utf-8-sig'))
         except (OSError, json.JSONDecodeError):
             invalid += 1
+            continue
+        if config.get('algorithm') in HIDDEN_BASELINES:
             continue
         if deprecated_marginal(config):
             continue
@@ -178,11 +184,19 @@ def problem_group(config):
     return json.dumps([(key,config.get(key)) for key in keys],sort_keys=True)
 
 
-QUBO_50_METHODS = ('ICON-C','ICON-G','CMAL3',
-                   'DiscreteLengler2OnePlusOne','NGOpt','RF1MetaModelLogNormal')
-NAS_METHODS = ('ICON-C','ICON-G','MIMIC','LPCMA','VLPCMA')
-NK3_METHODS = ('ICON-C','DiscreteLenglerOnePlusOne','Neural1MetaModelLogNormal',
-               'NGOpt','RF1MetaModelLogNormal')
+QUBO_ALL_METHODS = (
+    'ICON-C','ICON-G','CMAL3',
+    'DiscreteOnePlusOne','DoubleFastGADiscreteOnePlusOne',
+    'LPCMA','NGOpt',
+    'RF1MetaModelLogNormal','VLPCMA')
+NAS_METHODS = QUBO_ALL_METHODS + ('MIMIC',)
+NK3_METHODS = ('ICON-C', *(name for name in QUBO_ALL_METHODS
+                         if not name.startswith('ICON-')), 'DiscreteLenglerOnePlusOne')
+MAIN_FIGURE_PREFIXES = (
+    'qubo128-t5-5instances-10seeds', 'qubo256-t5-5instances-10seeds',
+    'nk128-k4-5instances-10seeds', 'nk256-k4-5instances-10seeds',
+    'nk3-n128-k4-5instances-10seeds', 'labs128-10matched-runs',
+    'miles250-50matched-seeds', 'nasbench101-50seeds')
 PLOT_COLORS = {'ICON-C':'#1465b3','Margin 0':'#d95f02','Batch mean':'#7570b3',
                   'PPO only':'#b07800','Batch quantile':'#a65628',
                   'ICON w/o PPO':'#984ea3','ICON w/o NLL':'#b07800',
@@ -195,7 +209,7 @@ PLOT_COLORS = {'ICON-C':'#1465b3','Margin 0':'#d95f02','Batch mean':'#7570b3',
                   'DoubleFastGADiscreteOnePlusOne':'#e6ab02',
                   'Neural1MetaModelLogNormal':'#333333',
                   'NGOpt':'#1b9e77','RF1MetaModelLogNormal':'#e7298a',
-                  'MIMIC':'#1b9e77','LPCMA':'#d95f02','VLPCMA':'#7570b3'}
+                  'MIMIC':'#d62728','LPCMA':'#555555','VLPCMA':'#7c3aed'}
 
 
 def curve_color(config):
@@ -213,7 +227,7 @@ def qubo_50_method(config):
         return None
     algorithm = config.get('algorithm')
     if config.get('baseline_family') == 'nevergrad':
-        return algorithm if algorithm in QUBO_50_METHODS else None
+        return algorithm if algorithm in QUBO_ALL_METHODS else None
     if (icon_variant(config) is None
             or config.get('classifier_type','pairwise') != 'pairwise'
             or config.get('teacher_proposal') != 'mutation'
@@ -227,6 +241,8 @@ def qubo_50_method(config):
 
 
 def panel_method(config, panel):
+    if config.get('algorithm') in HIDDEN_BASELINES:
+        return None
     if panel in ('labs128','labs256'):
         n = 128 if panel=='labs128' else 256
         if (config.get('problem'),config.get('n'),config.get('budget')) != ('labs',n,10000):
@@ -248,7 +264,8 @@ def panel_method(config, panel):
             return None
         if config.get('baseline_family') == 'nevergrad':
             name = config.get('algorithm')
-            return name if name in QUBO_50_METHODS else None
+            methods = QUBO_ALL_METHODS
+            return name if name in methods else None
         epsilon = config.get('teacher_mutation_eps',config.get('teacher_mutation_epsilon'))
         if (icon_variant(config)=='icon-c' and config.get('classifier_type','pairwise')=='pairwise'
                 and config.get('teacher_proposal')=='mutation' and epsilon is not None
@@ -285,7 +302,7 @@ def panel_method(config, panel):
         return None
     algorithm = config.get('algorithm')
     if config.get('baseline_family') in ('nevergrad','eda'):
-        methods = NAS_METHODS if panel=='nasbench101' else QUBO_50_METHODS
+        methods = NAS_METHODS if panel=='nasbench101' else QUBO_ALL_METHODS
         return algorithm if algorithm in methods else None
     if (icon_variant(config) is not None and config.get('classifier_type','pairwise') == 'pairwise'
             and config.get('teacher_proposal') == 'mutation'
@@ -318,7 +335,11 @@ def select_panel(runs, panel):
             raise ValueError(f'{panel}: need ICON-C and at least one baseline with all ten seeds 0-9')
         return [{**group[key],'config':{**group[key]['config'],'_plot_method':name}}
                 for name,group in selected.items() for key in sorted(common)]
-    methods = NAS_METHODS if panel=='nasbench101' else NK3_METHODS if panel=='nk3128' else tuple(x for x in QUBO_50_METHODS if x!='ICON-G') if panel in ('qubo256k5','nk256k5','nk256k4') else QUBO_50_METHODS
+    methods = (NAS_METHODS if panel=='nasbench101' else
+               NK3_METHODS if panel=='nk3128' else
+               tuple(x for x in QUBO_ALL_METHODS if x!='ICON-G') if panel=='qubo256k5' else
+               tuple(x for x in QUBO_ALL_METHODS if x!='ICON-G') if panel in ('nk256k5','nk256k4') else
+               QUBO_ALL_METHODS)
     selected = {name:{} for name in methods}
     seeds = range(50) if panel == 'nasbench101' else range(10)
     for run in runs:
@@ -363,6 +384,8 @@ def select_panel(runs, panel):
 
 def graph_coloring_method(config, panel):
     """Select the requested DIMACS graph, color count, and main ICON-C or baseline."""
+    if config.get('algorithm') in HIDDEN_BASELINES:
+        return None
     colors = {'miles250': 8, 'miles500': 20, 'miles1000': 42}[panel]
     if (config.get('problem'), config.get('n'), config.get('colors'), config.get('budget')) != ('graph-coloring', 128, colors, 10000):
         return None
@@ -587,8 +610,57 @@ def final_mean_legend_order(labels, scores):
     return sorted(range(len(labels)), key=lambda index:(-scores[labels[index]],labels[index]))
 
 
+def save_shared_legend(handles, labels, out, prefix, *, columns=4):
+    """Write the legend shared by the main comparison panels."""
+    rows = math.ceil(len(labels)/columns)
+    legend_fig = plt.figure(figsize=(7.4, .20 + .30*rows))
+    legend_fig.patch.set_facecolor('white')
+    legend_fig.legend(handles, labels, loc='center', ncol=columns,
+                      frameon=False, fontsize=9, columnspacing=1.1,
+                      handlelength=2.4, handletextpad=.5)
+    for extension in ('png','pdf'):
+        legend_fig.savefig(out/f'{prefix}-legend.{extension}', dpi=300,
+                           bbox_inches='tight', pad_inches=.04)
+    plt.close(legend_fig)
+
+
+def save_main_figure_legend(out):
+    """Combine the legends of the eight main comparison panels."""
+    out = Path(out)
+    methods = set()
+    for prefix in MAIN_FIGURE_PREFIXES:
+        manifest = out/f'{prefix}-manifest.json'
+        if not manifest.is_file():
+            raise ValueError(f'Missing main panel manifest: {manifest}')
+        methods.update(json.loads(manifest.read_text(encoding='utf-8'))['methods'])
+    methods.difference_update(HIDDEN_BASELINES)
+    missing_colors = methods - PLOT_COLORS.keys()
+    if missing_colors:
+        raise ValueError(f'Missing main legend colors: {sorted(missing_colors)}')
+    labels = [name for name in ('ICON-C','ICON-G') if name in methods]
+    labels.extend(sorted(methods-set(labels)))
+    handles = [Line2D([], [], color=PLOT_COLORS[name], linewidth=2.5) for name in labels]
+    short_labels = {
+        'DiscreteLengler2OnePlusOne':'Lengler2 (1+1)',
+        'DiscreteLenglerOnePlusOne':'Lengler (1+1)',
+        'DiscreteOnePlusOne':'Discrete (1+1)',
+        'DoubleFastGADiscreteOnePlusOne':'DoubleFastGA (1+1)',
+        'Neural1MetaModelLogNormal':'Neural1 (LogNormal)',
+        'RF1MetaModelLogNormal':'RF1 (LogNormal)',
+    }
+    save_shared_legend(handles, [short_labels.get(name,name) for name in labels],
+                       out, 'main-comparison')
+    (out/'main-comparison-legend.json').write_text(json.dumps({
+        'panels':MAIN_FIGURE_PREFIXES,
+        'methods':{name:PLOT_COLORS[name] for name in labels},
+        'display_names':{name:short_labels.get(name,name) for name in labels}
+    }, indent=2), encoding='utf-8')
+    return out
+
+
 def curves(runs, table, x, y, out, prefix, bootstrap_samples, *, show=False, y_min=None,
-           x_min=None, uncertainty=True, legend_order=None, y_max=None):
+           x_min=None, uncertainty=True, legend_order=None, y_max=None,
+           legend_mode='inside'):
     if show and matplotlib.get_backend().lower()=='agg':
         plt.switch_backend('TkAgg')
     groups = {}
@@ -666,7 +738,8 @@ def curves(runs, table, x, y, out, prefix, bootstrap_samples, *, show=False, y_m
         ranked = final_mean_legend_order(legend_text,legend_scores)
         handles = [handles[index] for index in ranked]
         legend_text = [legend_text[index] for index in ranked]
-    ax.legend(handles,legend_text,fontsize=9,frameon=False)
+    if legend_mode == 'inside':
+        ax.legend(handles,legend_text,fontsize=9,frameon=False)
     fig.tight_layout()
     for extension in ('png','pdf'):
         fig.savefig(out/f'{prefix}-{y}-vs-{x}.{extension}',dpi=300,bbox_inches='tight')
@@ -688,7 +761,8 @@ def aggregate(inputs,out,bootstrap_samples=1000, *, show=False, problem='auto', 
         seeds = sorted({int(r['config']['seed']) for r in selected})
         prefix = f'{panel}-{len(seeds)}matched-seeds'
         curves(selected, 'metrics', 'fe', 'best', out, prefix, bootstrap_samples,
-               show=show, y_min=-15, y_max=0, uncertainty=False, legend_order='final-mean')
+               show=show, y_min=-15, y_max=0, uncertainty=False,
+               legend_order='final-mean', legend_mode='none')
         (out / f'{prefix}-manifest.json').write_text(json.dumps({
             'panel':panel, 'seeds':seeds, 'runs_per_method':len(seeds), 'budget':10000,
             'methods':{name:[str(r['path']) for r in selected if method(r['config'])==name]
@@ -721,7 +795,7 @@ def aggregate(inputs,out,bootstrap_samples=1000, *, show=False, problem='auto', 
                 continue
             prefix = f'ablation-{panel}-{group}'
             curves(selected,'metrics','fe','best',out,prefix,bootstrap_samples,show=show,
-                   y_min=.946 if panel=='nasbench101' else 400 if panel=='qubo' else .55,
+                   y_min=.946 if panel=='nasbench101' else 700 if panel=='qubo' else .55,
                    uncertainty=False,legend_order='final-mean')
             methods = {method(run['config']) for run in selected}
             pairs = sorted({(int(run['config']['instance']),int(run['config']['seed'])) for run in selected})
@@ -756,8 +830,8 @@ def aggregate(inputs,out,bootstrap_samples=1000, *, show=False, problem='auto', 
         if len(pairs)!=50:
             prefix = f'{panel}-{len(pairs)}matched-runs'
         curves(selected,'metrics','fe','best',out,prefix,bootstrap_samples,show=show,
-               y_min=.946 if panel=='nasbench101' else 400 if panel in ('qubo','qubo256k5') else 2.5 if panel.startswith('labs') else .55,
-               uncertainty=False,legend_order='final-mean')
+               y_min=.946 if panel=='nasbench101' else 700 if panel in ('qubo','qubo256k5') else 2.5 if panel.startswith('labs') else .55,
+               uncertainty=False,legend_order='final-mean',legend_mode='none')
         (out/f'{prefix}-manifest.json').write_text(json.dumps({
             'matched_pairs':pairs,'runs_per_method':len(pairs),
             'panel':panel,'instances':[0] if panel=='nasbench101' or panel.startswith('labs') else [0,1,2,3,4] if panel=='nk256k4' else [1,2,3,4,5],
@@ -766,7 +840,7 @@ def aggregate(inputs,out,bootstrap_samples=1000, *, show=False, problem='auto', 
                        for name in sorted({method(run['config']) for run in selected})},
             'curve':'equal-weight instance mean; unsmoothed step curve',
             'legend_order':'unsmoothed mean best-so-far at 10000 FE, descending',
-            'fe_start':0,'y_min':.946 if panel=='nasbench101' else 400 if panel in ('qubo','qubo256k5') else 2.5 if panel.startswith('labs') else .55,
+            'fe_start':0,'y_min':.946 if panel=='nasbench101' else 700 if panel in ('qubo','qubo256k5') else 2.5 if panel.startswith('labs') else .55,
             'y_max':.95 if panel=='nasbench101' else None,
             'uncertainty_band':False},
             indent=2),encoding='utf-8')
@@ -798,19 +872,25 @@ def aggregate(inputs,out,bootstrap_samples=1000, *, show=False, problem='auto', 
 
 def main():
     p=argparse.ArgumentParser(description=__doc__)
-    p.add_argument('inputs',nargs='+')
+    p.add_argument('inputs',nargs='*')
     p.add_argument('--out',default='figures')
     p.add_argument('--bootstrap-samples',type=int,default=1000)
     p.add_argument('--problem',choices=('auto','qubo','nk128k4','nk128k5','nk','nk3128','qubo256k5','nk256k5','nk256k4','nasbench101','labs128','labs256','miles250','miles500','miles1000','all'),default='auto',
                    help='auto draws the matched QUBO 50-run panel when present')
     p.add_argument('--show',action='store_true',help='Open each plot in an interactive window; close it to continue')
+    p.add_argument('--main-legend',action='store_true',
+                   help='Export one legend beneath the eight main comparison panels from their manifests')
     p.add_argument('--ablation',choices=(*ABLATION_GROUPS,'all'),
                    help='Plot matched ICON ablations without Hamming-distance variants')
     args=p.parse_args()
     if args.bootstrap_samples<1:
         p.error('bootstrap-samples must be positive')
+    if not args.inputs and not args.main_legend:
+        p.error('provide at least one run input, or use --main-legend')
     try:
-        out=aggregate(args.inputs,args.out,args.bootstrap_samples,show=args.show,problem=args.problem,ablation=args.ablation)
+        out=(save_main_figure_legend(args.out) if args.main_legend else
+             aggregate(args.inputs,args.out,args.bootstrap_samples,
+                       show=args.show,problem=args.problem,ablation=args.ablation))
     except (ValueError,FileExistsError) as error:
         p.error(str(error))
     print(f'PLOTS out={out}')

@@ -1,0 +1,38 @@
+{
+  "panels": [
+    "qubo128-t5-5instances-10seeds",
+    "qubo256-t5-5instances-10seeds",
+    "nk128-k4-5instances-10seeds",
+    "nk256-k4-5instances-10seeds",
+    "nk3-n128-k4-5instances-10seeds",
+    "labs128-10matched-runs",
+    "miles250-50matched-seeds",
+    "nasbench101-50seeds"
+  ],
+  "methods": {
+    "ICON-C": "#1465b3",
+    "ICON-G": "#0086c9",
+    "CMAL3": "#d95f02",
+    "DiscreteLenglerOnePlusOne": "#a6761d",
+    "DiscreteOnePlusOne": "#8c564b",
+    "DoubleFastGADiscreteOnePlusOne": "#e6ab02",
+    "LPCMA": "#555555",
+    "MIMIC": "#d62728",
+    "NGOpt": "#1b9e77",
+    "RF1MetaModelLogNormal": "#e7298a",
+    "VLPCMA": "#7c3aed"
+  },
+  "display_names": {
+    "ICON-C": "ICON-C",
+    "ICON-G": "ICON-G",
+    "CMAL3": "CMAL3",
+    "DiscreteLenglerOnePlusOne": "Lengler (1+1)",
+    "DiscreteOnePlusOne": "Discrete (1+1)",
+    "DoubleFastGADiscreteOnePlusOne": "DoubleFastGA (1+1)",
+    "LPCMA": "LPCMA",
+    "MIMIC": "MIMIC",
+    "NGOpt": "NGOpt",
+    "RF1MetaModelLogNormal": "RF1 (LogNormal)",
+    "VLPCMA": "VLPCMA"
+  }
+}

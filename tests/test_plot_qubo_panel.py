@@ -5,7 +5,7 @@ import pandas as pd
 import numpy as np
 import pytest
 
-from plot import (QUBO_50_METHODS, PLOT_COLORS,
+from plot import (QUBO_ALL_METHODS, PLOT_COLORS,
                   final_mean_legend_order, instance_mean, method,
                   qubo_50_method, select_qubo_50)
 
@@ -27,13 +27,13 @@ def _run(name, instance, seed, *, complete=True, suffix='a'):
 
 
 def test_qubo_panel_has_exactly_fifty_complete_matched_runs_per_method():
-    runs = [_run(name,instance,seed) for name in QUBO_50_METHODS
+    runs = [_run(name,instance,seed) for name in QUBO_ALL_METHODS
             for instance in range(1,6) for seed in range(10)]
     runs.extend([_run('ICON-C',1,0,complete=False,suffix='z'),
                  _run('ICON-C',1,0,suffix='b'),
                  _run('ICON d_H=7',1,0)])
     panel = select_qubo_50(runs)
-    for name in QUBO_50_METHODS:
+    for name in QUBO_ALL_METHODS:
         group = [run for run in panel if method(run['config'])==name]
         assert len(group)==50
         assert len({(run['config']['instance'],run['config']['seed']) for run in group})==50
@@ -45,7 +45,7 @@ def test_qubo_panel_has_exactly_fifty_complete_matched_runs_per_method():
 
 
 def test_qubo_panel_rejects_missing_seed():
-    runs = [_run(name,instance,seed) for name in QUBO_50_METHODS
+    runs = [_run(name,instance,seed) for name in QUBO_ALL_METHODS
             for instance in range(1,6) for seed in range(10)
             if not (name=='ICON-C' and instance==5 and seed==9)]
     with pytest.raises(ValueError,match='ICON-C: 1 missing'):
@@ -53,11 +53,11 @@ def test_qubo_panel_rejects_missing_seed():
 
 
 def test_partial_global_sweep_uses_identical_pairs_for_every_method():
-    runs = [_run(name,instance,seed) for name in QUBO_50_METHODS
+    runs = [_run(name,instance,seed) for name in QUBO_ALL_METHODS
             for instance in range(1,6) for seed in range(10)
             if not (name=='ICON-G' and instance==5 and seed==9)]
     selected = select_qubo_50(runs)
-    for name in QUBO_50_METHODS:
+    for name in QUBO_ALL_METHODS:
         assert len([r for r in selected if method(r['config'])==name])==49
     assert all((r['config']['instance'],r['config']['seed'])!=('5',9) for r in selected)
 

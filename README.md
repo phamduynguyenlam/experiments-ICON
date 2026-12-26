@@ -52,6 +52,22 @@ groups without matched completed runs. Acquisition variants may also differ
 in score transform and warmup; this comparison does not isolate acquisition
 alone. The normalization group compares ICON-C and ICON-G.
 
+Main comparison plots omit the in-panel legend. Baselines use matched
+instance/seed pairs. `DiscreteLengler2OnePlusOne` and
+`Neural1MetaModelLogNormal` are temporarily hidden from plots and the shared
+legend; their research logs are retained:
+
+```powershell
+python plot.py runs baseline/results --problem qubo --out figures
+python plot.py runs baseline/results --problem qubo256k5 --out figures
+python plot.py --main-legend --out figures
+```
+
+Run the last command after generating all eight main panels. It writes
+`main-comparison-legend.pdf` and `.png` as one horizontal, four-column legend
+to place beneath all eight panels. Its JSON file maps the shorter display names to the
+colors of the full optimizer names.
+
 ```powershell
 python -m pytest -q
 ```
