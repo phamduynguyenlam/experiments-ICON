@@ -185,6 +185,8 @@ NK3_METHODS = ('ICON-C','DiscreteLenglerOnePlusOne','Neural1MetaModelLogNormal',
                'NGOpt','RF1MetaModelLogNormal')
 PLOT_COLORS = {'ICON-C':'#1465b3','Margin 0':'#d95f02','Batch mean':'#7570b3',
                   'PPO only':'#b07800','Batch quantile':'#a65628',
+                  'ICON w/o PPO':'#984ea3','ICON w/o NLL':'#b07800',
+                  'ICON w/o Mutation':'#e41a1c','Annealed threshold':'#a65628',
                   'Acquisition-PPO':'#e7298a','Acquisition-NLL':'#1b9e77',
                   'ICON-G':'#0086c9',
                   'CMAL3':'#d95f02','DiscreteLengler2OnePlusOne':'#7570b3',
@@ -415,6 +417,8 @@ def select_qubo_50(runs):
 
 
 ABLATION_GROUPS = {
+    'conditioning': ('ICON-C','ICON-G','Batch mean','Batch quantile','Annealed threshold'),
+    'policy-components': ('ICON-C','ICON w/o PPO','ICON w/o NLL','ICON w/o Mutation','Acquisition-PPO','Acquisition-NLL'),
     'combined': ('ICON-C','Batch mean','Batch quantile','Acquisition-PPO','Acquisition-NLL','PPO only'),
     'margin': ('ICON-C','Margin 0'),
     'batch-mean': ('ICON-C','Batch mean'),
@@ -424,7 +428,54 @@ ABLATION_GROUPS = {
 }
 
 
+def grouped_ablation_method(config, panel, group):
+    """Classify explicitly configured variants without changing other plot groups."""
+    expected = {'qubo':('qubo',128,5), 'nk128k4':('nk',128,4),
+                'nk128k5':('nk',128,5), 'nasbench101':('nasbench101',26,5)}[panel]
+    if tuple(config.get(key) for key in ('problem','n','epistasis')) != expected or config.get('budget') != 10000:
+        return None
+    if (config.get('classifier_min_distance',0) != 0
+            or config.get('classifier_distance_schedule','fixed') != 'fixed'
+            or config.get('classifier_pair_sampling','history') != 'history'):
+        return None
+    proposal = config.get('teacher_proposal')
+    eps = config.get('teacher_mutation_epsilon',config.get('teacher_mutation_eps'))
+    if proposal == 'mutation' and (eps is None or abs(eps-.075)>1e-8):
+        return None
+    kind = config.get('classifier_type','pairwise')
+    margin = config.get('margin_mode')
+    ppo = config.get('fresh_ppo_coef',1)
+    nll = config.get('replay_coef',1)
+    variant = icon_variant(config)
+    algorithm = config.get('algorithm')
+    if group == 'conditioning':
+        if proposal != 'mutation' or ppo != 1 or nll != 1:
+            return None
+        if kind == 'pairwise' and margin == 'positive' and variant in ('icon-c','icon-g'):
+            return variant.upper()
+        if variant == 'icon-c' and kind == 'batch-mean':
+            return 'Batch mean'
+        if variant == 'icon-c' and kind == 'batch-quantile' and config.get('classifier_quantile') == .8:
+            return 'Batch quantile'
+        return None
+    if algorithm in ('acquisition-ppo','acquisition-nll'):
+        if proposal == 'mutation' and kind == 'pairwise' and margin == 'positive' and ppo == 1 and nll == 1 and config.get('teacher_score_transform') == 'exponential' and config.get('teacher_score_power') == 10:
+            return {'acquisition-ppo':'Acquisition-PPO','acquisition-nll':'Acquisition-NLL'}[algorithm]
+        return None
+    if variant != 'icon-c' or kind != 'pairwise' or margin != 'positive':
+        return None
+    if proposal == 'mutation':
+        if ppo == 1 and nll == 1: return 'ICON-C'
+        if ppo == 0 and nll == 1: return 'ICON w/o PPO'
+        if ppo == 1 and nll == 0: return 'ICON w/o NLL'
+    if proposal == 'behavior' and config.get('teacher_prior') == 'behavior' and ppo == 1 and nll == 1:
+        return 'ICON w/o Mutation'
+    return None
+
+
 def ablation_method(config, panel, group):
+    if group in ('conditioning','policy-components'):
+        return grouped_ablation_method(config,panel,group)
     expected = {'qubo':('qubo',128,5),'nk128k4':('nk',128,4),
                 'nk128k5':('nk',128,5),'nasbench101':('nasbench101',26,5)}[panel]
     if tuple(config.get(key) for key in ('problem','n','epistasis'))!=expected:
@@ -496,6 +547,13 @@ def select_ablation(runs, panel, group):
         previous = selected[label].get(key)
         if previous is None or str(run['path'])>str(previous['path']):
             selected[label][key] = run
+    if group in ('conditioning','policy-components'):
+        for label, items in selected.items():
+            if not items:
+                print(f'SKIP {panel}/{group} method={label} reason=no-completed-runs',flush=True)
+        selected = {label:items for label,items in selected.items() if items}
+        if 'ICON-C' not in selected or len(selected)<2:
+            raise ValueError(f'{panel}/{group}: need ICON-C and at least one completed ablation')
     # Acquisition variants can be plotted separately where only one has completed.
     if group in ('acquisition','combined'):
         selected = {label:items for label,items in selected.items() if items}
