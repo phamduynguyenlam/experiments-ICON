@@ -1,0 +1,16 @@
+{
+  "fe": 10000,
+  "best": 473.0,
+  "mean_reward": 467.0,
+  "objective_evaluations": 10000,
+  "step": 10000,
+  "elapsed": 14.12117539998144,
+  "best_by_fe": {
+    "1000": 391.0,
+    "2000": 411.0,
+    "5000": 467.0,
+    "10000": 473.0
+  },
+  "out": "D:\\NguyenLam\\ICON\\baseline\\results\\nevergrad-discreteoneplusone_qubo128-t1-puboi-i5-s4_20261226-230539-795843",
+  "score_direction": "max"
+}

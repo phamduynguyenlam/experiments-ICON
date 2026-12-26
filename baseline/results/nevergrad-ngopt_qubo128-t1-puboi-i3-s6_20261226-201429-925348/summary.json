@@ -1,0 +1,16 @@
+{
+  "fe": 10000,
+  "best": 461.0,
+  "mean_reward": 457.0,
+  "objective_evaluations": 10000,
+  "step": 10000,
+  "elapsed": 17.612349200062454,
+  "best_by_fe": {
+    "1000": 451.0,
+    "2000": 455.0,
+    "5000": 461.0,
+    "10000": 461.0
+  },
+  "out": "D:\\NguyenLam\\ICON\\baseline\\results\\nevergrad-ngopt_qubo128-t1-puboi-i3-s6_20261226-201429-925348",
+  "score_direction": "max"
+}
