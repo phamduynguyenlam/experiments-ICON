@@ -22,17 +22,9 @@ CLASSIFIER_FIELDS = (
     'transfer_threshold_min','transfer_threshold_mean','transfer_threshold_max','transfer_threshold_quantile',
     'transfer_classifier_rank_reference_size','transfer_classifier_rank_percentile_mean',
     'transfer_classifier_rank_margin_mean',
-    'transfer_classifier_filtered_train_pairs','transfer_classifier_filtered_validation_pairs',
-    'transfer_classifier_far_train_pairs','transfer_classifier_recent_train_pairs',
 )
 
 
-DISTANCE_FIELDS = ('transfer_classifier_min_distance','transfer_classifier_stall_level',
-                   'transfer_classifier_distance_from_fe','transfer_classifier_fe_since_improvement')
-STALL_DISTANCE_FIELDS = ('transfer_classifier_min_distance','transfer_classifier_stall_rounds',
-                         'transfer_classifier_distance_raises','transfer_classifier_rounds_since_improvement')
-PANEL_CAP_FIELDS = ('transfer_classifier_min_distance','transfer_classifier_scheduled_distance',
-                    'transfer_classifier_panel_distance_cap')
 EXTRA_CANDIDATE_FIELDS = ('teacher_best_neighbor_candidates','teacher_perturb_candidates','teacher_perturb_bits',
                           'teacher_extra_weight_mass')
 
@@ -87,8 +79,6 @@ class ClassifierTeacher:
         self.mu0 = self.s0 = None
         self.rank_config = None
         self.rank_history = None
-        self.recent_observations = (deque(maxlen=config.classifier_recent_window)
-                                    if config.classifier_pair_sampling=='mixed-recent' else None)
         if config.classifier_signal=='rank':
             self.rank_config = (config.classifier_rank_window,config.classifier_rank_rho,config.classifier_rank_kappa)
             self.rank_history = deque(maxlen=config.classifier_rank_window)
@@ -119,8 +109,6 @@ class ClassifierTeacher:
     def observe(self, solutions, rewards):
         observations = list(zip(solution_keys(solutions),rewards.detach().double().cpu().tolist(),strict=True))
         self._record(observations)
-        if self.recent_observations is not None:
-            self.recent_observations.extend(observations)
         remaining = max(0,self.config.classifier_warmup_fe-self.past_fe)
         if remaining and self.adaptive_margin:
             for _,value in observations[:remaining]:
@@ -138,14 +126,7 @@ class ClassifierTeacher:
     def adaptive_margin(self):
         return self.config.classifier_margin_schedule=='warmup-range'
 
-    @property
-    def min_distance(self):
-        """Hamming distance an improvement must reach to count as a positive label."""
-        return self.config.classifier_min_distance
 
-    def distance_inputs(self):
-        """Extra keyword inputs of the pair head (none unless D is adaptive)."""
-        return {}
 
     @property
     def margin(self):
@@ -237,12 +218,12 @@ class ClassifierTeacher:
                        transfer_classifier_threshold_mean=self.mu0,transfer_classifier_threshold_std=self.s0)
         if status=='ready':
             # Histories are frozen for this fit. Reuse their CPU tensors across
-            # optimizer steps and filter pairs before transferring them to CUDA.
+            # optimizer steps before transferring them to CUDA.
             self._pair_tensor_cache = {}
             training_fitness = torch.tensor([value for _,value in self.training],dtype=torch.double)
             self.model.train()
             train_metrics = torch.zeros(3,device=self.device,dtype=torch.double)
-            completed = retained = far_pairs = recent_pairs = 0
+            completed = 0
             for _ in range(self.config.classifier_steps):
                 self.optimizer.zero_grad(set_to_none=True)
                 pair_metrics = self._pair_metrics(self.training,anchor_thresholds,generator,training_fitness)
@@ -253,9 +234,6 @@ class ClassifierTeacher:
                 self.optimizer.step()
                 train_metrics += torch.stack((bce.detach(),brier,accuracy))
                 completed += 1
-                retained += getattr(self,'_filtered_pair_count',0)
-                far_pairs += getattr(self,'_mixed_far_count',0)
-                recent_pairs += getattr(self,'_mixed_recent_count',0)
             self.optimizer.zero_grad(set_to_none=True)
             self.model.eval()
             bce,brier,accuracy = (train_metrics/max(1,completed)).tolist()
@@ -264,11 +242,6 @@ class ClassifierTeacher:
             metrics.update(transfer_classifier_steps=completed,
                            transfer_classifier_train_bce=bce,transfer_classifier_train_brier=brier,
                            transfer_classifier_train_accuracy=accuracy)
-            if self.config.classifier_distance_mode=='train-filter':
-                if self.config.classifier_pair_sampling=='mixed-recent':
-                    metrics.update(transfer_classifier_far_train_pairs=far_pairs,
-                                   transfer_classifier_recent_train_pairs=recent_pairs)
-                metrics['transfer_classifier_filtered_train_pairs'] = retained
             if not completed:
                 metrics.update(transfer_classifier_ready=False,transfer_classifier_status='no-eligible-training-pairs',
                     transfer_classifier_train_bce=None,transfer_classifier_train_brier=None,
@@ -282,8 +255,6 @@ class ClassifierTeacher:
                     metrics.update(transfer_classifier_validation_bce=bce.item(),
                                    transfer_classifier_validation_brier=brier.item(),
                                    transfer_classifier_validation_accuracy=accuracy.item())
-                if self.config.classifier_distance_mode=='train-filter':
-                    metrics['transfer_classifier_filtered_validation_pairs'] = self._filtered_pair_count
         if self.config.debug:
             metrics['transfer_classifier_fit_seconds'] = perf_counter()-started
         self._pair_tensor_cache = {}
@@ -297,8 +268,6 @@ class ClassifierTeacher:
             state['warmup_extrema'] = (self.warmup_min,self.warmup_max)
         if self.rank_history is not None:
             state.update(rank_config=self.rank_config,rank_history=list(self.rank_history))
-        if self.recent_observations is not None:
-            state['recent_observations'] = list(self.recent_observations)
         return state
 
     def load_state_dict(self, state):
@@ -328,12 +297,6 @@ class ClassifierTeacher:
                 raise ValueError('Invalid classifier rank reference history')
             self.rank_history.clear()
             self.rank_history.extend(history)
-        if self.recent_observations is not None:
-            recent = state.get('recent_observations')
-            if recent is None or len(recent)!=min(self.config.classifier_recent_window,state['past_fe']):
-                raise ValueError('Missing or invalid recent evaluation window in classifier checkpoint')
-            self.recent_observations.clear()
-            self.recent_observations.extend(recent)
         self.model.load_state_dict(state['model'])
         self.optimizer.load_state_dict(deepcopy(state['optimizer']))
         self.training,self.validation,self.known_fitness = [],[],{}
@@ -411,146 +374,48 @@ class HistoryClassifierTeacher(ClassifierTeacher):
 
 
 class PairwiseImprovementClassifier(nn.Module):
-    """Shared solution encoder with a directed, margin-conditioned comparison head.
-
-    With distance_feature the head also sees the normalized Hamming distance between the
-    pair, so a distance-dependent label (classifier-min-distance) is directly learnable.
-    With min_distance_feature it is also conditioned on the current required distance D/n
-    (like the margin), so one network serves an adaptive D schedule.
-    """
-    def __init__(self, action_sizes, hidden, distance_feature=False, min_distance_feature=False):
+    """Shared encoder and directed fitness-improvement head."""
+    def __init__(self, action_sizes, hidden):
         super().__init__()
         self.alphabet_size = max(action_sizes)
-        self.distance_feature = distance_feature
-        self.min_distance_feature = min_distance_feature
         allowed = torch.arange(self.alphabet_size)<torch.tensor(action_sizes)[:,None]
         self.register_buffer('features',allowed.flatten().nonzero().flatten(),persistent=False)
         self.encoder = nn.Sequential(nn.Linear(sum(action_sizes),hidden),nn.SiLU())
-        self.head = nn.Sequential(nn.Linear(2*hidden+1+distance_feature+min_distance_feature,hidden),nn.SiLU(),
+        self.head = nn.Sequential(nn.Linear(2*hidden+1,hidden),nn.SiLU(),
                                   nn.Linear(hidden,1))
 
     def encode(self, solutions):
         features = F.one_hot(solutions.long(),self.alphabet_size).flatten(1).index_select(1,self.features)
         return self.encoder(features.to(self.encoder[0].weight.dtype))
 
-    def compare(self, x, y, normalized_margin, distance=None, normalized_min_distance=None):
+    def compare(self, x, y, normalized_margin):
         parts = [x,y,x.new_full((*x.shape[:-1],1),normalized_margin)]
-        if self.distance_feature:
-            parts.append(distance.to(x.dtype)[...,None])
-        if self.min_distance_feature:
-            parts.append(x.new_full((*x.shape[:-1],1),normalized_min_distance))
         return self.head(torch.cat(parts,dim=-1)).squeeze(-1)
 
-    def forward(self, x, y, normalized_margin, normalized_min_distance=None):
-        distance = (x!=y).sum(-1)/x.shape[-1] if self.distance_feature else None
-        return self.compare(self.encode(x),self.encode(y),normalized_margin,distance,normalized_min_distance)
+    def forward(self, x, y, normalized_margin):
+        return self.compare(self.encode(x),self.encode(y),normalized_margin)
 
-    def panel_logits(self, candidates, anchors, normalized_margin, normalized_min_distance=None):
+    def panel_logits(self, candidates, anchors, normalized_margin):
         x,y = self.encode(candidates),self.encode(anchors)
-        distance = ((candidates[None]!=anchors[:,None]).sum(-1)/candidates.shape[-1]
-                    if self.distance_feature else None)
-        return self.compare(x[None].expand(len(y),-1,-1),y[:,None].expand(-1,len(x),-1),normalized_margin,
-                            distance,normalized_min_distance)
+        return self.compare(x[None].expand(len(y),-1,-1),y[:,None].expand(-1,len(x),-1),normalized_margin)
 
-
-def far_enough(candidates, anchors, min_distance):
-    """Hamming(candidate, anchor) >= min_distance; all True when the requirement is off."""
-    if not min_distance:
-        return torch.ones(candidates.shape[:-1],dtype=torch.bool,device=candidates.device)
-    return (candidates!=anchors).sum(-1)>=min_distance
 
 
 class PairwiseClassifierTeacher(ClassifierTeacher):
-    """Pairwise classifier; optionally with a minimum improvement distance D.
-
-    classifier-distance-schedule adaptive sets D = min(D_max, D_fe + stall_level * D_step):
-    D_fe rises linearly to classifier-distance-fe-fraction * n over the FE budget, and
-    stall_level grows by one whenever the best fitness has not improved for
-    classifier-distance-stall-fe FE (since the last improvement or the last raise), and
-    resets to 0 on every improvement. Early on D stays small (close improvements pull the
-    policy to the modes); once the search stalls, only distant improvements are positives.
-    """
+    """Predict fitness improvement from uniformly sampled historical pairs."""
     model_type = PairwiseImprovementClassifier
-
     ELITE_BASES = 10
-
-    def __init__(self, config, action_sizes, device):
-        super().__init__(config,action_sizes,device)
-        self.best_fitness = None
-        self.last_improvement_fe = self.last_raise_fe = 0
-        self.stall_level = 0
-        self.stall_rounds = self.distance_raises = self.rounds_since_improvement = 0
-        # classifier-distance-panel-quantile: D is capped by the given quantile of the
-        # candidate-anchor Hamming distances of the latest teacher panel.
-        self.panel_distance_cap = None
-
-    @property
-    def adaptive_distance(self):
-        return self.config.classifier_distance_schedule=='adaptive'
-
-    @property
-    def conditioned_distance(self):
-        """The pair head receives D/n because D changes during the run."""
-        return (self.adaptive_distance or self.config.classifier_distance_schedule=='stall-increment'
-                or bool(self.config.classifier_distance_panel_quantile))
-
-    def _make_model(self):
-        if self.conditioned_distance:
-            return self.model_type(self.action_sizes,self.config.classifier_hidden,distance_feature=True,
-                                   min_distance_feature=True)
-        if not self.config.classifier_min_distance:
-            # Same construction (and parameter initialization) as before the option existed.
-            return super()._make_model()
-        return self.model_type(self.action_sizes,self.config.classifier_hidden,distance_feature=True)
-
-    @property
-    def distance_step(self):
-        return max(1,round(self.config.classifier_distance_step_fraction*len(self.action_sizes)))
-
-    @property
-    def distance_cap(self):
-        return max(1,round(self.config.classifier_distance_max_fraction*len(self.action_sizes)))
-
-    @property
-    def distance_from_fe(self):
-        progress = min(1.,self.past_fe/self.config.budget)
-        return math.floor(self.config.classifier_distance_fe_fraction*len(self.action_sizes)*progress)
-
-    @property
-    def scheduled_distance(self):
-        if self.config.classifier_distance_schedule=='stall-increment':
-            return min(len(self.action_sizes),self.config.classifier_min_distance+self.distance_raises)
-        if not self.adaptive_distance:
-            return self.config.classifier_min_distance
-        return min(self.distance_cap,self.distance_from_fe+self.stall_level*self.distance_step)
-
-    @property
-    def min_distance(self):
-        scheduled = self.scheduled_distance
-        return scheduled if self.panel_distance_cap is None else min(scheduled,self.panel_distance_cap)
-
-    def distance_inputs(self):
-        return dict(normalized_min_distance=self.min_distance/len(self.action_sizes)) if self.conditioned_distance else {}
-
-    @torch.no_grad()
-    def observe_panel(self, pool, anchors):
-        """Cap D by a quantile of the panel's candidate-anchor distances, so some candidates can be positive."""
-        q = self.config.classifier_distance_panel_quantile
-        if not q or not len(anchors):
-            return
-        distances = (pool[None]!=anchors[:,None].to(pool.device)).sum(-1).flatten().double()
-        self.panel_distance_cap = int(distances.quantile(q).floor().item())
 
     def elite_solutions(self, count):
         ranked = sorted(self.known_fitness.items(),key=lambda item:item[1],reverse=True)[:count]
         return torch.tensor([list(key) for key,_ in ranked],dtype=torch.long)
 
+
     @torch.no_grad()
     def panel_extras(self, rng):
         """Extra teacher candidates: unevaluated Hamming-1 neighbours of the best solution
         (teacher-best-neighbors) and teacher-perturb-candidates copies of top-10 elites with
-        k = max(1, D) distinct variables changed to other valid categories. With adaptive D,
-        perturbations start once the search stalls. Binary proposals retain their RNG sequence.
+        one variable changed to another valid category.
         """
         config,n = self.config,len(self.action_sizes)
         binary = all(size==2 for size in self.action_sizes)
@@ -577,8 +442,8 @@ class PairwiseClassifierTeacher(ClassifierTeacher):
                 parts.append(torch.stack(fresh))
                 info['teacher_best_neighbor_candidates'] = len(fresh)
         count = config.teacher_perturb_candidates
-        if count and (not self.adaptive_distance or self.stall_level>0):
-            bits = min(len(mutable),max(1,self.min_distance))
+        if count:
+            bits = min(len(mutable),1)
             bases = self.elite_solutions(self.ELITE_BASES)
             rows = torch.randint(len(bases),(count,),generator=rng)
             flips = mutable[torch.rand(count,len(mutable),generator=rng).argsort(-1)[:,:bits]]
@@ -597,79 +462,6 @@ class PairwiseClassifierTeacher(ClassifierTeacher):
             info.update(teacher_perturb_candidates=count,teacher_perturb_bits=bits)
         return (torch.cat(parts) if parts else None),info
 
-    def observe(self, solutions, rewards):
-        super().observe(solutions,rewards)
-        if self.config.classifier_distance_schedule not in ('adaptive','stall-increment') or not len(rewards):
-            return
-        batch_best = rewards.detach().double().max().item()
-        if self.config.classifier_distance_schedule=='stall-increment':
-            if self.best_fitness is None or batch_best>self.best_fitness:
-                self.best_fitness = batch_best
-                self.stall_rounds = self.rounds_since_improvement = 0
-            else:
-                self.stall_rounds += 1
-                self.rounds_since_improvement += 1
-                if self.stall_rounds>=self.config.classifier_distance_stall_rounds:
-                    self.distance_raises += 1
-                    self.stall_rounds = 0
-            return
-        if self.best_fitness is None or batch_best>self.best_fitness:
-            self.best_fitness = batch_best
-            self.last_improvement_fe = self.last_raise_fe = self.past_fe
-            self.stall_level = 0
-        elif self.past_fe-max(self.last_improvement_fe,self.last_raise_fe)>=self.config.classifier_distance_stall_fe:
-            self.stall_level += 1
-            self.last_raise_fe = self.past_fe
-
-    def fit(self, anchor_thresholds, generator, validation_generator):
-        self._mixed_pools = {}
-        metrics = super().fit(anchor_thresholds,generator,validation_generator)
-        if self.adaptive_distance:
-            metrics.update(transfer_classifier_min_distance=self.min_distance,
-                           transfer_classifier_stall_level=self.stall_level,
-                           transfer_classifier_distance_from_fe=self.distance_from_fe,
-                           transfer_classifier_fe_since_improvement=self.past_fe-self.last_improvement_fe)
-        elif self.config.classifier_distance_schedule=='stall-increment':
-            metrics.update(transfer_classifier_min_distance=self.min_distance,
-                           transfer_classifier_stall_rounds=self.stall_rounds,
-                           transfer_classifier_distance_raises=self.distance_raises,
-                           transfer_classifier_rounds_since_improvement=self.rounds_since_improvement)
-        if self.config.classifier_distance_panel_quantile:
-            metrics.update(transfer_classifier_min_distance=self.min_distance,
-                           transfer_classifier_scheduled_distance=self.scheduled_distance,
-                           transfer_classifier_panel_distance_cap=self.panel_distance_cap)
-        return metrics
-
-    def state_dict(self):
-        state = super().state_dict()
-        if self.config.classifier_distance_mode!='label':
-            state['distance_mode'] = self.config.classifier_distance_mode
-        if self.adaptive_distance:
-            state['distance_schedule'] = (self.best_fitness,self.last_improvement_fe,self.last_raise_fe,self.stall_level)
-        elif self.config.classifier_distance_schedule=='stall-increment':
-            state['stall_distance_schedule'] = (self.best_fitness,self.stall_rounds,
-                                                 self.distance_raises,self.rounds_since_improvement)
-        if self.config.classifier_distance_panel_quantile:
-            state['panel_distance_cap'] = self.panel_distance_cap
-        return state
-
-    def load_state_dict(self, state):
-        if state.get('distance_mode','label')!=self.config.classifier_distance_mode:
-            raise ValueError('Classifier checkpoint distance mode mismatch')
-        super().load_state_dict(state)
-        if self.adaptive_distance:
-            if 'distance_schedule' not in state:
-                raise ValueError('Classifier checkpoint is missing the adaptive distance schedule')
-            self.best_fitness,self.last_improvement_fe,self.last_raise_fe,self.stall_level = state['distance_schedule']
-        elif self.config.classifier_distance_schedule=='stall-increment':
-            if 'stall_distance_schedule' not in state:
-                raise ValueError('Classifier checkpoint is missing the stall distance schedule')
-            (self.best_fitness,self.stall_rounds,self.distance_raises,
-             self.rounds_since_improvement) = state['stall_distance_schedule']
-        if self.config.classifier_distance_panel_quantile:
-            if 'panel_distance_cap' not in state:
-                raise ValueError('Classifier checkpoint is missing the panel distance cap')
-            self.panel_distance_cap = state['panel_distance_cap']
 
     def _start(self):
         if self.past_fe<self.config.classifier_warmup_fe:
@@ -684,55 +476,9 @@ class PairwiseClassifierTeacher(ClassifierTeacher):
             self.mu0,self.s0 = 0.,max(fitness.std(unbiased=False).item(),1e-7)
         return 'ready'
 
-    def _mixed_pair_batch(self, split, generator):
-        """Equal quotas from distant history and nonidentical recent evaluated pairs."""
-        training = split is self.training
-        recent = [item for item in self.recent_observations if validation_key(item[0])!=training]
-        quota = self.config.classifier_batch_size//2
-        components = []
-        self._mixed_far_count = self._mixed_recent_count = self._filtered_pair_count = 0
-        for pool,distance in ((split,self.min_distance),(recent,1)):
-            if len(pool)<2:
-                return None
-            cache = getattr(self,'_mixed_pools',{})
-            cache_key = (training,distance,pool is split)
-            if cache_key not in cache:
-                cache[cache_key] = (torch.tensor([list(key) for key,_ in pool],dtype=torch.long),
-                                    torch.tensor([value for _,value in pool],dtype=torch.double))
-            solutions,fitness = cache[cache_key]
-            accepted = []
-            count = 0
-            # Rejection from uniform pair draws: fixed quotas, no relabeling or quota substitution.
-            for _ in range(64):
-                rows = torch.randint(len(pool),(2,max(64,2*(quota-count))),generator=generator)
-                mask = (solutions[rows[0]]!=solutions[rows[1]]).sum(-1)>=distance
-                mask &= ~(torch.isneginf(fitness[rows[0]]) & torch.isneginf(fitness[rows[1]]))
-                take = rows[:,mask][:,:quota-count]
-                if take.shape[1]:
-                    accepted.append(take)
-                    count += take.shape[1]
-                if count==quota:
-                    break
-            if count<quota:
-                return None
-            rows = torch.cat(accepted,dim=1)
-            components.append((solutions[rows[0]],solutions[rows[1]],fitness[rows[0]],fitness[rows[1]]))
-        self._mixed_far_count = self._mixed_recent_count = quota
-        self._filtered_pair_count = 2*quota
-        return tuple(torch.cat([part[i] for part in components]) for i in range(4))
 
     def _pair_metrics(self, split, _anchors, generator, _training_fitness):
         count = self.config.classifier_batch_size
-        if self.config.classifier_pair_sampling=='mixed-recent':
-            batch = self._mixed_pair_batch(split,generator)
-            if batch is None:
-                return None
-            x,y,fx,fy = batch
-            x,y = x.to(self.device),y.to(self.device)
-            labels = (fx>fy+self.margin).float().to(self.device)
-            logits = self.model(x,y,self.margin/self.s0,**self.distance_inputs())
-            probs = logits.detach().sigmoid()
-            return self.bce(logits,labels),(probs-labels).square().mean(),((probs>=.5)==labels.bool()).float().mean()
         cache = getattr(self,'_pair_tensor_cache',{})
         if id(split) not in cache:
             keys,fitness = zip(*split,strict=True)
@@ -748,19 +494,10 @@ class PairwiseClassifierTeacher(ClassifierTeacher):
         if not len(fx):
             return None
         margin = self.margin
-        # Strict improvement: p(f(x) > f(y) + tau); ties are not improvements. With
-        # classifier-min-distance, improvements closer than that Hamming distance are negatives.
-        distant = far_enough(x,y,self.min_distance)
-        if self.config.classifier_distance_mode=='train-filter':
-            self._filtered_pair_count = int(distant.sum())
-            if not self._filtered_pair_count:
-                return None
-            x,y = x[distant],y[distant]
-            fx,fy = fx[distant],fy[distant]
-            labels = (fx>fy+margin).float().to(self.device)
-        else:
-            labels = ((fx>fy+margin)&distant).float().to(self.device)
+        labels = (fx>fy+margin).float().to(self.device)
         x,y = x.to(self.device),y.to(self.device)
-        logits = self.model(x,y,margin/self.s0,**self.distance_inputs())
+        logits = self.model(x,y,margin/self.s0)
         probs = logits.detach().sigmoid()
         return self.bce(logits,labels),(probs-labels).square().mean(),((probs>=.5)==labels.bool()).float().mean()
+
+

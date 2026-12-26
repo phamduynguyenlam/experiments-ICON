@@ -6,7 +6,7 @@ from time import perf_counter
 import torch
 from torch.nn import functional as F
 
-from .classifier import far_enough, solution_keys
+from .classifier import solution_keys
 from .classifier_panel import _uniform_solutions
 
 
@@ -120,8 +120,6 @@ class SampledTeacherContext:
         gaps = fitness[None,:]-rewards.detach().double().cpu()[:,None]
         # Same strict convention (and minimum Hamming distance) as the pairwise classifier label.
         eligible = gaps>classifier.margin
-        if classifier.min_distance:
-            eligible &= far_enough(pool[None].cpu(),anchors[:,None].cpu(),classifier.min_distance)
         rows = eligible.any(1).nonzero(as_tuple=True)[0]
         temperature = classifier.config.teacher_prior_temperature
         if temperature==1:
@@ -187,9 +185,7 @@ class SampledTeacherContext:
         sampling_seconds = perf_counter()-started if config.debug else None
         started = perf_counter() if config.debug else None
         if config.classifier_type=='pairwise':
-            classifier.observe_panel(pool,anchors)
-            logits = classifier.model.panel_logits(pool,anchors,classifier.margin/classifier.s0,
-                                                   **classifier.distance_inputs())
+            logits = classifier.model.panel_logits(pool,anchors,classifier.margin/classifier.s0)
         else:
             logits = torch.cat([classifier.logits(x,t) for x,t in zip(
                 pool.repeat(len(anchors),1).split(config.likelihood_chunk_size),

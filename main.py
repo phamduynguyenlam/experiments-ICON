@@ -63,20 +63,9 @@ class Config:
     classifier_warmup_fe: int = 200
     classifier_signal: str = 'fitness'
     classifier_rank_window: int = 512
-    classifier_pair_sampling: str = 'history'
-    classifier_recent_window: int = 1000
     classifier_rank_rho: float = .05
     classifier_rank_kappa: float = .5
     classifier_margin_schedule: str = 'auto'
-    classifier_min_distance: int | None = None
-    classifier_distance_mode: str | None = None
-    classifier_distance_schedule: str | None = None
-    classifier_distance_stall_rounds: int = 50
-    classifier_distance_step_fraction: float = .02
-    classifier_distance_max_fraction: float = .25
-    classifier_distance_fe_fraction: float = .02
-    classifier_distance_stall_fe: int = 300
-    classifier_distance_panel_quantile: float = 0.
     teacher_perturb_candidates: int = 0
     teacher_best_neighbors: bool = False
     teacher_prior: str | None = None
@@ -145,16 +134,6 @@ class Config:
         if self.classifier_type is None:
             self.classifier_type = ('pairwise' if self.algorithm in ('icon-c','icon-g','sequential-ct-nll',
                                                                      *ACQUISITION_ALGORITHMS) else 'threshold')
-        default_filter_distance = self.algorithm in ('icon-c','icon-g') and self.classifier_type=='pairwise' and self.n>=6
-        if self.classifier_min_distance is None:
-            self.classifier_min_distance = (7 if self.classifier_pair_sampling=='mixed-recent' else
-                                            6 if default_filter_distance and self.classifier_distance_schedule=='stall-increment' else 0)
-        if self.classifier_distance_schedule is None:
-            self.classifier_distance_schedule = 'fixed'
-        if self.classifier_distance_mode is None:
-            self.classifier_distance_mode = ('train-filter' if self.classifier_min_distance>0
-                                             and (default_filter_distance or self.classifier_distance_schedule=='stall-increment')
-                                             else 'label')
         if self.teacher_score_transform is None:
             self.teacher_score_transform = 'exponential' if self.algorithm in ('icon-c','icon-g','sequential-ct-nll') else 'identity'
         if self.teacher_score_power is None:
@@ -194,27 +173,12 @@ class Config:
         if self.classifier_type in ('history-max','history-mean','batch-mean','batch-quantile','annealed-threshold') and (
                 self.classifier_signal!='fitness' or self.transfer_delta):
             raise ValueError('History threshold classifiers use raw fitness and no additional margin')
-        if self.classifier_pair_sampling=='mixed-recent':
-            if (self.classifier_type!='pairwise' or self.classifier_signal!='fitness'
-                    or self.classifier_distance_mode!='train-filter' or self.classifier_distance_schedule!='fixed'
-                    or self.classifier_min_distance<1):
-                raise ValueError('mixed-recent requires pairwise fitness train-filter and fixed positive distance')
-            if self.classifier_recent_window<2 or self.classifier_batch_size<2 or self.classifier_batch_size%2:
-                raise ValueError('mixed-recent requires recent window >=2 and positive even classifier batch size')
         if not math.isfinite(self.acquisition_nll_beta) or self.acquisition_nll_beta<0:
             raise ValueError('acquisition-nll-beta must be finite and nonnegative')
         if type(self.acquisition_nll_reference_size) is not int or self.acquisition_nll_reference_size<1:
             raise ValueError('acquisition-nll-reference-size must be positive')
         if self.algorithm!='acquisition-nll' and (self.acquisition_nll_beta!=10. or self.acquisition_nll_reference_size!=128):
             raise ValueError('acquisition-nll weight options require acquisition-nll')
-        if self.classifier_distance_mode not in ('label','train-filter'):
-            raise ValueError('Invalid classifier-distance-mode')
-        if self.classifier_distance_mode=='train-filter' and not (
-                self.classifier_type=='pairwise' and self.classifier_signal=='fitness'
-                and self.classifier_min_distance>0 and self.classifier_distance_schedule in ('fixed','stall-increment')
-                and not self.classifier_distance_panel_quantile
-                and (self.algorithm!='sequential-ct-nll' or self.sequential_teacher=='classifier')):
-            raise ValueError('train-filter requires a pairwise fitness classifier with fixed positive min distance')
         if (isinstance(self.teacher_prior_temperature,bool) or not isinstance(self.teacher_prior_temperature,(int,float))
                 or not math.isfinite(self.teacher_prior_temperature) or not 0<self.teacher_prior_temperature<=1):
             raise ValueError('teacher-prior-temperature must lie in (0, 1]')
@@ -227,15 +191,6 @@ class Config:
             raise ValueError('Invalid positive margin scale')
         if self.acquisition_warmup_update!='skip' and self.algorithm not in ACQUISITION_ALGORITHMS:
             raise ValueError('acquisition-warmup-update applies only to acquisition algorithms')
-        if (not math.isfinite(self.classifier_distance_panel_quantile)
-                or not 0<=self.classifier_distance_panel_quantile<=1):
-            raise ValueError('classifier-distance-panel-quantile must lie in [0, 1]')
-        if self.classifier_distance_panel_quantile and not (
-                self.classifier_type=='pairwise' and self.algorithm=='sequential-ct-nll'
-                and self.sequential_teacher=='classifier'
-                and (self.classifier_min_distance or self.classifier_distance_schedule=='adaptive')):
-            raise ValueError('classifier-distance-panel-quantile caps a minimum distance; it needs '
-                             'sequential-ct-nll with the pairwise classifier teacher and a minimum distance')
         if type(self.teacher_perturb_candidates) is not int or self.teacher_perturb_candidates<0:
             raise ValueError('teacher-perturb-candidates must be a nonnegative integer')
         if (self.teacher_perturb_candidates or self.teacher_best_neighbors) and not (
@@ -243,28 +198,6 @@ class Config:
                 and self.classifier_type=='pairwise'):
             raise ValueError('Perturbation and best-neighbour candidates require sequential-ct-nll with the '
                              'pairwise classifier teacher')
-        if type(self.classifier_min_distance) is not int or not 0<=self.classifier_min_distance<=self.n:
-            raise ValueError('classifier-min-distance must be an integer in [0, n]')
-        if self.classifier_min_distance and (self.classifier_type!='pairwise'):
-            raise ValueError('classifier-min-distance requires a pairwise classifier')
-        if self.classifier_distance_schedule=='adaptive':
-            if self.classifier_type!='pairwise':
-                raise ValueError('Adaptive classifier distance requires a pairwise classifier')
-            if self.classifier_min_distance:
-                raise ValueError('Adaptive classifier distance sets D itself; leave classifier-min-distance at 0')
-            fractions = (self.classifier_distance_step_fraction,self.classifier_distance_max_fraction,
-                         self.classifier_distance_fe_fraction)
-            if (not all(math.isfinite(x) and 0<=x<=1 for x in fractions) or self.classifier_distance_step_fraction<=0
-                    or self.classifier_distance_max_fraction<=0):
-                raise ValueError('Adaptive distance fractions must lie in [0, 1], with positive step and max')
-            if type(self.classifier_distance_stall_fe) is not int or self.classifier_distance_stall_fe<1:
-                raise ValueError('classifier-distance-stall-fe must be a positive integer')
-        if self.classifier_distance_schedule=='stall-increment':
-            if (self.classifier_type!='pairwise'
-                    or self.classifier_min_distance<1 or self.classifier_distance_mode!='train-filter'):
-                raise ValueError('stall-increment requires pairwise train-filter with positive min distance')
-            if type(self.classifier_distance_stall_rounds) is not int or self.classifier_distance_stall_rounds<1:
-                raise ValueError('classifier-distance-stall-rounds must be a positive integer')
         if type(self.dedup_max_blocks) is not int or self.dedup_max_blocks<0:
             raise ValueError('dedup-max-blocks must be a nonnegative integer')
         for name, choices in CHOICES.items():
@@ -356,9 +289,6 @@ class Config:
             settings.pop('colors')
         if self.teacher_conditioning=='reference':
             settings.pop('teacher_conditioning')
-        if self.classifier_pair_sampling=='history':
-            settings.pop('classifier_pair_sampling')
-            settings.pop('classifier_recent_window')
         if self.teacher_mutation_scope=='shared':
             settings.pop('teacher_mutation_scope')
         if self.algorithm!='acquisition-nll':
@@ -378,20 +308,6 @@ class Config:
         if self.classifier_signal!='rank':
             for name in ('classifier_rank_window','classifier_rank_rho','classifier_rank_kappa'):
                 settings.pop(name)
-        if not self.classifier_min_distance:
-            # Off: keep earlier run tags and config files unchanged.
-            settings.pop('classifier_min_distance')
-        if self.classifier_distance_schedule=='fixed':
-            for name in ('classifier_distance_schedule','classifier_distance_step_fraction',
-                         'classifier_distance_max_fraction','classifier_distance_fe_fraction',
-                         'classifier_distance_stall_fe','classifier_distance_stall_rounds'):
-                settings.pop(name)
-        elif self.classifier_distance_schedule=='stall-increment':
-            for name in ('classifier_distance_step_fraction','classifier_distance_max_fraction',
-                         'classifier_distance_fe_fraction','classifier_distance_stall_fe'):
-                settings.pop(name)
-        else:
-            settings.pop('classifier_distance_stall_rounds')
         if self.teacher_warmup_actor=='skip' and self.algorithm=='teacher-nll':
             for name in ('ppo_clip','ppo_entropy_coef','surrogate_clipping','reward','utility_scale'):
                 settings.pop(name)
@@ -405,9 +321,7 @@ class Config:
                     settings.pop(name,None)
         else:
             settings.pop('acquisition_warmup_update')
-        if self.classifier_distance_mode=='label':
-            settings.pop('classifier_distance_mode',None)
-        for name,default in (('classifier_distance_panel_quantile',0.),('teacher_perturb_candidates',0),
+        for name,default in (('teacher_perturb_candidates',0),
                              ('teacher_best_neighbors',False)):
             if getattr(self,name)==default:
                 settings.pop(name,None)
@@ -431,14 +345,11 @@ class Config:
 
 CHOICES = {
     'teacher_conditioning': ('reference','global'),
-    'classifier_pair_sampling': ('history','mixed-recent'),
     'teacher_mutation_scope': ('shared','own-anchor'),
-    'classifier_distance_mode': ('label','train-filter'),
     'margin_mode': ('positive','zero','negative-after-fe'),
     'algorithm': ('teacher-nll','icon-c','icon-g','classifier-ct-nll','sequential-ct-nll',*ACQUISITION_ALGORITHMS),
     'acquisition_warmup_update': ('skip','train'),
     'dedup_evaluations': ('off','archive','reuse'),
-    'classifier_distance_schedule': ('fixed','adaptive','stall-increment'),
     'sequential_teacher': ('classifier','empirical'),
     'problem': ('qubo','nk','nk3','bot','nasbench101','leadingones','labs','graph-coloring'),
     'surrogate_clipping': ('on','off'),
@@ -461,7 +372,7 @@ def parser():
         if isinstance(field.default,bool):
             cli.add_argument(flag,action=argparse.BooleanOptionalAction,default=field.default)
             continue
-        kind = int if field.name in ('hidden','layers','sequential_nll_epochs','classifier_min_distance') else float if field.name in ('teacher_score_power','teacher_prob_floor','teacher_prior_temperature','teacher_mutation_eps') else (
+        kind = int if field.name in ('hidden','layers','sequential_nll_epochs') else float if field.name in ('teacher_score_power','teacher_prob_floor','teacher_prior_temperature','teacher_mutation_eps') else (
             str if field.default is None else type(field.default))
         help_text = {'algorithm':'ICON-C (default), ICON-G, or a retained ablation; classifier-ct-nll is a legacy alias',
                      'teacher_conditioning':'Legacy normalization selector; icon-c/icon-g select their mode automatically'}.get(field.name)
