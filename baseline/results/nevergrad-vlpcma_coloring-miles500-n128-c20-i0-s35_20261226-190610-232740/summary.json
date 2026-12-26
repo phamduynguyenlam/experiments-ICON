@@ -1,0 +1,16 @@
+{
+  "fe": 10000,
+  "best": -67.0,
+  "mean_reward": -99.0,
+  "objective_evaluations": 10000,
+  "step": 10000,
+  "elapsed": 55.66546799999196,
+  "best_by_fe": {
+    "1000": -209.0,
+    "2000": -193.0,
+    "5000": -130.0,
+    "10000": -67.0
+  },
+  "out": "D:\\NguyenLam\\ICON\\baseline\\results\\nevergrad-vlpcma_coloring-miles500-n128-c20-i0-s35_20261226-190610-232740",
+  "score_direction": "max"
+}
