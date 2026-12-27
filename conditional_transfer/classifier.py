@@ -8,6 +8,7 @@ from time import perf_counter
 from .margin import warmup_range_margin, signed_margin
 
 import torch
+from scipy.stats.mstats import mquantiles
 from torch import nn
 from torch.nn import functional as F
 
@@ -322,6 +323,13 @@ class HistoryClassifierTeacher(ClassifierTeacher):
         super().__init__(*args, **kwargs)
         self.evaluation_fitness = []
         self.annealed_best = -math.inf
+        self.annealed_calls = 0
+        self.annealed_percentile = config_percentile = self.config.classifier_percentile_start
+        rounds = max(1, math.ceil(self.config.budget/self.config.batch_size)
+                     - math.ceil(self.config.classifier_warmup_fe/self.config.batch_size))
+        self.annealed_eta = (1. if rounds<=1 else
+                            (math.log(self.config.classifier_percentile_end)
+                             / math.log(config_percentile)) ** (1/(rounds-1)))
 
     def observe(self, solutions, rewards):
         super().observe(solutions, rewards)
@@ -330,25 +338,24 @@ class HistoryClassifierTeacher(ClassifierTeacher):
     def thresholds(self, rewards):
         percentile = None
         if self.config.classifier_type=='annealed-threshold':
-            # BudgetAnnealedThreshold: p(t)=p0**((log(pT)/log(p0))**t).
-            start = self.config.classifier_warmup_fe
-            last_start = max(start, self.config.budget-self.config.batch_size)
-            progress = min(1., max(0., (self.past_fe-start)/max(1,last_start-start)))
-            p0, pT = self.config.classifier_percentile_start, self.config.classifier_percentile_end
-            percentile = p0 ** ((math.log(pT)/math.log(p0)) ** progress)
+            # Match upstream BudgetAnnealedThreshold, including its fallback index.
+            active = self.past_fe >= self.config.classifier_warmup_fe
+            if active and self.annealed_calls:
+                self.annealed_percentile **= self.annealed_eta
+            percentile = self.annealed_percentile
             values = torch.tensor(self.evaluation_fitness, dtype=torch.double).sort().values
             if not len(values):
                 threshold = torch.tensor(0., dtype=torch.double)
             else:
-                # scipy.stats.mstats.mquantiles default alphap=betap=0.4.
-                position = len(values)*percentile + .4 + .2*percentile - 1
-                lo = max(0,min(len(values)-1,math.floor(position)))
-                hi = max(0,min(len(values)-1,math.floor(position)+1))
-                threshold = values[lo] + (position-math.floor(position))*(values[hi]-values[lo])
-                threshold = max(threshold.item(), self.annealed_best)
-                cap = values[-min(len(values),self.config.classifier_min_positives)].item()
-                threshold = values.new_tensor(min(threshold,cap))
-                self.annealed_best = threshold.item()
+                threshold = max(float(mquantiles(values.numpy(),prob=percentile).squeeze()),
+                                self.annealed_best)
+                if int((values>=threshold).sum()) < self.config.classifier_min_positives:
+                    threshold = values.flip(0)[self.config.classifier_min_positives].item()
+                threshold = values.new_tensor(threshold)
+                if active:
+                    self.annealed_best = threshold.item()
+            if active:
+                self.annealed_calls += 1
         elif self.config.classifier_type=='batch-quantile':
             threshold = torch.quantile(rewards.detach().double().cpu(),self.config.classifier_quantile,interpolation='linear')
         elif self.config.classifier_type=='batch-mean':

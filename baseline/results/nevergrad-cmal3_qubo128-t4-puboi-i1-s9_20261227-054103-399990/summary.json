@@ -1,0 +1,16 @@
+{
+  "fe": 10000,
+  "best": 988.0,
+  "mean_reward": 864.0,
+  "objective_evaluations": 10000,
+  "step": 10000,
+  "elapsed": 36.301623600011226,
+  "best_by_fe": {
+    "1000": 912.0,
+    "2000": 912.0,
+    "5000": 912.0,
+    "10000": 988.0
+  },
+  "out": "C:\\Users\\dauma\\Documents\\HUST\\Research\\code\\ICON\\baseline\\results\\nevergrad-cmal3_qubo128-t4-puboi-i1-s9_20261227-054103-399990",
+  "score_direction": "max"
+}

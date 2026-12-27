@@ -1,0 +1,16 @@
+{
+  "fe": 10000,
+  "best": 393.0,
+  "mean_reward": 227.0,
+  "objective_evaluations": 10000,
+  "step": 10000,
+  "elapsed": 37.57864469999913,
+  "best_by_fe": {
+    "1000": 287.0,
+    "2000": 289.0,
+    "5000": 365.0,
+    "10000": 393.0
+  },
+  "out": "C:\\Users\\dauma\\Documents\\HUST\\Research\\code\\ICON\\baseline\\results\\nevergrad-lpcma_qubo128-t1-puboi-i1-s7_20261227-042859-506549",
+  "score_direction": "max"
+}

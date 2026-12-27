@@ -13,7 +13,7 @@ import matplotlib.pyplot as plt
 from matplotlib.lines import Line2D
 from matplotlib.ticker import FuncFormatter
 
-HIDDEN_BASELINES = frozenset(('DiscreteLengler2OnePlusOne', 'Neural1MetaModelLogNormal'))
+HIDDEN_BASELINES = frozenset(('DiscreteLengler2OnePlusOne', 'Neural1MetaModelLogNormal', 'LPCMA'))
 
 def bootstrap_interval(values, instances, seeds, samples=1000, confidence=.95):
     """Equal-weight instances after averaging seeds; hierarchical resampling."""
@@ -187,7 +187,7 @@ def problem_group(config):
 QUBO_ALL_METHODS = (
     'ICON-C','ICON-G','CMAL3',
     'DiscreteOnePlusOne','DoubleFastGADiscreteOnePlusOne',
-    'LPCMA','NGOpt',
+    'NGOpt',
     'RF1MetaModelLogNormal','VLPCMA')
 NAS_METHODS = QUBO_ALL_METHODS + ('MIMIC',)
 NK3_METHODS = ('ICON-C', *(name for name in QUBO_ALL_METHODS

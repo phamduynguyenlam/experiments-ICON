@@ -54,7 +54,7 @@ alone. The normalization group compares ICON-C and ICON-G.
 
 Main comparison plots omit the in-panel legend. Baselines use matched
 instance/seed pairs. `DiscreteLengler2OnePlusOne` and
-`Neural1MetaModelLogNormal` are temporarily hidden from plots and the shared
+`Neural1MetaModelLogNormal`, and `LPCMA` are temporarily hidden from plots and the shared
 legend; their research logs are retained:
 
 ```powershell
