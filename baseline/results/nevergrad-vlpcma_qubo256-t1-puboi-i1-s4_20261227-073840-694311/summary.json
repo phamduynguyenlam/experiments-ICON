@@ -1,0 +1,16 @@
+{
+  "fe": 10000,
+  "best": 645.0,
+  "mean_reward": 45.0,
+  "objective_evaluations": 10000,
+  "step": 10000,
+  "elapsed": 47.996480499976315,
+  "best_by_fe": {
+    "1000": 397.0,
+    "2000": 397.0,
+    "5000": 645.0,
+    "10000": 645.0
+  },
+  "out": "D:\\NguyenLam\\ICON\\baseline\\results\\nevergrad-vlpcma_qubo256-t1-puboi-i1-s4_20261227-073840-694311",
+  "score_direction": "max"
+}

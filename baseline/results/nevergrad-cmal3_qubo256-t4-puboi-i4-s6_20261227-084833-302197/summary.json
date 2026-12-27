@@ -1,0 +1,16 @@
+{
+  "fe": 10000,
+  "best": 2553.0,
+  "mean_reward": 2161.0,
+  "objective_evaluations": 10000,
+  "step": 10000,
+  "elapsed": 47.87080769997556,
+  "best_by_fe": {
+    "1000": 1397.0,
+    "2000": 1803.0,
+    "5000": 2137.0,
+    "10000": 2553.0
+  },
+  "out": "D:\\NguyenLam\\ICON\\baseline\\results\\nevergrad-cmal3_qubo256-t4-puboi-i4-s6_20261227-084833-302197",
+  "score_direction": "max"
+}

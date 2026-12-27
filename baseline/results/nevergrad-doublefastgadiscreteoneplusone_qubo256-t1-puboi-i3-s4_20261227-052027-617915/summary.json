@@ -1,0 +1,16 @@
+{
+  "fe": 10000,
+  "best": 1176.0,
+  "mean_reward": 1164.0,
+  "objective_evaluations": 10000,
+  "step": 10000,
+  "elapsed": 31.14324859995395,
+  "best_by_fe": {
+    "1000": 1066.0,
+    "2000": 1094.0,
+    "5000": 1134.0,
+    "10000": 1176.0
+  },
+  "out": "D:\\NguyenLam\\ICON\\baseline\\results\\nevergrad-doublefastgadiscreteoneplusone_qubo256-t1-puboi-i3-s4_20261227-052027-617915",
+  "score_direction": "max"
+}
