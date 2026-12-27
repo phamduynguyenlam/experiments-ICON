@@ -20,7 +20,8 @@ from utils.run_naming import run_start_time
 
 METRICS = ('policy_arch','step','best','mean_reward','generator_updates','population_unique_fraction','elapsed',
            'population_best_hamming_mean',
-           'sampling_seconds','evaluation_seconds','teacher_status','teacher_fallback')
+           'sampling_seconds','evaluation_seconds','teacher_status','teacher_fallback',
+           'replay_enabled','transfer_effective_coef','transfer_valid_anchors','transfer_teacher_samples')
 
 
 def train_continuous(config, *, strategy_factory=None, extra_columns=(),
