@@ -6,7 +6,7 @@ import random
 from time import perf_counter
 import numpy as np
 import torch
-from .policy_adapter import ICONSearchDistribution
+from .policy_adapter import ICONSearchDistribution, MeanFieldSearchDistribution
 from vsd.acquisition import LogPIClassiferAcquisition, VariationalSearchAcquisition
 from vsd.generation import generate_candidates_reinforce
 from vsd.proposals import fit_ml
@@ -27,7 +27,8 @@ def run(args):
     benchmark=make_benchmark(config)
     counter=EvaluationCounter(benchmark,args.budget,cache=False)
     sizes=getattr(benchmark,'action_sizes',None) or (benchmark.alphabet_size,)*args.n
-    search=ICONSearchDistribution(args.n,args.hidden,args.layers,sizes).to(args.device)
+    search=(MeanFieldSearchDistribution(sizes) if args.policy=='mf' else
+            ICONSearchDistribution(args.n,args.hidden,args.layers,sizes)).to(args.device)
     classifier=NNClassProbability(args.n,max(sizes),hlsize=64).to(args.device)
     logger=BaselineLog(args,'vsd',instance_id=benchmark.instance_id,
                        instance_source=config.instance_source,instance_metadata=benchmark.instance_metadata)

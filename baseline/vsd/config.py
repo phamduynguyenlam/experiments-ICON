@@ -12,6 +12,8 @@ def parse_args(argv=None):
     for name,default in [('lr',.001),('kl-weight',1.),('percentile-start',.5),('percentile-end',.95)]:
         parser.add_argument('--'+name,type=float,default=default)
     parser.add_argument('--device',default='cpu')
+    parser.add_argument('--policy',choices=('ar','mf'),default='ar',
+                        help='Autoregressive ICON policy or upstream mean-field categorical policy')
     parser.add_argument('--instance-path')
     parser.add_argument('--out')
     args=parser.parse_args(argv)
@@ -22,7 +24,8 @@ def parse_args(argv=None):
         parser.error('Require 0<p0<=pT<1, KL weight>=0 and lr>0')
     if args.min_positives>=min(args.initial_samples,args.budget):
         parser.error('min-positives must be smaller than initial sample count')
-    args.algorithm='VSD'
+    args.algorithm='VSD-MF' if args.policy=='mf' else 'VSD'
+    args.policy_architecture='mean-field-categorical' if args.policy=='mf' else 'per-variable-autoregressive-mlp'
     args.dedup_evaluations='off'
     args.upstream_commit='e88b9398b034193b2d24dd0526db8146fb75a2bf'
     args.prior='learned-frozen-initial-data'

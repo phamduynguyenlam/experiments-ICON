@@ -6,7 +6,7 @@ import torch
 
 pytest.importorskip('botorch')
 pytest.importorskip('polyleven')
-from baseline.vsd.policy_adapter import ICONSearchDistribution
+from baseline.vsd.policy_adapter import ICONSearchDistribution, MeanFieldSearchDistribution
 from baseline.vsd.adapter import run
 from baseline.vsd.config import parse_args
 
@@ -23,7 +23,8 @@ def test_policy_joint_likelihood_and_gradient():
     assert any(p.grad is not None and p.grad.abs().sum()>0 for p in policy.parameters())
 
 
-def test_vsd_exact_fe_partial_batch_and_no_oracle_training(tmp_path,monkeypatch,capsys):
+@pytest.mark.parametrize('policy', ['ar','mf'])
+def test_vsd_exact_fe_partial_batch_and_no_oracle_training(tmp_path,monkeypatch,capsys,policy):
     class Objective:
         alphabet_size=2
         instance_id='test'
@@ -34,7 +35,7 @@ def test_vsd_exact_fe_partial_batch_and_no_oracle_training(tmp_path,monkeypatch,
             return X.float().sum(-1)
     objective=Objective()
     monkeypatch.setattr('baseline.vsd.adapter.make_benchmark',lambda config:objective)
-    args=parse_args(['--n','4','--budget','17','--initial-samples','10','--batch-size','5',
+    args=parse_args(['--policy',policy,'--n','4','--budget','17','--initial-samples','10','--batch-size','5',
                      '--prior-steps','2','--cpe-steps','2','--search-steps','2',
                      '--gradient-samples','4','--out',str(tmp_path/'run')])
     result=run(args)
@@ -45,3 +46,19 @@ def test_vsd_exact_fe_partial_batch_and_no_oracle_training(tmp_path,monkeypatch,
     assert len(rows)==2 and all(int(row['search_steps'])==2 for row in rows)
     config=json.loads((tmp_path/'run/config.json').read_text())
     assert config['prior']=='learned-frozen-initial-data'
+    assert config['policy']==policy
+    assert config['algorithm']==('VSD-MF' if policy=='mf' else 'VSD')
+
+
+def test_mean_field_normalization_masking_and_gradient():
+    policy=MeanFieldSearchDistribution((2,2,3))
+    samples=policy.sample(torch.Size([2,20]))
+    assert samples.shape==(2,20,3)
+    assert (samples<torch.tensor([2,2,3])).all()
+    space=torch.cartesian_prod(torch.arange(2),torch.arange(2),torch.arange(3))
+    torch.testing.assert_close(policy.log_prob(space).exp().sum(),torch.tensor(1.))
+    expected=policy._construct_q().base_dist.log_prob(samples).sum(-1)
+    torch.testing.assert_close(policy.log_prob(samples),expected)
+    (-policy.log_prob(samples).mean()).backward()
+    assert torch.isfinite(policy.phi.grad).all() and policy.phi.grad.abs().sum()>0
+    assert (policy.phi.grad[~policy.allowed]==0).all()

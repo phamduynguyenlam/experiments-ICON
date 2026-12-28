@@ -8,6 +8,17 @@ The default policy has one MLP per variable, width 20, one hidden layer, fixed
 order, no latent, and no output uniform mixture. NAS uses 21 binary edges and
 five three-way operations. QUBO/NK use the same catalog as ICON.
 
+`--policy ar` selects that default. `--policy mf` selects the upstream
+`MultiCategoricalProposal`: independent trainable categorical logits, with
+invalid categories masked for mixed-cardinality encodings such as NAS.
+Sampling all variables is parallel. The logs identify this variant as `VSD-MF`;
+`hidden` and `layers` only affect the AR policy. Prior fitting, CPE, acquisition,
+REINFORCE, early stopping and FE accounting use the same runner for both.
+
+```powershell
+python -u baseline/main_vsd.py --policy mf --problem qubo --n 128 --epistasis 5 --instance 1 --budget 10000 --batch-size 10 --initial-samples 100 --cpe-steps 50 --search-steps 50 --gradient-samples 100 --device cuda:0 --seed 0
+```
+
 The initial 100 uniform samples consume FE. Upstream `fit_ml` learns a prior;
 the prior is then frozen and copied to initialize the search distribution.
 Each round fits upstream `NNClassProbability` (hidden 64) using `fit_cpe` on

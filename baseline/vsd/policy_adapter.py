@@ -2,8 +2,20 @@ import torch
 from . import load_upstream
 
 load_upstream()
-from vsd.proposals import SearchDistribution
+from vsd.proposals import SearchDistribution, MultiCategoricalProposal
 from utils.continuous_policy import ContinuousARPolicy
+
+
+class MeanFieldSearchDistribution(MultiCategoricalProposal):
+    """Upstream independent categorical policy with mixed-cardinality masking."""
+    def __init__(self, action_sizes):
+        super().__init__(len(action_sizes), max(action_sizes))
+        allowed = torch.arange(self.k)[None, :] < torch.tensor(action_sizes)[:, None]
+        self.register_buffer('allowed', allowed)
+
+    def _construct_q(self):
+        logits = self.phi.masked_fill(~self.allowed, -torch.inf)
+        return torch.distributions.Independent(torch.distributions.Categorical(logits=logits), 1)
 
 
 class ICONSearchDistribution(SearchDistribution):
