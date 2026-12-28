@@ -8,10 +8,11 @@ selected automatically. Both options must match if given explicitly.
 Each of the `--teacher-candidates` draws first picks one of the evaluated
 solutions uniformly. Each variable is then redrawn from its valid uniform
 action set with probability `--teacher-mutation-eps`. When omitted, the default
-is `min(0.075, 4.8 / sum_j(1-1/d_j))`, where d_j is the number of valid actions
+is `min(0.4, 4.8 / sum_j(1-1/d_j))`, where d_j is the number of valid actions
 of variable j. This caps the expected Hamming change per candidate at 4.8;
 it is not a cap on any individual sampled distance. Binary QUBO128/NK128
-and NAS-Bench-101 resolve to 0.075. Larger encodings automatically use a
+resolve to 0.075, binary n=256 to 0.0375, and NAS-Bench-101 to approximately
+0.347. Larger encodings automatically use a
 smaller probability. An explicit flag overrides the rule. A
 redraw can return the original value. This works for binary and mixed
 categorical encodings. Repeated source solutions and repeated teacher
