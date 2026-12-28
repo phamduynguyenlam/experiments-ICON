@@ -25,9 +25,24 @@ Each round fits upstream `NNClassProbability` (hidden 64) using `fit_cpe` on
 evaluated history, then calls `generate_candidates_reinforce` with upstream
 `VariationalSearchAcquisition`. Its objective is log probability of improvement
 minus `kl_weight` times joint log search/prior ratio. All fit/search calls use
-upstream stopping with configurable maximum steps (default 1000 each).
+upstream stopping. Defaults match the vendored solver's stopping and sampling
+settings: prior `maxiter=20000, n_window=200`, CPE `maxiter=10000,
+n_window=2000`, search `maxiter=20000, n_window=3000`, and 512 REINFORCE samples.
+Override them with `--prior-steps`, `--cpe-steps`, `--search-steps`,
+`--prior-window`, `--cpe-window`, `--search-window`, and `--gradient-samples`.
+Convergence checks start after `n_window + 1` losses; the max-step limit can
+stop earlier. Older adapter runs used 1000-step caps, 100 gradient samples,
+and the library's 10-step window. This alignment concerns stopping and
+sampling; upstream solver batch sizes and optimizer weight decays still differ.
 The archive percentile anneals from .5 to .95 across remaining rounds, with
 upstream min-positives semantics and labels `fitness >= threshold`.
+
+Early stopping is enabled by default. Add `--no-early-stopping` to run exactly
+`prior-steps` updates for initialization and exactly `cpe-steps` / `search-steps`
+updates per round. This applies to both policies and both prior choices. The
+setting is saved as `early_stopping` in config; actual counts are in `vsd.csv`.
+This optional behavior is implemented in the compatibility stopping wrapper;
+the upstream training loops remain unchanged.
 
 Use `--prior learned` (default) for that frozen learned KL reference, or
 `--prior uniform` for the joint density `-sum(log(action_size))`. Uniform means

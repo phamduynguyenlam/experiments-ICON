@@ -9,6 +9,7 @@ pytest.importorskip('polyleven')
 from baseline.vsd.policy_adapter import ICONSearchDistribution, MeanFieldSearchDistribution, UniformPrior
 from baseline.vsd.adapter import run
 from baseline.vsd.config import parse_args
+from baseline.vsd.compat import ExpMAStoppingCriterion
 
 
 def test_policy_joint_likelihood_and_gradient():
@@ -25,7 +26,8 @@ def test_policy_joint_likelihood_and_gradient():
 
 @pytest.mark.parametrize('policy', ['ar','mf'])
 @pytest.mark.parametrize('prior', ['learned','uniform'])
-def test_vsd_exact_fe_partial_batch_and_no_oracle_training(tmp_path,monkeypatch,capsys,policy,prior):
+@pytest.mark.parametrize('early', [True,False])
+def test_vsd_exact_fe_partial_batch_and_no_oracle_training(tmp_path,monkeypatch,capsys,policy,prior,early):
     class Objective:
         alphabet_size=2
         instance_id='test'
@@ -38,17 +40,20 @@ def test_vsd_exact_fe_partial_batch_and_no_oracle_training(tmp_path,monkeypatch,
     monkeypatch.setattr('baseline.vsd.adapter.make_benchmark',lambda config:objective)
     args=parse_args(['--policy',policy,'--prior',prior,'--n','4','--budget','17','--initial-samples','10','--batch-size','5',
                      '--prior-steps','2','--cpe-steps','2','--search-steps','2',
-                     '--gradient-samples','4','--out',str(tmp_path/'run')])
+                     '--gradient-samples','4','--out',str(tmp_path/'run')]
+                    + ([] if early else ['--no-early-stopping']))
     result=run(args)
     assert objective.calls==[10,5,2]
     assert result['fe']==result['objective_evaluations']==17
     assert capsys.readouterr().out==(tmp_path/'run/metrics.txt').read_text()
     rows=list(csv.DictReader((tmp_path/'run/vsd.csv').open()))
     assert len(rows)==2 and all(int(row['search_steps'])==2 for row in rows)
+    assert all(int(row['cpe_steps'])==2 and int(row['prior_steps'])==2 for row in rows)
     config=json.loads((tmp_path/'run/config.json').read_text())
     assert config['prior']==('uniform' if prior=='uniform' else 'learned-frozen-initial-data')
     assert config['search_initialization']=='fit-ml-initial-evaluated-data'
     assert config['policy']==policy
+    assert config['early_stopping']==early
     assert config['algorithm']==('VSD-MF' if policy=='mf' else 'VSD')
 
 
@@ -74,3 +79,21 @@ def test_uniform_prior_joint_mass_mixed_categories():
     assert logs.exp().sum().item()==pytest.approx(1.)
     assert prior.log_prob(space.reshape(2,6,3)).shape==(2,6)
     assert not logs.requires_grad and not list(prior.parameters())
+
+
+def test_fixed_step_stopping_ignores_constant_converged_loss():
+    fixed=ExpMAStoppingCriterion(maxiter=30,early_stopping=False)
+    normal=ExpMAStoppingCriterion(maxiter=30)
+    value=torch.tensor(1.)
+    assert [fixed.evaluate(value) for _ in range(30)]==[False]*29+[True]
+    assert next(i for i in range(1,31) if normal.evaluate(value))<30
+
+
+def test_upstream_default_stopping_configuration():
+    args=parse_args([])
+    assert (args.prior_steps,args.prior_window)==(20000,200)
+    assert (args.cpe_steps,args.cpe_window)==(10000,2000)
+    assert (args.search_steps,args.search_window,args.gradient_samples)==(20000,3000,512)
+    criterion=ExpMAStoppingCriterion(maxiter=50,n_window=20)
+    assert [criterion.evaluate(torch.tensor(1.)) for _ in range(20)]==[False]*20
+    assert criterion.evaluate(torch.tensor(1.))

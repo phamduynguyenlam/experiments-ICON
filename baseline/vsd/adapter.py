@@ -48,7 +48,7 @@ def run(args):
             prior_count=[0]
             prior_start=perf_counter()
             fit_ml(search,X,device=args.device,optimizer_options=options,seed=args.seed,
-                   stop_options={'maxiter':args.prior_steps},callback=lambda i,*_:prior_count.__setitem__(0,i+1))
+                   stop_options={'maxiter':args.prior_steps,'n_window':args.prior_window,'early_stopping':args.early_stopping},callback=lambda i,*_:prior_count.__setitem__(0,i+1))
             prior_seconds=perf_counter()-prior_start
             prior=(UniformPrior(sizes).to(args.device) if args.prior_type=='uniform' else
                    deepcopy(search).eval().requires_grad_(False))
@@ -57,13 +57,13 @@ def run(args):
                 count=[0]
                 start=perf_counter()
                 fit_cpe(classifier,X,y,tau,device=args.device,optimizer_options=options,seed=args.seed,
-                        stop_options={'maxiter':args.cpe_steps},callback=lambda i,*_:count.__setitem__(0,i+1))
+                        stop_options={'maxiter':args.cpe_steps,'n_window':args.cpe_window,'early_stopping':args.early_stopping},callback=lambda i,*_:count.__setitem__(0,i+1))
                 cpe_seconds=perf_counter()-start
                 acquisition=VariationalSearchAcquisition(LogPIClassiferAcquisition(classifier),prior,args.kl_weight)
                 updates=[0]
                 start=perf_counter()
                 candidates,_=generate_candidates_reinforce(acquisition,search,optimizer_options=options,
-                    stop_options={'maxiter':args.search_steps},gradient_samples=args.gradient_samples,
+                    stop_options={'maxiter':args.search_steps,'n_window':args.search_window,'early_stopping':args.early_stopping},gradient_samples=args.gradient_samples,
                     candidate_samples=min(args.batch_size,counter.remaining),
                     callback=lambda i,*_:updates.__setitem__(0,i+1))
                 search_seconds=perf_counter()-start
