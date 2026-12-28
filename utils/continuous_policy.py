@@ -25,6 +25,8 @@ class ContinuousARPolicy(nn.Module):
         if not 0<=uniform_mix<1:
             raise ValueError('Continuous uniform mixture must be in [0,1)')
         self.alphabet_size = max(self.action_sizes) if self.action_sizes is not None else 2
+        self._homogeneous_actions = (self.action_sizes is not None
+                                     and min(self.action_sizes)==self.alphabet_size)
         self.uniform_mix = uniform_mix
         self.backbone = MaskedConditionalNetwork(dimension,self.alphabet_size,hidden,layers,embedding_dim)
         if self.action_sizes is not None:
@@ -38,6 +40,11 @@ class ContinuousARPolicy(nn.Module):
         if self.action_sizes is None:
             bit_logit = raw[...,1]-raw[...,0]
             return mix_categorical_logits(torch.stack((torch.zeros_like(bit_logit),bit_logit),-1),self.uniform_mix)
+        if self._homogeneous_actions:
+            # No invalid categories: skip mask indexing/reductions and normalization
+            # of the uniform mass at every target variable.
+            return (mix_categorical_logits(raw,self.uniform_mix) if self.uniform_mix
+                    else raw.log_softmax(-1))
         valid = self.valid_actions[variables]
         logs = raw.masked_fill(~valid,-torch.inf).log_softmax(-1)
         if self.uniform_mix:
@@ -135,7 +142,8 @@ class ContinuousARPolicy(nn.Module):
             raw = torch.nn.functional.linear(features[:,:end],weights[j,:,:end],bias[j])
             for layer in self.backbone.net[1:]:
                 raw = layer(raw,j) if isinstance(layer,PerVariableLinear) else layer(raw)
-            if self.alphabet_size==2:
+            cardinality = self.action_sizes[j] if self.action_sizes is not None else 2
+            if cardinality==2:
                 probability=(raw[:,1]-raw[:,0]).sigmoid()
                 if self.uniform_mix:
                     probability=probability*(1-self.uniform_mix)+self.uniform_mix/2
@@ -144,12 +152,17 @@ class ContinuousARPolicy(nn.Module):
                     logits=self._action_logits(raw,j)
                     normalized=logits.log_softmax(-1) if self.action_sizes is None else logits
             else:
-                normalized = self._action_logits(raw,j)
-                cumulative = normalized.exp().cumsum(-1)
+                # Sampling needs probabilities, not log probabilities. Restrict to
+                # valid actions before softmax, including mixed-cardinality domains.
+                probabilities = raw[:,:cardinality].softmax(-1)
+                if self.uniform_mix:
+                    probabilities = probabilities*(1-self.uniform_mix)+self.uniform_mix/cardinality
+                # Only K-1 boundaries are needed; a rounding tail always selects
+                # the final valid action. No invalid-action clamp/reduction needed.
+                cumulative = probabilities[:,:-1].cumsum(-1)
                 bits = (uniforms[:,j,None]>=cumulative).sum(-1)
-            # Clamp to the last VALID action even if cumulative mass rounds below 1.
-            last = self.action_sizes[j]-1 if self.action_sizes is not None else self.alphabet_size-1
-            bits.clamp_(max=last)
+                if return_action_log_probs:
+                    normalized = self._action_logits(raw,j)
             X[:,j] = bits
             if return_action_log_probs:
                 logs[:,j] = normalized.gather(1,bits[:,None]).squeeze(1)
