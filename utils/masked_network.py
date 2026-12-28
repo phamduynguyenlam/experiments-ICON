@@ -34,6 +34,30 @@ class MaskedConditionalNetwork(nn.Module):
             blocks += [PerVariableLinear(dimension,width,hidden),nn.Tanh()]
             width = hidden
         self.net = nn.Sequential(*blocks,PerVariableLinear(dimension,width,alphabet_size))
+        indices = torch.arange(dimension)
+        self.register_buffer('variable_indices', indices, persistent=False)
+        self.register_buffer('prefix_visibility', indices[None,:]<indices[:,None], persistent=False)
+
+    def sampling_bias(self):
+        """Compute the prefix-independent first-layer contribution once per draw."""
+        first = self.net[0]
+        offset = self.dimension*self.alphabet_size
+        visibility = self.prefix_visibility.to(first.weight.dtype)
+        return (first.bias
+                + (first.weight[:,:,offset:offset+self.dimension]*visibility[:,None]).sum(-1)
+                + (first.weight[:,:,offset+self.dimension:]
+                   *self.variable_embedding.weight[:,None]).sum(-1))
+
+    def sampling_logits(self, prefix_features, variable_index, bias):
+        """Same MLP, using cached one-hot prefix and static first-layer bias."""
+        first = self.net[0]
+        end = variable_index*self.alphabet_size
+        hidden = F.linear(prefix_features[:,:end], first.weight[variable_index,:,:end],
+                          bias[variable_index])
+        for layer in self.net[1:]:
+            hidden = (layer(hidden,variable_index) if isinstance(layer,PerVariableLinear)
+                      else layer(hidden))
+        return hidden
 
     def forward(self, X, visibility, variable, *, variable_index=None):
         values = F.one_hot(X.long(), self.alphabet_size).to(self.variable_embedding.weight.dtype)

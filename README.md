@@ -10,6 +10,9 @@ ICON runs online black-box combinatorial optimization with one masked
 autoregressive MLP per variable. The runtime supports classifier NLL, simultaneous PPO + NLL,
 sequential PPO then NLL, and evaluated teacher acquisition:
 
+ICON and VSD-AR share the [incremental AR sampler](docs/ar_sampler.md), enabled
+after CPU/CUDA equivalence checks and synchronized runtime benchmarks.
+
 - **ICON-C** fits fresh PPO and conditional NLL from a
   classifier-weighted teacher panel. This is the default algorithm; it uses
   hidden 20, one layer, fixed natural order.
