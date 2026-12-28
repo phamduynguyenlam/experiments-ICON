@@ -59,7 +59,25 @@ class MaskedConditionalNetwork(nn.Module):
                       else layer(hidden))
         return hidden
 
-    def forward(self, X, visibility, variable, *, variable_index=None):
+    def forward_all(self, X):
+        """Natural-order teacher forcing, without a [B,n,n,K] feature tensor."""
+        first = self.net[0]
+        width = self.dimension*self.alphabet_size
+        values = F.one_hot(X.long(), self.alphabet_size).to(first.weight.dtype).flatten(1)
+        mask = self.prefix_visibility.repeat_interleave(self.alphabet_size,dim=1)
+        weight = (first.weight[:,:,:width]*mask[:,None]).reshape(-1,width)
+        hidden = F.linear(values,weight,self.sampling_bias().flatten()).reshape(
+            len(X),self.dimension,-1)
+        for layer in self.net[1:]:
+            hidden = layer(hidden)
+        return hidden
+
+    def forward(self, X, visibility=None, variable=None, *, variable_index=None):
+        if visibility is None and variable is None:
+            return self.forward_all(X)
+        return self.forward_reference(X,visibility,variable,variable_index=variable_index)
+
+    def forward_reference(self, X, visibility, variable, *, variable_index=None):
         values = F.one_hot(X.long(), self.alphabet_size).to(self.variable_embedding.weight.dtype)
         if visibility.ndim == 3:
             values = values[:, None]

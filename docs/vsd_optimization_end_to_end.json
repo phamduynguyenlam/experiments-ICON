@@ -1,0 +1,22 @@
+[
+  {
+    "mode": "policy-before",
+    "seconds": 14.889797099982388,
+    "fe": 200,
+    "best": 270.0,
+    "search_rounds": 10,
+    "search_steps_per_round": 50,
+    "cpe_steps_per_round": 50,
+    "gradient_samples": 128
+  },
+  {
+    "mode": "optimized",
+    "seconds": 2.6914448000025004,
+    "fe": 200,
+    "best": 360.0,
+    "search_rounds": 10,
+    "search_steps_per_round": 50,
+    "cpe_steps_per_round": 50,
+    "gradient_samples": 128
+  }
+]

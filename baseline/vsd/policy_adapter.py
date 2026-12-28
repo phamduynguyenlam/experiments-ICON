@@ -46,3 +46,9 @@ class ICONSearchDistribution(SearchDistribution):
         shape = X.shape[:-1]
         flat = X.reshape(-1,self.policy.dimension).long()
         return self.policy.log_prob(flat,torch.empty(len(flat),0,device=flat.device)).reshape(shape)
+
+    def forward(self, samples=None):
+        """Fresh AR samples followed by differentiable, trusted teacher forcing."""
+        count = self.samples if samples is None else samples
+        X = self.sample(torch.Size([count]))
+        return X,self.policy.log_prob_trusted(X,torch.empty(count,0,device=X.device))
