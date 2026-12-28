@@ -22,6 +22,17 @@ For QUBO `n=128, t=5`, local instances `1,2,3,4,5` contain upstream
 instances `1,4,5,9,10`, respectively. `QUBO/catalog.csv` retains each original
 source URL and checksum so the renamed instances remain verifiable.
 
+QUBO128 type 5 also has **instance 0 reserved for VSD validation/tuning**.
+It was generated independently with seed `20261228` using the PUBOi generator
+at commit `12a2e78ca18f4250951e9c4ac7e287c6f81f67ee`, with the same size,
+importance, clause count, factor, portfolio probabilities, shift and weight
+parameters as local test instance 1. It is excluded from the test IDs 1--5
+used by plots. JSON/TXT metadata records `split=validation`, generator source
+hashes and library versions. Regenerate with
+`python scripts/generate_qubo_validation.py --generator-dir PATH_TO_PUBOI/src/generator`.
+The catalog source URL for instance 0 refers to the generator, rather than an
+upstream instance file; `source_sha256` hashes the locally generated JSON.
+
 For binary NK128 K=4, local instances `1,2,3,4,5` use generation seeds
 `0,2,3,4,8`. For K=5 they use seeds `1,2,3,8,9`. The optimizer seed is
 independent. Each `.generated.json` records the original generation seed and the SHA-256 checksum

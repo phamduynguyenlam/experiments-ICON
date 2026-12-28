@@ -50,22 +50,27 @@ architecture, evaluation protocol, and optional uniform prior are adaptations.
 The archive percentile anneals from .5 to .95 across remaining rounds, with
 upstream min-positives semantics and labels `fitness >= threshold`.
 
-Early stopping is enabled by default. Add `--no-early-stopping` to run exactly
-`prior-steps` updates for initialization and exactly `cpe-steps` / `search-steps`
-updates per round. This applies to both policies and both prior choices. The
-setting is saved as `early_stopping` in config; actual counts are in `vsd.csv`.
+Early stopping is enabled independently for prior, CPE and search by default.
+Use `--prior-early-stopping`, `--cpe-early-stopping`, and
+`--search-early-stopping`, or their `--no-...` forms, to configure each stage.
+Disabling a stage's stopping runs its configured number of steps exactly.
+The three resolved booleans are saved in config; actual counts are in `vsd.csv`.
+The old shared `--early-stopping` / `--no-early-stopping` remains a hidden
+compatibility alias; explicit per-stage options take precedence in any order.
 This optional behavior is implemented in the compatibility stopping wrapper;
 the upstream training loops remain unchanged.
 
 Use `--prior learned` (default) for that frozen learned KL reference, or
 `--prior uniform` for the joint density `-sum(log(action_size))`. Uniform means
 uniform over the benchmark encoding, including invalid NAS architectures.
-Both choices still fit the initial evaluated samples to initialize the search
-policy. `prior_type`, `prior`, and `search_initialization` in config distinguish
+Uniform skips `fit_ml` entirely and keeps the search network's initialization;
+`prior_steps` and `prior_seconds` in `vsd.csv` are zero. Initial uniform
+evaluations still consume FE and enter classifier history. Learned prior fits
+the initial data as before. `prior_type`, `prior`, and `search_initialization` distinguish
 the KL reference from policy initialization. Uniform prior works with AR and MF.
 
 ```powershell
-python -u baseline/main_vsd.py --prior uniform --policy ar --problem qubo --n 128 --epistasis 5 --instance 1 --budget 10000 --batch-size 50 --initial-samples 100 --hidden 20 --layers 1 --prior-steps 1000 --cpe-steps 50 --search-steps 50 --gradient-samples 64 --kl-weight 0.1 --device cuda:0 --seed 0
+python -u baseline/main_vsd.py --prior uniform --policy ar --problem qubo --n 128 --epistasis 5 --instance 0 --budget 10000 --batch-size 50 --initial-samples 100 --hidden 20 --layers 1 --cpe-early-stopping --no-search-early-stopping --search-steps 50 --kl-weight 0.1 --device cuda:0 --seed 0
 ```
 
 Only initial solutions and final candidates call the oracle. Dedup is off;

@@ -15,15 +15,24 @@ def parse_args(argv=None):
                          ('prior-weight-decay',1e-4),('cpe-weight-decay',1e-6),('search-weight-decay',0.)]:
         parser.add_argument('--'+name,type=float,default=default)
     parser.add_argument('--device',default='cpu')
-    parser.add_argument('--early-stopping',action=argparse.BooleanOptionalAction,default=True,
-                        help='Use convergence stopping; --no-early-stopping runs all configured steps')
+    parser.add_argument('--early-stopping',action=argparse.BooleanOptionalAction,default=None,
+                        help=argparse.SUPPRESS)
+    for stage in ('prior','cpe','search'):
+        parser.add_argument(f'--{stage}-early-stopping',action=argparse.BooleanOptionalAction,default=None,
+                            help=f'Enable convergence stopping for {stage} (default: enabled)')
     parser.add_argument('--policy',choices=('ar','mf'),default='ar',
                         help='Autoregressive ICON policy or upstream mean-field categorical policy')
     parser.add_argument('--prior',dest='prior_type',choices=('learned','uniform'),default='learned',
-                        help='KL reference; both options fit the initial data to initialize the search policy')
+                        help='KL reference: learned fits initial data; uniform skips prior fitting')
     parser.add_argument('--instance-path')
     parser.add_argument('--out')
     args=parser.parse_args(argv)
+    legacy=args.early_stopping
+    del args.early_stopping
+    for stage in ('prior','cpe','search'):
+        name=f'{stage}_early_stopping'
+        if getattr(args,name) is None:
+            setattr(args,name,True if legacy is None else legacy)
     if min(args.budget,args.batch_size,args.initial_samples,args.prior_steps,args.cpe_steps,
            args.search_steps,args.prior_window,args.cpe_window,args.search_window,
            args.prior_batch_size,args.cpe_batch_size,
@@ -42,7 +51,8 @@ def parse_args(argv=None):
     args.dedup_evaluations='off'
     args.upstream_commit='e88b9398b034193b2d24dd0526db8146fb75a2bf'
     args.prior='uniform' if args.prior_type=='uniform' else 'learned-frozen-initial-data'
-    args.search_initialization='fit-ml-initial-evaluated-data'
+    args.search_initialization=('network-initialization' if args.prior_type=='uniform'
+                                else 'fit-ml-initial-evaluated-data')
     args.baseline_description='VSD adapted to black-box combinatorial optimization'
     args.prior_optimizer=args.cpe_optimizer='AdamW'
     args.search_optimizer='Adam'

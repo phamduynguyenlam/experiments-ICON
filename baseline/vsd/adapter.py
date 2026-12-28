@@ -48,27 +48,30 @@ def run(args):
             y=counter.evaluate(X).cpu()
             logger.record(y.tolist())
             prior_count=[0]
-            prior_start=perf_counter()
-            fit_ml(search,X,device=args.device,batch_size=args.prior_batch_size,
-                   optimizer=torch.optim.AdamW,optimizer_options=prior_options,seed=args.seed,
-                   stop_options={'maxiter':args.prior_steps,'n_window':args.prior_window,'early_stopping':args.early_stopping},callback=lambda i,*_:prior_count.__setitem__(0,i+1))
-            prior_seconds=perf_counter()-prior_start
-            prior=(UniformPrior(sizes).to(args.device) if args.prior_type=='uniform' else
-                   deepcopy(search).eval().requires_grad_(False))
+            prior_seconds=0.
+            if args.prior_type=='uniform':
+                prior=UniformPrior(sizes).to(args.device)
+            else:
+                prior_start=perf_counter()
+                fit_ml(search,X,device=args.device,batch_size=args.prior_batch_size,
+                       optimizer=torch.optim.AdamW,optimizer_options=prior_options,seed=args.seed,
+                       stop_options={'maxiter':args.prior_steps,'n_window':args.prior_window,'early_stopping':args.prior_early_stopping},callback=lambda i,*_:prior_count.__setitem__(0,i+1))
+                prior_seconds=perf_counter()-prior_start
+                prior=deepcopy(search).eval().requires_grad_(False)
             while counter.remaining:
                 tau=threshold(y)
                 count=[0]
                 start=perf_counter()
                 fit_cpe(classifier,X,y,tau,device=args.device,batch_size=args.cpe_batch_size,
                         optimizer=torch.optim.AdamW,optimizer_options=cpe_options,seed=args.seed,
-                        stop_options={'maxiter':args.cpe_steps,'n_window':args.cpe_window,'early_stopping':args.early_stopping},callback=lambda i,*_:count.__setitem__(0,i+1))
+                        stop_options={'maxiter':args.cpe_steps,'n_window':args.cpe_window,'early_stopping':args.cpe_early_stopping},callback=lambda i,*_:count.__setitem__(0,i+1))
                 cpe_seconds=perf_counter()-start
                 acquisition=VariationalSearchAcquisition(LogPIClassiferAcquisition(classifier),prior,args.kl_weight)
                 updates=[0]
                 start=perf_counter()
                 candidates,_=generate_candidates_reinforce(acquisition,search,
                     optimizer=torch.optim.Adam,optimizer_options=search_options,
-                    stop_options={'maxiter':args.search_steps,'n_window':args.search_window,'early_stopping':args.early_stopping},gradient_samples=args.gradient_samples,
+                    stop_options={'maxiter':args.search_steps,'n_window':args.search_window,'early_stopping':args.search_early_stopping},gradient_samples=args.gradient_samples,
                     candidate_samples=min(args.batch_size,counter.remaining),
                     callback=lambda i,*_:updates.__setitem__(0,i+1))
                 search_seconds=perf_counter()-start

@@ -26,7 +26,7 @@ def test_policy_joint_likelihood_and_gradient():
 
 @pytest.mark.parametrize('policy', ['ar','mf'])
 @pytest.mark.parametrize('prior', ['learned','uniform'])
-@pytest.mark.parametrize('early', [True,False])
+@pytest.mark.parametrize('early', [True,False,'mixed'])
 def test_vsd_exact_fe_partial_batch_and_no_oracle_training(tmp_path,monkeypatch,capsys,policy,prior,early):
     class Objective:
         alphabet_size=2
@@ -49,26 +49,36 @@ def test_vsd_exact_fe_partial_batch_and_no_oracle_training(tmp_path,monkeypatch,
     args=parse_args(['--policy',policy,'--prior',prior,'--n','4','--budget','17','--initial-samples','10','--batch-size','5',
                      '--prior-steps','2','--cpe-steps','2','--search-steps','2',
                      '--gradient-samples','4','--out',str(tmp_path/'run')]
-                    + ([] if early else ['--no-early-stopping']))
+                    + (['--no-search-early-stopping'] if early=='mixed' else
+                       [] if early else ['--no-early-stopping']))
     result=run(args)
     for name,batch,decay,optimizer in (
         ('fit_ml',64,1e-4,torch.optim.AdamW),
         ('fit_cpe',32,1e-6,torch.optim.AdamW),
         ('generate_candidates_reinforce',None,0.,torch.optim.Adam)):
+        if name=='fit_ml' and prior=='uniform':
+            assert name not in received
+            continue
         assert received[name].get('batch_size')==batch
         assert received[name]['optimizer_options']=={'lr':.001,'weight_decay':decay}
         assert received[name]['optimizer'] is optimizer
+        stage={'fit_ml':'prior','fit_cpe':'cpe','generate_candidates_reinforce':'search'}[name]
+        assert received[name]['stop_options']['early_stopping']==getattr(args,f'{stage}_early_stopping')
     assert objective.calls==[10,5,2]
     assert result['fe']==result['objective_evaluations']==17
     assert capsys.readouterr().out==(tmp_path/'run/metrics.txt').read_text()
     rows=list(csv.DictReader((tmp_path/'run/vsd.csv').open()))
     assert len(rows)==2 and all(int(row['search_steps'])==2 for row in rows)
-    assert all(int(row['cpe_steps'])==2 and int(row['prior_steps'])==2 for row in rows)
+    assert all(int(row['cpe_steps'])==2 and int(row['prior_steps'])==(0 if prior=='uniform' else 2) for row in rows)
+    if prior=='uniform':
+        assert all(float(row['prior_seconds'])==0 for row in rows)
     config=json.loads((tmp_path/'run/config.json').read_text())
     assert config['prior']==('uniform' if prior=='uniform' else 'learned-frozen-initial-data')
-    assert config['search_initialization']=='fit-ml-initial-evaluated-data'
+    assert config['search_initialization']==('network-initialization' if prior=='uniform' else 'fit-ml-initial-evaluated-data')
     assert config['policy']==policy
-    assert config['early_stopping']==early
+    assert 'early_stopping' not in config
+    assert config['search_early_stopping']==(False if early=='mixed' else early)
+    assert config['cpe_early_stopping']==(True if early=='mixed' else early)
     assert config['algorithm']==('VSD-MF' if policy=='mf' else 'VSD')
 
 
@@ -114,3 +124,13 @@ def test_upstream_default_stopping_configuration():
     criterion=ExpMAStoppingCriterion(maxiter=50,n_window=20)
     assert [criterion.evaluate(torch.tensor(1.)) for _ in range(20)]==[False]*20
     assert criterion.evaluate(torch.tensor(1.))
+
+
+def test_stage_flags_override_legacy_alias_in_any_order():
+    for flags in (['--no-early-stopping','--cpe-early-stopping'],
+                  ['--cpe-early-stopping','--no-early-stopping']):
+        args=parse_args(flags)
+        assert args.cpe_early_stopping
+        assert not args.prior_early_stopping and not args.search_early_stopping
+    args=parse_args([])
+    assert args.prior_early_stopping and args.cpe_early_stopping and args.search_early_stopping
