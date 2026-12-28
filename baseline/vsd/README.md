@@ -29,6 +29,17 @@ upstream stopping with configurable maximum steps (default 1000 each).
 The archive percentile anneals from .5 to .95 across remaining rounds, with
 upstream min-positives semantics and labels `fitness >= threshold`.
 
+Use `--prior learned` (default) for that frozen learned KL reference, or
+`--prior uniform` for the joint density `-sum(log(action_size))`. Uniform means
+uniform over the benchmark encoding, including invalid NAS architectures.
+Both choices still fit the initial evaluated samples to initialize the search
+policy. `prior_type`, `prior`, and `search_initialization` in config distinguish
+the KL reference from policy initialization. Uniform prior works with AR and MF.
+
+```powershell
+python -u baseline/main_vsd.py --prior uniform --policy ar --problem qubo --n 128 --epistasis 5 --instance 1 --budget 10000 --batch-size 50 --initial-samples 100 --hidden 20 --layers 1 --prior-steps 1000 --cpe-steps 50 --search-steps 50 --gradient-samples 64 --kl-weight 0.1 --device cuda:0 --seed 0
+```
+
 Only initial solutions and final candidates call the oracle. Dedup is off;
 repeated draws consume FE and are evaluated again, matching the current ICON
 comparison. NAS uses random single-repeat validation fitness. No candidate

@@ -1,9 +1,21 @@
+import math
 import torch
 from . import load_upstream
 
 load_upstream()
 from vsd.proposals import SearchDistribution, MultiCategoricalProposal
 from utils.continuous_policy import ContinuousARPolicy
+
+
+class UniformPrior(torch.nn.Module):
+    """Uniform joint density over the benchmark's valid categorical encoding."""
+    def __init__(self, action_sizes):
+        super().__init__()
+        self.register_buffer('log_density', torch.tensor(
+            -sum(math.log(int(card)) for card in action_sizes), dtype=torch.float64))
+
+    def log_prob(self, X):
+        return self.log_density.to(X.device).expand(X.shape[:-1])
 
 
 class MeanFieldSearchDistribution(MultiCategoricalProposal):

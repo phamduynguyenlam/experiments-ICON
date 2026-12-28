@@ -14,6 +14,8 @@ def parse_args(argv=None):
     parser.add_argument('--device',default='cpu')
     parser.add_argument('--policy',choices=('ar','mf'),default='ar',
                         help='Autoregressive ICON policy or upstream mean-field categorical policy')
+    parser.add_argument('--prior',dest='prior_type',choices=('learned','uniform'),default='learned',
+                        help='KL reference; both options fit the initial data to initialize the search policy')
     parser.add_argument('--instance-path')
     parser.add_argument('--out')
     args=parser.parse_args(argv)
@@ -28,6 +30,7 @@ def parse_args(argv=None):
     args.policy_architecture='mean-field-categorical' if args.policy=='mf' else 'per-variable-autoregressive-mlp'
     args.dedup_evaluations='off'
     args.upstream_commit='e88b9398b034193b2d24dd0526db8146fb75a2bf'
-    args.prior='learned-frozen-initial-data'
+    args.prior='uniform' if args.prior_type=='uniform' else 'learned-frozen-initial-data'
+    args.search_initialization='fit-ml-initial-evaluated-data'
     args.optimizer_loss='upstream-reinforce-log-PI-minus-KL-to-frozen-prior'
     return args

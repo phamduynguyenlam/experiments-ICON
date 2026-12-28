@@ -6,7 +6,7 @@ import random
 from time import perf_counter
 import numpy as np
 import torch
-from .policy_adapter import ICONSearchDistribution, MeanFieldSearchDistribution
+from .policy_adapter import ICONSearchDistribution, MeanFieldSearchDistribution, UniformPrior
 from vsd.acquisition import LogPIClassiferAcquisition, VariationalSearchAcquisition
 from vsd.generation import generate_candidates_reinforce
 from vsd.proposals import fit_ml
@@ -50,7 +50,8 @@ def run(args):
             fit_ml(search,X,device=args.device,optimizer_options=options,seed=args.seed,
                    stop_options={'maxiter':args.prior_steps},callback=lambda i,*_:prior_count.__setitem__(0,i+1))
             prior_seconds=perf_counter()-prior_start
-            prior=deepcopy(search).eval().requires_grad_(False)
+            prior=(UniformPrior(sizes).to(args.device) if args.prior_type=='uniform' else
+                   deepcopy(search).eval().requires_grad_(False))
             while counter.remaining:
                 tau=threshold(y)
                 count=[0]

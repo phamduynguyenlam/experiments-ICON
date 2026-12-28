@@ -6,7 +6,7 @@ import torch
 
 pytest.importorskip('botorch')
 pytest.importorskip('polyleven')
-from baseline.vsd.policy_adapter import ICONSearchDistribution, MeanFieldSearchDistribution
+from baseline.vsd.policy_adapter import ICONSearchDistribution, MeanFieldSearchDistribution, UniformPrior
 from baseline.vsd.adapter import run
 from baseline.vsd.config import parse_args
 
@@ -24,7 +24,8 @@ def test_policy_joint_likelihood_and_gradient():
 
 
 @pytest.mark.parametrize('policy', ['ar','mf'])
-def test_vsd_exact_fe_partial_batch_and_no_oracle_training(tmp_path,monkeypatch,capsys,policy):
+@pytest.mark.parametrize('prior', ['learned','uniform'])
+def test_vsd_exact_fe_partial_batch_and_no_oracle_training(tmp_path,monkeypatch,capsys,policy,prior):
     class Objective:
         alphabet_size=2
         instance_id='test'
@@ -35,7 +36,7 @@ def test_vsd_exact_fe_partial_batch_and_no_oracle_training(tmp_path,monkeypatch,
             return X.float().sum(-1)
     objective=Objective()
     monkeypatch.setattr('baseline.vsd.adapter.make_benchmark',lambda config:objective)
-    args=parse_args(['--policy',policy,'--n','4','--budget','17','--initial-samples','10','--batch-size','5',
+    args=parse_args(['--policy',policy,'--prior',prior,'--n','4','--budget','17','--initial-samples','10','--batch-size','5',
                      '--prior-steps','2','--cpe-steps','2','--search-steps','2',
                      '--gradient-samples','4','--out',str(tmp_path/'run')])
     result=run(args)
@@ -45,7 +46,8 @@ def test_vsd_exact_fe_partial_batch_and_no_oracle_training(tmp_path,monkeypatch,
     rows=list(csv.DictReader((tmp_path/'run/vsd.csv').open()))
     assert len(rows)==2 and all(int(row['search_steps'])==2 for row in rows)
     config=json.loads((tmp_path/'run/config.json').read_text())
-    assert config['prior']=='learned-frozen-initial-data'
+    assert config['prior']==('uniform' if prior=='uniform' else 'learned-frozen-initial-data')
+    assert config['search_initialization']=='fit-ml-initial-evaluated-data'
     assert config['policy']==policy
     assert config['algorithm']==('VSD-MF' if policy=='mf' else 'VSD')
 
@@ -62,3 +64,13 @@ def test_mean_field_normalization_masking_and_gradient():
     (-policy.log_prob(samples).mean()).backward()
     assert torch.isfinite(policy.phi.grad).all() and policy.phi.grad.abs().sum()>0
     assert (policy.phi.grad[~policy.allowed]==0).all()
+
+
+def test_uniform_prior_joint_mass_mixed_categories():
+    prior=UniformPrior((2,2,3))
+    space=torch.cartesian_prod(torch.arange(2),torch.arange(2),torch.arange(3))
+    logs=prior.log_prob(space)
+    torch.testing.assert_close(logs,torch.full((12,),-np.log(12),dtype=torch.float64))
+    assert logs.exp().sum().item()==pytest.approx(1.)
+    assert prior.log_prob(space.reshape(2,6,3)).shape==(2,6)
+    assert not logs.requires_grad and not list(prior.parameters())
