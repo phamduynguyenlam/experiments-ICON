@@ -43,6 +43,7 @@ def generate_candidates_reinforce(
     timeout_sec: Optional[float] = None,
     gradient_samples: Optional[int] = None,
     candidate_samples: Optional[int] = None,
+    return_candidate_scores: bool = True,
 ) -> Tuple[Tensor, Tensor]:
     r"""Generate a set of candidates using a REINFORCE reparameterisation.
 
@@ -67,6 +68,8 @@ def generate_candidates_reinforce(
             distribution for estimating the REINFORCE gradient.
         candidate_samples: Number of final candidate samples to return from the
             proposal distribution.
+        return_candidate_scores: If False, return samples and None without final
+            likelihood/acquisition scoring. The default preserves upstream behavior.
 
     Returns:
         2-element tuple containing
@@ -122,6 +125,9 @@ def generate_candidates_reinforce(
     # Sample candidates
     proposal_distribution.eval()
     with torch.no_grad():
+        if not return_candidate_scores:
+            count = proposal_distribution.samples if candidate_samples is None else candidate_samples
+            return proposal_distribution.sample(torch.Size([count])), None
         Xcand, logqX = proposal_distribution(samples=candidate_samples)
         Xcand_acq = acquisition_function(Xcand, logqX)
     return Xcand, Xcand_acq

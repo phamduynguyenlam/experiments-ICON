@@ -355,7 +355,8 @@ def fit_cpe(
     lossfn = torch.nn.BCEWithLogitsLoss()
     stopping_criterion = ExpMAStoppingCriterion(**stop_options)  # type: ignore
 
-    z = _get_labels(y, best_f)
+    z = _get_labels(y, best_f).to(device)
+    X = X.to(device)
     if X_val is None:
         vloss = torch.zeros([])
     else:
@@ -364,8 +365,8 @@ def fit_cpe(
 
     model.train()
     for i, bi in enumerate(batch_indices(len(z), batch_size, seed)):
-        Xb = torch.atleast_2d(X[bi].to(device))
-        zb = z[bi].to(device)
+        Xb = torch.atleast_2d(X[bi])
+        zb = z[bi]
         loss = lossfn(model(Xb, return_logits=True), zb)
         loss.backward()
         optim.step()

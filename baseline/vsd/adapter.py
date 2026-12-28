@@ -73,6 +73,7 @@ def run(args):
                     optimizer=torch.optim.Adam,optimizer_options=search_options,
                     stop_options={'maxiter':args.search_steps,'n_window':args.search_window,'early_stopping':args.search_early_stopping},gradient_samples=args.gradient_samples,
                     candidate_samples=min(args.batch_size,counter.remaining),
+                    return_candidate_scores=False,
                     callback=lambda i,*_:updates.__setitem__(0,i+1))
                 search_seconds=perf_counter()-start
                 values=counter.evaluate(candidates).cpu()
