@@ -1,0 +1,68 @@
+fe: 10000
+queries: 10000
+objective_evaluations: 10000
+unique_solutions: 5927
+duplicates: 4073
+duplicate_rate: 0.4073
+policy_loss: -0.006504141725599766
+fresh_policy_loss: -0.006504141725599766
+ppo_actor_loss: -0.008861876092851162
+fresh_actor_weighted: -0.008861876092851162
+ppo_entropy: 0.09209352731704712
+entropy_bonus: 0.0
+kl: 0.002357734367251396
+kl_penalty: 0.002357734367251396
+grad_norm: 0.006992577236830554
+ratio_mean: 0.9907078146934509
+ratio_max: 1.3325051069259644
+ppo_clip_fraction: 0.02656250074505806
+teacher_status: "disabled"
+replay_enabled: false
+transfer_effective_coef: 0.0
+transfer_valid_anchors: 0
+transfer_teacher_samples: 0
+generator_updates: 50000
+population_unique_fraction: 0.6
+policy_arch: "continuous-ar"
+step: 1000
+best: 0.6494884490966797
+mean_reward: 0.6213511824607849
+elapsed: 254.76590710005257
+population_best_hamming_mean: 5.0
+architecture_id: "continuous-ar-v1"
+algorithm: "icon-c"
+objective: "icon-c"
+objective_id: "icon-c-v2"
+parameter_count: 1364352
+action_sizes: [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3]
+ratio_scope: "per-variable"
+kl_direction: "behavior||live"
+kl_reduction: "mean-variables-mean-batch"
+nll_reduction: "mean-variables-mean-endpoints"
+improvement_convention: ">"
+effective_reward: "rank"
+effective_baseline: "none"
+warmup_kl_reduction: "mean-variables-mean-batch"
+order: "fixed-natural"
+fresh_ppo_scope: "all-rounds-including-warmup"
+teacher_target: "evaluated-anchor-mutation-mixture-times-classifier-score"
+teacher_panel: "fixed-size-coordinate-mutation-panel-of-current-evaluated-batch"
+teacher_endpoint_sampling: "with-replacement-each-adam-step"
+fresh_actor: "per-variable-ppo"
+kl_scope: "once-on-fresh-generation-prefixes"
+teacher_proposal_snapshot: "current-evaluated-batch-before-classifier-observe"
+teacher_mutation_epsilon: 0.056249999999999994
+teacher_mutation_coordinate: "redraw-uniform-valid-action-with-probability-epsilon"
+teacher_weight: "classifier-score-transform-self-normalized-per-anchor"
+schema_version: 2
+started_at: "2026-12-28T00:34:17.630150+07:00"
+time_zone: "Asia/Saigon"
+out: "runs\\icon-c-0cfd4f_nk3128-k4-catalog-i3-s5_20261228-003417-630150"
+best_solution: [2, 2, 2, 2, 1, 2, 2, 2, 0, 0, 1, 0, 0, 1, 2, 0, 1, 1, 0, 0, 1, 2, 0, 0, 2, 0, 0, 0, 1, 0, 2, 0, 0, 0, 1, 0, 2, 2, 0, 0, 1, 0, 2, 0, 1, 0, 0, 1, 1, 2, 1, 0, 0, 2, 1, 2, 1, 1, 0, 2, 1, 0, 1, 1, 2, 1, 1, 0, 1, 2, 0, 2, 1, 0, 1, 0, 0, 2, 0, 2, 2, 1, 0, 2, 2, 1, 0, 1, 2, 0, 1, 0, 0, 0, 0, 0, 0, 0, 2, 0, 1, 0, 1, 0, 1, 1, 1, 0, 1, 2, 1, 2, 0, 2, 2, 0, 0, 0, 0, 2, 2, 2, 0, 2, 1, 2, 1, 1]
+best_by_fe:
+  1000: 0.5911722183227539
+  2000: 0.603919506072998
+  5000: 0.6348243951797485
+  10000: 0.6494884490966797
+native_objective_score: 0.6494884490966797
+instance_id: "nk_128_4_3_3"
