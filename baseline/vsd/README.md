@@ -1,4 +1,4 @@
-# VSD baseline
+# VSD adapted to black-box combinatorial optimization
 
 Install from the repository root: `python -m pip install -e ".[vsd]"`.
 Run `python baseline/main_vsd.py --help` for configuration.
@@ -33,7 +33,20 @@ Override them with `--prior-steps`, `--cpe-steps`, `--search-steps`,
 Convergence checks start after `n_window + 1` losses; the max-step limit can
 stop earlier. Older adapter runs used 1000-step caps, 100 gradient samples,
 and the library's 10-step window. This alignment concerns stopping and
-sampling; upstream solver batch sizes and optimizer weight decays still differ.
+sampling. Training batches and optimizers also follow the vendored solver:
+prior batch 64 with AdamW weight decay 1e-4, CPE batch 32 with AdamW weight
+decay 1e-6, and search Adam with weight decay 0. All use learning rate 1e-3.
+Overrides are `--prior-batch-size`, `--cpe-batch-size`, `--prior-weight-decay`,
+`--cpe-weight-decay`, and `--search-weight-decay`. Evaluation `--batch-size`
+remains separate (default 10). Config records these resolved values and the
+optimizer names. Historical adapter runs used the fit-function batch defaults
+(prior 512, CPE 256) and implicit AdamW weight decay rather than solver defaults.
+
+Report this baseline as **VSD adapted to black-box combinatorial optimization**.
+The AR variant shares ICON's generative architecture while retaining the VSD
+solver's default optimizer, stopping, and training batch configuration. It is
+not an exact reproduction of the original VSD experiments: benchmarks, policy
+architecture, evaluation protocol, and optional uniform prior are adaptations.
 The archive percentile anneals from .5 to .95 across remaining rounds, with
 upstream min-positives semantics and labels `fitness >= threshold`.
 

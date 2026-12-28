@@ -38,11 +38,26 @@ def test_vsd_exact_fe_partial_batch_and_no_oracle_training(tmp_path,monkeypatch,
             return X.float().sum(-1)
     objective=Objective()
     monkeypatch.setattr('baseline.vsd.adapter.make_benchmark',lambda config:objective)
+    from baseline.vsd import adapter
+    received={}
+    for name in ('fit_ml','fit_cpe','generate_candidates_reinforce'):
+        original=getattr(adapter,name)
+        def capture(*args,_name=name,_original=original,**kwargs):
+            received[_name]=kwargs
+            return _original(*args,**kwargs)
+        monkeypatch.setattr(adapter,name,capture)
     args=parse_args(['--policy',policy,'--prior',prior,'--n','4','--budget','17','--initial-samples','10','--batch-size','5',
                      '--prior-steps','2','--cpe-steps','2','--search-steps','2',
                      '--gradient-samples','4','--out',str(tmp_path/'run')]
                     + ([] if early else ['--no-early-stopping']))
     result=run(args)
+    for name,batch,decay,optimizer in (
+        ('fit_ml',64,1e-4,torch.optim.AdamW),
+        ('fit_cpe',32,1e-6,torch.optim.AdamW),
+        ('generate_candidates_reinforce',None,0.,torch.optim.Adam)):
+        assert received[name].get('batch_size')==batch
+        assert received[name]['optimizer_options']=={'lr':.001,'weight_decay':decay}
+        assert received[name]['optimizer'] is optimizer
     assert objective.calls==[10,5,2]
     assert result['fe']==result['objective_evaluations']==17
     assert capsys.readouterr().out==(tmp_path/'run/metrics.txt').read_text()
@@ -94,6 +109,8 @@ def test_upstream_default_stopping_configuration():
     assert (args.prior_steps,args.prior_window)==(20000,200)
     assert (args.cpe_steps,args.cpe_window)==(10000,2000)
     assert (args.search_steps,args.search_window,args.gradient_samples)==(20000,3000,512)
+    assert (args.prior_batch_size,args.cpe_batch_size)==(64,32)
+    assert (args.prior_weight_decay,args.cpe_weight_decay,args.search_weight_decay)==(1e-4,1e-6,0.)
     criterion=ExpMAStoppingCriterion(maxiter=50,n_window=20)
     assert [criterion.evaluate(torch.tensor(1.)) for _ in range(20)]==[False]*20
     assert criterion.evaluate(torch.tensor(1.))
