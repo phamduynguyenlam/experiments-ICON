@@ -1,5 +1,6 @@
 """Aggregate continuous ICON logs with hierarchical instance/seed bootstrap intervals."""
 from utils.algorithm_names import icon_variant, deprecated_marginal
+from utils.mutation import default_mutation_epsilon
 
 import argparse
 import json
@@ -189,14 +190,16 @@ QUBO_ALL_METHODS = (
     'DiscreteOnePlusOne','DoubleFastGADiscreteOnePlusOne',
     'NGOpt',
     'RF1MetaModelLogNormal','VLPCMA')
-NAS_METHODS = QUBO_ALL_METHODS + ('MIMIC',)
+NAS_METHODS = tuple(name for name in QUBO_ALL_METHODS if name!='ICON-G') + ('MIMIC','VSD')
+NAS_MUTATION_EPS = default_mutation_epsilon((2,)*21+(3,)*5)
+NAS_SEED_LABELS = frozenset(str(seed) for seed in range(10))
 NK3_METHODS = ('ICON-C', *(name for name in QUBO_ALL_METHODS
                          if not name.startswith('ICON-')), 'DiscreteLenglerOnePlusOne')
 MAIN_FIGURE_PREFIXES = (
     'qubo128-t5-5instances-10seeds', 'qubo256-t5-5instances-10seeds',
     'nk128-k4-5instances-10seeds', 'nk256-k4-5instances-10seeds',
     'nk3-n128-k4-5instances-10seeds', 'labs128-10matched-runs',
-    'miles250-50matched-seeds', 'nasbench101-50seeds')
+    'miles250-50matched-seeds', 'nasbench101-10seeds')
 PLOT_COLORS = {'ICON-C':'#1465b3','Margin 0':'#d95f02','Batch mean':'#7570b3',
                   'PPO only':'#b07800','Batch quantile':'#a65628',
                   'ICON w/o PPO':'#984ea3','ICON w/o NLL':'#b07800',
@@ -209,7 +212,8 @@ PLOT_COLORS = {'ICON-C':'#1465b3','Margin 0':'#d95f02','Batch mean':'#7570b3',
                   'DoubleFastGADiscreteOnePlusOne':'#e6ab02',
                   'Neural1MetaModelLogNormal':'#333333',
                   'NGOpt':'#1b9e77','RF1MetaModelLogNormal':'#e7298a',
-                  'MIMIC':'#d62728','LPCMA':'#555555','VLPCMA':'#7c3aed'}
+                  'MIMIC':'#d62728','LPCMA':'#555555','VLPCMA':'#7c3aed',
+                  'VSD':'#333333'}
 
 
 def curve_color(config):
@@ -241,6 +245,8 @@ def qubo_50_method(config):
 
 
 def panel_method(config, panel):
+    if panel=='nasbench101' and str(config.get('seed')) not in NAS_SEED_LABELS:
+        return None
     if config.get('algorithm') in HIDDEN_BASELINES:
         return None
     if panel in ('labs128','labs256'):
@@ -301,16 +307,18 @@ def panel_method(config, panel):
     if config.get('replay_coef',1)!=1 or config.get('fresh_ppo_coef',1)!=1:
         return None
     algorithm = config.get('algorithm')
-    if config.get('baseline_family') in ('nevergrad','eda'):
+    if config.get('baseline_family') in ('nevergrad','eda','vsd'):
         methods = NAS_METHODS if panel=='nasbench101' else QUBO_ALL_METHODS
         return algorithm if algorithm in methods else None
     if (icon_variant(config) is not None and config.get('classifier_type','pairwise') == 'pairwise'
             and config.get('teacher_proposal') == 'mutation'
-            and config.get('teacher_mutation_epsilon') == .075
+            and math.isclose(config.get('teacher_mutation_eps',config.get('teacher_mutation_epsilon',-1)),
+                             NAS_MUTATION_EPS if panel=='nasbench101' else .075, abs_tol=1e-9)
             and config.get('margin_mode') == 'positive'
             and config.get('classifier_min_distance',0) == 0
             and config.get('classifier_distance_mode') in (None,'label')):
-        return icon_variant(config).upper()
+        name = icon_variant(config).upper()
+        return name if panel!='nasbench101' or name in NAS_METHODS else None
     return None
 
 
@@ -341,7 +349,7 @@ def select_panel(runs, panel):
                tuple(x for x in QUBO_ALL_METHODS if x!='ICON-G') if panel in ('nk256k5','nk256k4') else
                QUBO_ALL_METHODS)
     selected = {name:{} for name in methods}
-    seeds = range(50) if panel == 'nasbench101' else range(10)
+    seeds = range(10)
     for run in runs:
         config = run['config']
         name = panel_method(config,panel)
@@ -351,6 +359,10 @@ def select_panel(runs, panel):
             instance, seed = int(config['instance']), int(config['seed'])
         except (KeyError,TypeError,ValueError):
             continue
+        if (panel=='nasbench101' and config.get('baseline_family')=='vsd'
+                and config.get('instance_id')=='nasbench101-cifar10-108' and instance in (0,1)):
+            instance = 0  # One NAS dataset; historical VSD logs label it instance 1.
+            run = {**run,'config':{**config,'instance':0}}
         instances = (0,) if panel == 'nasbench101' else range(0,5) if panel=='nk256k4' else range(1,6)
         if instance not in instances or seed not in seeds:
             continue
@@ -368,7 +380,7 @@ def select_panel(runs, panel):
     if missing:
         details = '; '.join(f'{name}: {len(pairs)} missing' for name,pairs in missing.items())
         raise ValueError(f'{panel} panel is incomplete ({details})')
-    if panel in ('nk3128','qubo256k5','nk256k5','nk256k4'):
+    if panel in ('nk3128','qubo256k5','nk256k5','nk256k4','nasbench101'):
         common = required
     else:
         if not selected['ICON-G']:
@@ -499,6 +511,8 @@ def grouped_ablation_method(config, panel, group):
 
 
 def ablation_method(config, panel, group):
+    if panel=='nasbench101' and str(config.get('seed')) not in NAS_SEED_LABELS:
+        return None
     if group in ('conditioning','policy-components'):
         return grouped_ablation_method(config,panel,group)
     expected = {'qubo':('qubo',128,5),'nk128k4':('nk',128,4),
@@ -563,7 +577,7 @@ def select_ablation(runs, panel, group):
         config = run['config']
         instance,seed = int(config['instance']),int(config['seed'])
         if panel=='nasbench101':
-            valid = instance==0 and 0<=seed<50
+            valid = instance==0 and 0<=seed<10
         else:
             valid = 1<=instance<=5 and 0<=seed<10
         if not valid:
@@ -724,7 +738,7 @@ def curves(runs, table, x, y, out, prefix, bootstrap_samples, *, show=False, y_m
     if y in ('best','mean_reward') and nas_only:
         bottom = .946 if y_min is None else y_min
         step = .0005
-        top = max(.95,bottom+step)
+        top = max(.9505 if y_max is None else y_max,bottom+step)
         ticks = np.arange(math.ceil(bottom/step-1e-9),round(top/step)+1)*step
         ax.set_yticks(ticks)
         ax.set_ylim(bottom=bottom,top=top)
@@ -825,9 +839,9 @@ def aggregate(inputs,out,bootstrap_samples=1000, *, show=False, problem='auto', 
                   'nk256k4':'nk256-k4-5instances-10seeds',
                   'labs128':'labs128-10seeds',
                   'labs256':'labs256-10seeds',
-                  'nasbench101':'nasbench101-50seeds'}[panel]
+                  'nasbench101':'nasbench101-10seeds'}[panel]
         pairs = sorted({(int(r['config']['instance']),int(r['config']['seed'])) for r in selected})
-        if len(pairs)!=50:
+        if len(pairs)!=50 and panel!='nasbench101':
             prefix = f'{panel}-{len(pairs)}matched-runs'
         curves(selected,'metrics','fe','best',out,prefix,bootstrap_samples,show=show,
                y_min=.946 if panel=='nasbench101' else 700 if panel in ('qubo','qubo256k5') else 2.5 if panel.startswith('labs') else .55,
@@ -835,13 +849,13 @@ def aggregate(inputs,out,bootstrap_samples=1000, *, show=False, problem='auto', 
         (out/f'{prefix}-manifest.json').write_text(json.dumps({
             'matched_pairs':pairs,'runs_per_method':len(pairs),
             'panel':panel,'instances':[0] if panel=='nasbench101' or panel.startswith('labs') else [0,1,2,3,4] if panel=='nk256k4' else [1,2,3,4,5],
-            'seeds':list(range(50 if panel=='nasbench101' else 10)),'budget':10000,
+            'seeds':list(range(10)),'budget':10000,
             'methods':{name:[str(run['path']) for run in selected if method(run['config'])==name]
                        for name in sorted({method(run['config']) for run in selected})},
             'curve':'equal-weight instance mean; unsmoothed step curve',
             'legend_order':'unsmoothed mean best-so-far at 10000 FE, descending',
             'fe_start':0,'y_min':.946 if panel=='nasbench101' else 700 if panel in ('qubo','qubo256k5') else 2.5 if panel.startswith('labs') else .55,
-            'y_max':.95 if panel=='nasbench101' else None,
+            'y_max':.9505 if panel=='nasbench101' else None,
             'uncertainty_band':False},
             indent=2),encoding='utf-8')
         return out

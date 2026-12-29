@@ -7,7 +7,7 @@
     "nk3-n128-k4-5instances-10seeds",
     "labs128-10matched-runs",
     "miles250-50matched-seeds",
-    "nasbench101-50seeds"
+    "nasbench101-10seeds"
   ],
   "methods": {
     "ICON-C": "#1465b3",
@@ -19,7 +19,8 @@
     "MIMIC": "#d62728",
     "NGOpt": "#1b9e77",
     "RF1MetaModelLogNormal": "#e7298a",
-    "VLPCMA": "#7c3aed"
+    "VLPCMA": "#7c3aed",
+    "VSD": "#333333"
   },
   "display_names": {
     "ICON-C": "ICON-C",
@@ -31,6 +32,7 @@
     "MIMIC": "MIMIC",
     "NGOpt": "NGOpt",
     "RF1MetaModelLogNormal": "RF1 (LogNormal)",
-    "VLPCMA": "VLPCMA"
+    "VLPCMA": "VLPCMA",
+    "VSD": "VSD"
   }
 }

@@ -50,6 +50,14 @@ python plot.py runs --problem qubo --ablation all --show
 
 `--ablation` accepts `margin`, `batch-mean`, `acquisition`, `normalization`, or
 `all`. Problems are `qubo`, `nk128k4`, `nk128k5`, and `nasbench101`.
+NAS comparisons and ablations use the first ten seeds (0--9). The main NAS
+panel includes VSD alongside the retained baselines.
+The main NAS ICON-C curve uses the current mutation default (approximately
+0.347), excluding legacy epsilon 0.075 runs. ICON-G is omitted from that
+panel until matching runs are selected.
+Historical VSD NAS logs labeling the single dataset as instance 1 are matched to instance 0 during
+plot selection; source logs remain unchanged. The main output prefix is
+`nasbench101-10seeds`.
 Figures and selection manifests go directly into `figures/`. `all` skips
 groups without matched completed runs. Acquisition variants may also differ
 in score transform and warmup; this comparison does not isolate acquisition
