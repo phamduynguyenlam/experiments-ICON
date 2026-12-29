@@ -191,6 +191,21 @@ QUBO_ALL_METHODS = (
     'NGOpt',
     'RF1MetaModelLogNormal','VLPCMA')
 NAS_METHODS = tuple(name for name in QUBO_ALL_METHODS if name!='ICON-G') + ('MIMIC','VSD')
+VSD_PANELS = ('qubo', 'nk128k4', 'nk128k5', 'nk3128',
+              'qubo256k5', 'nk256k5', 'nk256k4', 'nasbench101')
+
+
+def matched_vsd(config):
+    """The common 10-sample, 50/50-step VSD-AR comparison setting."""
+    return (config.get('baseline_family') == 'vsd'
+            and config.get('algorithm') == 'VSD'
+            and config.get('policy') == 'ar'
+            and config.get('prior') == 'uniform'
+            and config.get('batch_size') == 10
+            and config.get('cpe_steps') == 50
+            and config.get('search_steps') == 50
+            and config.get('gradient_samples') == 128
+            and config.get('kl_weight') == .1)
 NAS_MUTATION_EPS = default_mutation_epsilon((2,)*21+(3,)*5)
 NAS_SEED_LABELS = frozenset(str(seed) for seed in range(10))
 NK3_METHODS = ('ICON-C', *(name for name in QUBO_ALL_METHODS
@@ -199,7 +214,7 @@ MAIN_FIGURE_PREFIXES = (
     'qubo128-t5-5instances-10seeds', 'qubo256-t5-5instances-10seeds',
     'nk128-k4-5instances-10seeds', 'nk256-k4-5instances-10seeds',
     'nk3-n128-k4-5instances-10seeds', 'labs128-10matched-runs',
-    'miles250-50matched-seeds', 'nasbench101-10seeds')
+    'miles250-10matched-seeds', 'nasbench101-10seeds')
 PLOT_COLORS = {'ICON-C':'#1465b3','Margin 0':'#d95f02','Batch mean':'#7570b3',
                   'PPO only':'#b07800','Batch quantile':'#a65628',
                   'ICON w/o PPO':'#984ea3','ICON w/o NLL':'#b07800',
@@ -213,7 +228,7 @@ PLOT_COLORS = {'ICON-C':'#1465b3','Margin 0':'#d95f02','Batch mean':'#7570b3',
                   'Neural1MetaModelLogNormal':'#333333',
                   'NGOpt':'#1b9e77','RF1MetaModelLogNormal':'#e7298a',
                   'MIMIC':'#d62728','LPCMA':'#555555','VLPCMA':'#7c3aed',
-                  'VSD':'#333333'}
+                  'VSD':'#56B4E9'}
 
 
 def curve_color(config):
@@ -230,6 +245,8 @@ def qubo_50_method(config):
     if config.get('replay_coef',1)!=1 or config.get('fresh_ppo_coef',1)!=1:
         return None
     algorithm = config.get('algorithm')
+    if matched_vsd(config):
+        return 'VSD'
     if config.get('baseline_family') == 'nevergrad':
         return algorithm if algorithm in QUBO_ALL_METHODS else None
     if (icon_variant(config) is None
@@ -248,6 +265,8 @@ def panel_method(config, panel):
     if panel=='nasbench101' and str(config.get('seed')) not in NAS_SEED_LABELS:
         return None
     if config.get('algorithm') in HIDDEN_BASELINES:
+        return None
+    if config.get('baseline_family') == 'vsd' and not matched_vsd(config):
         return None
     if panel in ('labs128','labs256'):
         n = 128 if panel=='labs128' else 256
@@ -268,6 +287,8 @@ def panel_method(config, panel):
         expected = ('qubo',256,5) if panel=='qubo256k5' else ('nk',256,4 if panel=='nk256k4' else 5)
         if (config.get('problem'),config.get('n'),config.get('epistasis')) != expected or config.get('budget') != 10000:
             return None
+        if matched_vsd(config):
+            return 'VSD'
         if config.get('baseline_family') == 'nevergrad':
             name = config.get('algorithm')
             methods = QUBO_ALL_METHODS
@@ -285,6 +306,8 @@ def panel_method(config, panel):
     if panel == 'nk3128':
         if (config.get('problem'),config.get('n'),config.get('epistasis'),config.get('budget')) != ('nk3',128,4,10000):
             return None
+        if matched_vsd(config):
+            return 'VSD'
         if config.get('baseline_family') == 'nevergrad':
             name = config.get('algorithm')
             return name if name in NK3_METHODS else None
@@ -308,7 +331,7 @@ def panel_method(config, panel):
         return None
     algorithm = config.get('algorithm')
     if config.get('baseline_family') in ('nevergrad','eda','vsd'):
-        methods = NAS_METHODS if panel=='nasbench101' else QUBO_ALL_METHODS
+        methods = NAS_METHODS if panel=='nasbench101' else (*QUBO_ALL_METHODS, 'VSD')
         return algorithm if algorithm in methods else None
     if (icon_variant(config) is not None and config.get('classifier_type','pairwise') == 'pairwise'
             and config.get('teacher_proposal') == 'mutation'
@@ -344,10 +367,9 @@ def select_panel(runs, panel):
         return [{**group[key],'config':{**group[key]['config'],'_plot_method':name}}
                 for name,group in selected.items() for key in sorted(common)]
     methods = (NAS_METHODS if panel=='nasbench101' else
-               NK3_METHODS if panel=='nk3128' else
-               tuple(x for x in QUBO_ALL_METHODS if x!='ICON-G') if panel=='qubo256k5' else
-               tuple(x for x in QUBO_ALL_METHODS if x!='ICON-G') if panel in ('nk256k5','nk256k4') else
-               QUBO_ALL_METHODS)
+               (*NK3_METHODS, 'VSD') if panel=='nk3128' else
+               (*tuple(x for x in QUBO_ALL_METHODS if x!='ICON-G'), 'VSD') if panel in ('qubo256k5','nk256k5','nk256k4') else
+               (*QUBO_ALL_METHODS, 'VSD'))
     selected = {name:{} for name in methods}
     seeds = range(10)
     for run in runs:
@@ -372,6 +394,9 @@ def select_panel(runs, panel):
             selected[name][key] = run
     required = {(instance,seed) for instance in ((0,) if panel == 'nasbench101' else range(0,5) if panel=='nk256k4' else range(1,6))
                 for seed in seeds}
+    if panel in VSD_PANELS and set(selected['VSD']) != required:
+        print(f'SKIP {panel} method=VSD completed={len(selected["VSD"])}/{len(required)}', flush=True)
+        del selected['VSD']
     if panel=='nk256k4':
         selected = {name:group for name,group in selected.items() if group or name=='ICON-C'}
         if len(selected)<2:
@@ -396,6 +421,8 @@ def select_panel(runs, panel):
 
 def graph_coloring_method(config, panel):
     """Select the requested DIMACS graph, color count, and main ICON-C or baseline."""
+    if str(config.get('seed')) not in NAS_SEED_LABELS:
+        return None
     if config.get('algorithm') in HIDDEN_BASELINES:
         return None
     colors = {'miles250': 8, 'miles500': 20, 'miles1000': 42}[panel]
@@ -404,6 +431,13 @@ def graph_coloring_method(config, panel):
     instance_id = str(config.get('instance_id', '')).lower()
     source = str(config.get('instance_path') or config.get('instance_metadata', {}).get('source', '')).replace('\\', '/').lower()
     if instance_id != f'coloring-{panel}-c{colors}' and Path(source).name != f'{panel}.col':
+        return None
+    if config.get('baseline_family')=='vsd':
+        if (config.get('algorithm')=='VSD' and config.get('policy')=='ar'
+                and config.get('prior')=='uniform' and config.get('batch_size')==10
+                and config.get('cpe_steps')==50 and config.get('search_steps')==50
+                and config.get('gradient_samples')==512 and config.get('kl_weight')==.1):
+            return 'VSD'
         return None
     if config.get('baseline_family') in ('nevergrad', 'eda'):
         return config.get('algorithm')
@@ -416,7 +450,7 @@ def graph_coloring_method(config, panel):
 
 
 def select_coloring(runs, panel):
-    """Keep methods with completed runs for every seed from 0 through 49."""
+    """Keep methods with completed runs for every seed from 0 through 9."""
     groups = {}
     for run in runs:
         config = run['config']; name = graph_coloring_method(config, panel)
@@ -426,23 +460,23 @@ def select_coloring(runs, panel):
             seed = int(config['seed'])
         except (KeyError, TypeError, ValueError):
             continue
-        if seed not in range(50):
+        if seed not in range(10):
             continue
         group = groups.setdefault(name, {})
         previous = group.get(seed)
         if previous is None or (config.get('started_at', ''), str(run['path'])) > (previous['config'].get('started_at', ''), str(previous['path'])):
             group[seed] = run
-    required = set(range(50))
+    required = set(range(10))
     complete = {}
     for name, group in sorted(groups.items()):
         missing = sorted(required - set(group))
         if missing:
-            print(f'SKIP {panel} method={name} completed={len(group)}/50 missing_seeds={missing}', flush=True)
+            print(f'SKIP {panel} method={name} completed={len(group)}/10 missing_seeds={missing}', flush=True)
         else:
-            print(f'COLORING method={name} completed=50/50', flush=True)
+            print(f'COLORING method={name} completed=10/10', flush=True)
             complete[name] = group
     if not complete:
-        raise ValueError(f'{panel}: no method has all 50 completed seeds (0-49)')
+        raise ValueError(f'{panel}: no method has all 10 completed seeds (0-9)')
     return [{**group[seed], 'config': {**group[seed]['config'], '_plot_method': name}}
             for name, group in complete.items() for seed in sorted(required)]
 

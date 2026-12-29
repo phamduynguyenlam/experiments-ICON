@@ -18,6 +18,9 @@ def test_nas_first_ten_seeds_include_vsd_with_legacy_instance_label():
                          margin_mode='positive')
             else:
                 c.update(algorithm=name,baseline_family='vsd' if name=='VSD' else 'nevergrad')
+                if name=='VSD':
+                    c.update(policy='ar',prior='uniform',batch_size=10,cpe_steps=50,
+                             search_steps=50,gradient_samples=128,kl_weight=.1)
             runs.append(dict(config=c,path=Path(f'{name}-{seed}'),
                              metrics=pd.DataFrame({'fe':[10,10000],'best':[.9,.95]})))
     selected=select_panel(runs,'nasbench101')

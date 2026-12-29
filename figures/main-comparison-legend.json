@@ -6,7 +6,7 @@
     "nk256-k4-5instances-10seeds",
     "nk3-n128-k4-5instances-10seeds",
     "labs128-10matched-runs",
-    "miles250-50matched-seeds",
+    "miles250-10matched-seeds",
     "nasbench101-10seeds"
   ],
   "methods": {
@@ -20,7 +20,7 @@
     "NGOpt": "#1b9e77",
     "RF1MetaModelLogNormal": "#e7298a",
     "VLPCMA": "#7c3aed",
-    "VSD": "#333333"
+    "VSD": "#56B4E9"
   },
   "display_names": {
     "ICON-C": "ICON-C",
