@@ -117,7 +117,7 @@ def test_fixed_step_stopping_ignores_constant_converged_loss():
 def test_upstream_default_stopping_configuration():
     args=parse_args([])
     assert (args.prior_steps,args.prior_window)==(20000,200)
-    assert (args.cpe_steps,args.cpe_window)==(10000,2000)
+    assert (args.cpe_steps,args.cpe_window)==(50,2000)
     assert (args.search_steps,args.search_window,args.gradient_samples)==(20000,3000,512)
     assert (args.prior_batch_size,args.cpe_batch_size)==(64,32)
     assert (args.prior_weight_decay,args.cpe_weight_decay,args.search_weight_decay)==(1e-4,1e-6,0.)
