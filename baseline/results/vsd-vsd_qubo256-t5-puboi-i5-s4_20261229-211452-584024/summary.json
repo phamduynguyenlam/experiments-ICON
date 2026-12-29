@@ -1,0 +1,16 @@
+{
+  "fe": 10000,
+  "best": 1932.0,
+  "mean_reward": 1721.8,
+  "objective_evaluations": 10000,
+  "step": 991,
+  "elapsed": 637.2762643001042,
+  "best_by_fe": {
+    "1000": 906.0,
+    "2000": 954.0,
+    "5000": 1464.0,
+    "10000": 1932.0
+  },
+  "out": "D:\\NguyenLam\\ICON\\baseline\\results\\vsd-vsd_qubo256-t5-puboi-i5-s4_20261229-211452-584024",
+  "score_direction": "max"
+}
