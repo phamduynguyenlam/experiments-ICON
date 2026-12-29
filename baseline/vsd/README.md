@@ -91,6 +91,14 @@ python -u baseline/main_vsd.py --problem qubo --n 128 --epistasis 5 --instance 1
 
 For NK use `--problem nk --n 128 --epistasis 4 --instance 1` (or K=5).
 For NAS use `--problem nasbench101 --n 26 --instance 0`.
+For LABS use `--problem labs --n 128 --instance 0`; this analytic benchmark
+has no instance file and requires `n >= 2`.
+For DIMACS graph coloring use `--problem graph-coloring --n 128 --colors 8
+--instance 0 --instance-path problems/graph_coloring/miles250.col`. Both AR and
+MF use categorical variables with the requested number of colors. Fitness is
+negative conflict count, maximized toward zero. The evaluator validates the
+file's vertex count against `--n`. For miles500 use 20 colors and its `.col`
+path. All graphs share the same FE and optimization pipeline.
 Report prior/CPE/search runtime and step counts alongside FE. The defaults are
 an initial comparison configuration; tune KL weight and convergence limits on
 separate development seeds. See UPSTREAM.md for source and compatibility edits.

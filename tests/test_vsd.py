@@ -134,3 +134,23 @@ def test_stage_flags_override_legacy_alias_in_any_order():
         assert not args.prior_early_stopping and not args.search_early_stopping
     args=parse_args([])
     assert args.prior_early_stopping and args.cpe_early_stopping and args.search_early_stopping
+
+
+@pytest.mark.parametrize('policy',['ar','mf'])
+def test_vsd_graph_coloring_categorical_end_to_end(tmp_path,policy,capsys):
+    graph=tmp_path/'triangle.col'
+    graph.write_text('p edge 3 3\ne 1 2\ne 2 3\ne 1 3\n')
+    out=tmp_path/'run'
+    args=parse_args(['--problem','graph-coloring','--n','3','--colors','3',
+                     '--instance','0','--instance-path',str(graph),'--policy',policy,
+                     '--prior','uniform','--budget','17','--initial-samples','10',
+                     '--batch-size','5','--hidden','4','--cpe-steps','2',
+                     '--search-steps','2','--gradient-samples','4','--out',str(out)])
+    result=run(args)
+    assert result['fe']==result['objective_evaluations']==17
+    assert -3<=result['best']<=0
+    config=json.loads((out/'config.json').read_text())
+    assert config['colors']==3 and config['problem']=='graph-coloring'
+    assert 'triangle' in config['instance_id']
+    rows=list(csv.DictReader((out/'vsd.csv').open()))
+    assert len(rows)==2 and all(int(row['prior_steps'])==0 for row in rows)

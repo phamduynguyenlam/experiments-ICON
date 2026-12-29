@@ -23,7 +23,8 @@ def run(args):
     np.random.seed(args.seed)
     torch.manual_seed(args.seed)
     config=Config(problem=args.problem,n=args.n,epistasis=args.epistasis,
-                  instance=str(args.instance),instance_path=args.instance_path,seed=args.seed)
+                  instance=str(args.instance),instance_path=args.instance_path,seed=args.seed,
+                  colors=args.colors)
     benchmark=make_benchmark(config)
     counter=EvaluationCounter(benchmark,args.budget,cache=False)
     sizes=getattr(benchmark,'action_sizes',None) or (benchmark.alphabet_size,)*args.n

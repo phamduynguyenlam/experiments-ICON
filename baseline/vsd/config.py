@@ -3,7 +3,8 @@ import argparse
 
 def parse_args(argv=None):
     parser = argparse.ArgumentParser(description='VSD ICLR with ICON policy and benchmarks')
-    parser.add_argument('--problem',choices=('qubo','nk','nk3','nasbench101'),default='qubo')
+    parser.add_argument('--problem',choices=('qubo','nk','nk3','nasbench101','labs','graph-coloring'),default='qubo')
+    parser.add_argument('--colors',type=int,default=4,help='Number of colors for graph-coloring')
     for name,default in [('n',128),('epistasis',5),('instance',1),('budget',10000),
                          ('batch-size',10),('hidden',20),('layers',1),('initial-samples',100),
                          ('prior-steps',20000),('cpe-steps',10000),('search-steps',20000),
@@ -42,6 +43,12 @@ def parse_args(argv=None):
         parser.error('Require 0<p0<=pT<1, KL weight>=0 and lr>0')
     if args.min_positives>=min(args.initial_samples,args.budget):
         parser.error('min-positives must be smaller than initial sample count')
+    if args.problem=='labs' and (args.n<2 or args.instance!=0 or args.instance_path):
+        parser.error('LABS requires n >= 2, instance 0 and no instance-path')
+    if args.problem=='graph-coloring' and (args.n<1 or args.instance!=0 or not 2<=args.colors<=256):
+        parser.error('Graph coloring requires n >= 1, instance 0 and 2 <= colors <= 256')
+    if args.problem!='graph-coloring' and args.colors!=4:
+        parser.error('--colors only applies to graph-coloring')
     import math
     if any(not math.isfinite(v) or v<0 for v in
            (args.prior_weight_decay,args.cpe_weight_decay,args.search_weight_decay)):
