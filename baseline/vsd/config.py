@@ -7,7 +7,7 @@ def parse_args(argv=None):
     parser.add_argument('--colors',type=int,default=4,help='Number of colors for graph-coloring')
     for name,default in [('n',128),('epistasis',5),('instance',1),('budget',10000),
                          ('batch-size',10),('hidden',20),('layers',1),('initial-samples',100),
-                         ('prior-steps',20000),('cpe-steps',50),('search-steps',20000),
+                         ('prior-steps',20000),('cpe-steps',50),('search-steps',50),
                          ('prior-window',200),('cpe-window',2000),('search-window',3000),
                          ('prior-batch-size',64),('cpe-batch-size',32),
                          ('gradient-samples',512),('min-positives',1),('seed',0),('log-every',10)]:

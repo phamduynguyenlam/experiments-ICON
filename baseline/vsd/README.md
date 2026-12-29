@@ -26,12 +26,13 @@ evaluated history, then calls `generate_candidates_reinforce` with upstream
 `VariationalSearchAcquisition`. Its objective is log probability of improvement
 minus `kl_weight` times joint log search/prior ratio. All fit/search calls use
 upstream stopping. Defaults match the vendored solver's stopping and sampling
-settings except the short CPE cap: prior `maxiter=20000, n_window=200`, CPE `maxiter=50,
-n_window=2000`, search `maxiter=20000, n_window=3000`, and 512 REINFORCE samples.
+settings except the short CPE and search caps: prior `maxiter=20000, n_window=200`, CPE `maxiter=50,
+n_window=2000`, search `maxiter=50, n_window=3000`, and 512 REINFORCE samples.
 Override them with `--prior-steps`, `--cpe-steps`, `--search-steps`,
 `--prior-window`, `--cpe-window`, `--search-window`, and `--gradient-samples`.
-The upstream CPE cap is 10000; select `--cpe-steps 10000` to restore it.
-With the default cap of 50 and CPE window 2000, CPE reaches the cap before
+The upstream CPE and search caps are 10000 and 20000; select
+`--cpe-steps 10000 --search-steps 20000` to restore them. With the default
+caps of 50 and windows of 2000/3000, both stages reach their caps before
 the first convergence check.
 Convergence checks start after `n_window + 1` losses; the max-step limit can
 stop earlier. Older adapter runs used 1000-step caps, 100 gradient samples,
