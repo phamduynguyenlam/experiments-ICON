@@ -52,3 +52,11 @@ def test_icon_curve_color_is_stable_across_grouping_and_input_order(tmp_path, mo
         assert colors['CMAL3']=='#d95f02'
     for figure in captured:
         plt._pylab_helpers.Gcf.destroy_fig(figure)
+
+
+def test_component_plot_skips_incomplete_method_without_reducing_others():
+    runs=[run(seed,instance=instance) for instance in range(1,6) for seed in range(10)]
+    runs += [run(seed,instance=instance,replay_coef=0) for instance in range(1,6) for seed in range(9)]
+    selected=select_ablation(runs,'qubo','policy-components')
+    assert len(selected)==50
+    assert {r['config']['_plot_method'] for r in selected}=={'ICON-C'}

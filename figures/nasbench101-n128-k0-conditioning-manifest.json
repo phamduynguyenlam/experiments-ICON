@@ -1,0 +1,58 @@
+{
+  "problem": "nasbench101",
+  "n": 128,
+  "k": 0,
+  "metric": "best",
+  "mode": "conditioning",
+  "runs_per_method": 10,
+  "methods": {
+    "ICON-C": [
+      "runs\\icon-classifier-ct-nll-cfaefa_nasbench101-cifar10-e108-i0-s0_20261217-072453-088618",
+      "runs\\icon-classifier-ct-nll-cfaefa_nasbench101-cifar10-e108-i0-s1_20261217-072901-679925",
+      "runs\\icon-classifier-ct-nll-cfaefa_nasbench101-cifar10-e108-i0-s2_20261217-073342-917912",
+      "runs\\icon-classifier-ct-nll-cfaefa_nasbench101-cifar10-e108-i0-s3_20261217-073808-957485",
+      "runs\\icon-classifier-ct-nll-cfaefa_nasbench101-cifar10-e108-i0-s4_20261217-074227-703419",
+      "runs\\icon-classifier-ct-nll-cfaefa_nasbench101-cifar10-e108-i0-s5_20261217-074706-007499",
+      "runs\\icon-classifier-ct-nll-cfaefa_nasbench101-cifar10-e108-i0-s6_20261217-075132-064835",
+      "runs\\icon-classifier-ct-nll-cfaefa_nasbench101-cifar10-e108-i0-s7_20261217-075556-845723",
+      "runs\\icon-classifier-ct-nll-cfaefa_nasbench101-cifar10-e108-i0-s8_20261217-080002-345530",
+      "runs\\icon-classifier-ct-nll-cfaefa_nasbench101-cifar10-e108-i0-s9_20261217-080428-601175"
+    ],
+    "ICON-G": [
+      "runs\\icon-classifier-ct-nll-4b1124_nasbench101-cifar10-e108-i0-s0_20261224-071156-086263",
+      "runs\\icon-classifier-ct-nll-4b1124_nasbench101-cifar10-e108-i0-s1_20261224-071719-468883",
+      "runs\\icon-classifier-ct-nll-4b1124_nasbench101-cifar10-e108-i0-s2_20261224-072243-394847",
+      "runs\\icon-classifier-ct-nll-4b1124_nasbench101-cifar10-e108-i0-s3_20261224-072806-561931",
+      "runs\\icon-classifier-ct-nll-4b1124_nasbench101-cifar10-e108-i0-s4_20261224-073329-505521",
+      "runs\\icon-classifier-ct-nll-4b1124_nasbench101-cifar10-e108-i0-s5_20261224-073854-265257",
+      "runs\\icon-classifier-ct-nll-4b1124_nasbench101-cifar10-e108-i0-s6_20261224-074417-103246",
+      "runs\\icon-classifier-ct-nll-4b1124_nasbench101-cifar10-e108-i0-s7_20261224-074938-865335",
+      "runs\\icon-classifier-ct-nll-4b1124_nasbench101-cifar10-e108-i0-s8_20261224-075500-614048",
+      "runs\\icon-classifier-ct-nll-4b1124_nasbench101-cifar10-e108-i0-s9_20261224-080023-204275"
+    ],
+    "Batch mean": [
+      "runs\\icon-classifier-ct-nll-17df0d_nasbench101-cifar10-e108-i0-s0_20261218-142605-642818",
+      "runs\\icon-classifier-ct-nll-17df0d_nasbench101-cifar10-e108-i0-s1_20261218-143431-295832",
+      "runs\\icon-classifier-ct-nll-17df0d_nasbench101-cifar10-e108-i0-s2_20261218-144226-357550",
+      "runs\\icon-classifier-ct-nll-17df0d_nasbench101-cifar10-e108-i0-s3_20261218-144751-366034",
+      "runs\\icon-classifier-ct-nll-17df0d_nasbench101-cifar10-e108-i0-s4_20261218-145313-636921",
+      "runs\\icon-classifier-ct-nll-17df0d_nasbench101-cifar10-e108-i0-s5_20261218-145833-745621",
+      "runs\\icon-classifier-ct-nll-17df0d_nasbench101-cifar10-e108-i0-s6_20261218-150640-127308",
+      "runs\\icon-classifier-ct-nll-17df0d_nasbench101-cifar10-e108-i0-s7_20261218-151507-146127",
+      "runs\\icon-classifier-ct-nll-17df0d_nasbench101-cifar10-e108-i0-s8_20261218-152349-466068",
+      "runs\\icon-classifier-ct-nll-17df0d_nasbench101-cifar10-e108-i0-s9_20261218-153148-858150"
+    ],
+    "Annealed threshold": [
+      "runs\\icon-c-9932d2_nasbench101-cifar10-e108-i0-s0_20261227-203445-752735",
+      "runs\\icon-c-9932d2_nasbench101-cifar10-e108-i0-s1_20261227-203913-838151",
+      "runs\\icon-c-9932d2_nasbench101-cifar10-e108-i0-s2_20261227-204318-892994",
+      "runs\\icon-c-9932d2_nasbench101-cifar10-e108-i0-s3_20261227-204721-884997",
+      "runs\\icon-c-9932d2_nasbench101-cifar10-e108-i0-s4_20261227-205126-532762",
+      "runs\\icon-c-9932d2_nasbench101-cifar10-e108-i0-s5_20261227-205540-109571",
+      "runs\\icon-c-9932d2_nasbench101-cifar10-e108-i0-s6_20261227-205941-841600",
+      "runs\\icon-c-9932d2_nasbench101-cifar10-e108-i0-s7_20261227-210345-421980",
+      "runs\\icon-c-9932d2_nasbench101-cifar10-e108-i0-s8_20261227-210758-759928",
+      "runs\\icon-c-9932d2_nasbench101-cifar10-e108-i0-s9_20261227-211201-140650"
+    ]
+  }
+}

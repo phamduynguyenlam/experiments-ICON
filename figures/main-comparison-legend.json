@@ -1,13 +1,13 @@
 {
   "panels": [
-    "qubo128-t5-5instances-10seeds",
-    "qubo256-t5-5instances-10seeds",
-    "nk128-k4-5instances-10seeds",
-    "nk256-k4-5instances-10seeds",
-    "nk3-n128-k4-5instances-10seeds",
-    "labs128-10matched-runs",
-    "miles250-10matched-seeds",
-    "nasbench101-10seeds"
+    "qubo-n128-k5-baseline",
+    "qubo-n256-k5-baseline",
+    "nk-n128-k4-baseline",
+    "nk-n256-k4-baseline",
+    "nk3-n128-k4-baseline",
+    "labs-n128-k0-baseline",
+    "graph-coloring-n128-k8-baseline",
+    "nasbench101-n128-k0-baseline"
   ],
   "methods": {
     "ICON-C": "#1465b3",

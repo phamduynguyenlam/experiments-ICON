@@ -41,36 +41,44 @@ the evaluated population and the best-so-far solution, after updating that
 incumbent with the current batch. It is not divided by the problem dimension;
 categorical variables count as one difference regardless of their values.
 
-Plot completed ablations with matched instance/seed pairs (excluding Hamming
-distance ablations):
+Plot one benchmark using separate problem, size and interaction flags:
 
 ```powershell
-python plot.py runs --problem qubo --ablation all --show
+python plot.py runs baseline/results --problem qubo --n 128 --k 5 --out figures
+python plot.py runs baseline/results --problem nk --n 128 --k 4 --out figures
+python plot.py runs baseline/results --problem nk3 --n 128 --k 4 --out figures
+python plot.py runs baseline/results --problem labs --out figures
+python plot.py runs baseline/results --problem graph-coloring --k 8 --out figures
+python plot.py runs baseline/results --problem nasbench101 --out figures
 ```
 
-`--ablation` accepts `margin`, `batch-mean`, `acquisition`, `normalization`, or
-`all`. Problems are `qubo`, `nk128k4`, `nk128k5`, and `nasbench101`.
-NAS comparisons and ablations use the first ten seeds (0--9). The main NAS
-panel includes VSD alongside the retained baselines.
-The main NAS ICON-C curve uses the current mutation default (approximately
-0.347), excluding legacy epsilon 0.075 runs. ICON-G is omitted from that
-panel until matching runs are selected.
-Historical VSD NAS logs labeling the single dataset as instance 1 are matched to instance 0 during
-plot selection; source logs remain unchanged. The main output prefix is
-`nasbench101-10seeds`.
-Figures and selection manifests go directly into `figures/`. `all` skips
-groups without matched completed runs. Acquisition variants may also differ
-in score transform and warmup; this comparison does not isolate acquisition
-alone. The normalization group compares ICON-C and ICON-G.
+Defaults are `--n 128 --k 0 --metric best`. QUBO uses k as its instance type;
+NK/NK3 use k as epistasis; graph coloring uses k as the color count (0 means
+infer a single graph from the inputs). NAS has a fixed encoding and does not
+use n/k to filter it. LABS ignores k. No benchmark name includes n or k.
+Only methods with all 50 matched runs (five instances, seeds 0--9) are exported
+for QUBO/NK/NK3; other benchmarks require seeds 0--9. Incomplete methods are
+reported and skipped. For NK256 K=4 the historical instance labels 0--4 map to
+five matched instances. Metrics are CSV column names; `best` is best-so-far.
+`--metric unique_solution_ratio` derives unique solutions divided by FE from
+each run; runs missing either column are skipped and reported.
 
-Main comparison plots omit the in-panel legend. Baselines use matched
-instance/seed pairs. `DiscreteLengler2OnePlusOne` and
-`Neural1MetaModelLogNormal`, and `LPCMA` are temporarily hidden from plots and the shared
-legend; their research logs are retained:
+The two ablation modes are `conditioning` and `policy-components`:
 
 ```powershell
-python plot.py runs baseline/results --problem qubo --out figures
-python plot.py runs baseline/results --problem qubo256k5 --out figures
+python plot.py runs --problem qubo --k 5 --ablation conditioning --show
+python plot.py runs --problem nk --k 4 --ablation policy-components --show
+```
+
+Files are written directly to figures and overwritten on rerun, named
+`{problem}-n{n}-k{k}-{mode}.png` and `.pdf`, with a matching selection manifest.
+Mode is `baseline`, `conditioning`, or `policy-components`. Metrics other than
+`best` append `-{metric}` to both figure and manifest names (for example,
+`nk-n128-k4-baseline-mean_reward.pdf`), so they do not overwrite best curves.
+The manifest records the metric. Baseline legends
+remain in the shared panel:
+
+```powershell
 python plot.py --main-legend --out figures
 ```
 

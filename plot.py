@@ -58,6 +58,20 @@ def config_paths(inputs):
 def read_runs(inputs, config_filter=None, metric_columns=None):
     paths = config_paths(inputs)
     runs, legacy, invalid = [], 0, 0
+    missing_metric = 0
+    def read_metrics(path):
+        nonlocal missing_metric
+        required = set(metric_columns) if metric_columns else None
+        source = ({'fe', 'unique_solutions'} if required and 'unique_solution_ratio' in required else required)
+        frame = pd.read_csv(path, usecols=(lambda column: column in source) if source else None)
+        if source and not source.issubset(frame.columns):
+            missing_metric += 1
+            return pd.DataFrame()
+        if required and 'unique_solution_ratio' in required:
+            fe = pd.to_numeric(frame['fe'], errors='coerce')
+            unique = pd.to_numeric(frame['unique_solutions'], errors='coerce')
+            frame['unique_solution_ratio'] = unique / fe.where(fe > 0)
+        return frame
     for path in paths:
         try:
             config = json.loads(path.read_text(encoding='utf-8-sig'))
@@ -73,7 +87,7 @@ def read_runs(inputs, config_filter=None, metric_columns=None):
         if config.get('baseline_family') in ('nevergrad','eda','vsd') and config.get('score_direction')=='max':
             metrics = path.parent/'metrics.csv'
             if metrics.is_file():
-                frame = pd.read_csv(metrics, usecols=metric_columns)
+                frame = read_metrics(metrics)
                 if not frame.empty:
                     runs.append({'config':config,'metrics':frame,'path':path.parent})
             continue
@@ -90,7 +104,7 @@ def read_runs(inputs, config_filter=None, metric_columns=None):
                               if config.get('instance_metadata') else path.parent.name)
             if not (path.parent/'metrics.csv').is_file():
                 continue
-            frame = pd.read_csv(path.parent/'metrics.csv', usecols=metric_columns)
+            frame = read_metrics(path.parent/'metrics.csv')
             if not frame.empty:
                 runs.append({'config':config,'metrics':frame,'path':path.parent})
             continue
@@ -101,7 +115,7 @@ def read_runs(inputs, config_filter=None, metric_columns=None):
         config.setdefault('policy_arch','ar' if architecture=='unconditional-ar-v1' else architecture.removesuffix('-v1'))
         if not (path.parent/'metrics.csv').is_file():
             continue
-        frame = pd.read_csv(path.parent/'metrics.csv', usecols=metric_columns)
+        frame = read_metrics(path.parent/'metrics.csv')
         if frame.empty:
             continue
         runs.append({'config':config,'metrics':frame,'path':path.parent})
@@ -109,6 +123,8 @@ def read_runs(inputs, config_filter=None, metric_columns=None):
         print(f'SKIP legacy_runs={legacy} reason=incompatible_metric_schema',flush=True)
     if invalid:
         print(f'SKIP invalid_configs={invalid}',flush=True)
+    if missing_metric:
+        print(f'SKIP missing_metric_runs={missing_metric}',flush=True)
     if not runs:
         raise ValueError('No nonempty supported continuous ICON training logs found')
     return runs
@@ -211,10 +227,10 @@ NAS_SEED_LABELS = frozenset(str(seed) for seed in range(10))
 NK3_METHODS = ('ICON-C', *(name for name in QUBO_ALL_METHODS
                          if not name.startswith('ICON-')), 'DiscreteLenglerOnePlusOne')
 MAIN_FIGURE_PREFIXES = (
-    'qubo128-t5-5instances-10seeds', 'qubo256-t5-5instances-10seeds',
-    'nk128-k4-5instances-10seeds', 'nk256-k4-5instances-10seeds',
-    'nk3-n128-k4-5instances-10seeds', 'labs128-10matched-runs',
-    'miles250-10matched-seeds', 'nasbench101-10seeds')
+    'qubo-n128-k5-baseline', 'qubo-n256-k5-baseline',
+    'nk-n128-k4-baseline', 'nk-n256-k4-baseline',
+    'nk3-n128-k4-baseline', 'labs-n128-k0-baseline',
+    'graph-coloring-n128-k8-baseline', 'nasbench101-n128-k0-baseline')
 PLOT_COLORS = {'ICON-C':'#1465b3','Margin 0':'#d95f02','Batch mean':'#7570b3',
                   'PPO only':'#b07800','Batch quantile':'#a65628',
                   'ICON w/o PPO':'#984ea3','ICON w/o NLL':'#b07800',
@@ -449,6 +465,28 @@ def graph_coloring_method(config, panel):
     return None
 
 
+def coloring_baseline_method(config):
+    """Keep the main pairwise ICON configuration, excluding threshold ablations."""
+    if config.get('budget') != 10000:
+        return None
+    if config.get('baseline_family') == 'vsd':
+        return ('VSD' if config.get('algorithm') == 'VSD'
+                and config.get('policy') == 'ar' and config.get('prior') == 'uniform'
+                and config.get('batch_size') == 10 and config.get('cpe_steps') == 50
+                and config.get('search_steps') == 50 and config.get('gradient_samples') == 512
+                and config.get('kl_weight') == .1 else None)
+    if config.get('baseline_family') in ('nevergrad', 'eda'):
+        return config.get('algorithm')
+    eps = config.get('teacher_mutation_eps', config.get('teacher_mutation_epsilon', -1))
+    if (icon_variant(config) == 'icon-c' and config.get('classifier_type', 'pairwise') == 'pairwise'
+            and config.get('teacher_proposal') == 'mutation' and config.get('margin_mode') == 'positive'
+            and config.get('classifier_min_distance', 0) == 0
+            and config.get('fresh_ppo_coef', 1) == 1 and config.get('replay_coef', 1) == 1
+            and math.isclose(eps, default_mutation_epsilon((int(config['colors']),)*int(config['n'])), abs_tol=1e-9)):
+        return 'ICON-C'
+    return None
+
+
 def select_coloring(runs, panel):
     """Keep methods with completed runs for every seed from 0 through 9."""
     groups = {}
@@ -509,7 +547,8 @@ def grouped_ablation_method(config, panel, group):
         return None
     proposal = config.get('teacher_proposal')
     eps = config.get('teacher_mutation_epsilon',config.get('teacher_mutation_eps'))
-    if proposal == 'mutation' and (eps is None or abs(eps-.075)>1e-8):
+    expected_eps = NAS_MUTATION_EPS if panel == 'nasbench101' else .05625 if panel == 'nk3128' else .075
+    if proposal == 'mutation' and (eps is None or abs(eps-expected_eps)>1e-8):
         return None
     kind = config.get('classifier_type','pairwise')
     margin = config.get('margin_mode')
@@ -621,12 +660,16 @@ def select_ablation(runs, panel, group):
         if previous is None or str(run['path'])>str(previous['path']):
             selected[label][key] = run
     if group in ('conditioning','policy-components'):
+        required = ({(0, seed) for seed in range(10)} if panel=='nasbench101' else
+                    {(instance,seed) for instance in range(1,6) for seed in range(10)})
         for label, items in selected.items():
-            if not items:
-                print(f'SKIP {panel}/{group} method={label} reason=no-completed-runs',flush=True)
-        selected = {label:items for label,items in selected.items() if items}
-        if 'ICON-C' not in selected or len(selected)<2:
-            raise ValueError(f'{panel}/{group}: need ICON-C and at least one completed ablation')
+            if set(items) != required:
+                print(f'SKIP {panel}/{group} method={label} completed={len(items)}/{len(required)}',flush=True)
+        selected = {label:items for label,items in selected.items() if set(items)==required}
+        if not selected:
+            raise ValueError(f'{panel}/{group}: no method has all {len(required)} required runs')
+        return [{**items[key],'config':{**items[key]['config'],'_plot_method':label}}
+                for label,items in selected.items() for key in sorted(required)]
     # Acquisition variants can be plotted separately where only one has completed.
     if group in ('acquisition','combined'):
         selected = {label:items for label,items in selected.items() if items}
@@ -918,17 +961,143 @@ def aggregate(inputs,out,bootstrap_samples=1000, *, show=False, problem='auto', 
     return out
 
 
+def plot_requested(inputs, out, *, problem, n=128, k=0, metric='best',
+                   ablation=None, show=False, bootstrap_samples=1000):
+    """Plot one explicitly sized benchmark with the official matched run count."""
+    panels = {'qubo':'qubo', 'nk':'nk128k4', 'nk3':'nk3128',
+              'labs':'labs128', 'nasbench101':'nasbench101',
+              'graph-coloring':'miles250'}
+    panel = panels[problem]
+    def normalize(config):
+        c = dict(config)
+        if c.get('problem') != problem:
+            return None
+        # NAS has a fixed mixed-domain encoding; n/k are CLI naming defaults.
+        if problem != 'nasbench101' and c.get('n') != n:
+            return None
+        if problem in ('qubo','nk','nk3') and c.get('epistasis') != k:
+            return None
+        if problem in ('qubo','nk','nk3') and icon_variant(c) is not None and c.get('teacher_proposal') == 'mutation':
+            eps = c.get('teacher_mutation_eps', c.get('teacher_mutation_epsilon'))
+            cardinality = 3 if problem == 'nk3' else 2
+            expected = default_mutation_epsilon((cardinality,)*n)
+            if eps is None or not math.isclose(eps, expected, abs_tol=1e-8):
+                return None
+        if problem == 'graph-coloring':
+            if k and c.get('colors') != k:
+                return None
+            return c
+        if problem in ('qubo','nk','nk3','labs'):
+            c['n'] = 128
+        if problem in ('qubo','nk','nk3'):
+            c['epistasis'] = 5 if problem == 'qubo' else 4
+            if problem == 'nk' and n == 256 and k == 4:
+                c['instance'] = int(c['instance']) + 1
+            if problem == 'nk3':
+                c['teacher_mutation_epsilon'] = .05625
+                c['teacher_mutation_eps'] = .05625
+            elif c.get('teacher_proposal') == 'mutation':
+                eps = c.get('teacher_mutation_eps', c.get('teacher_mutation_epsilon'))
+                if eps is not None and abs(eps-default_mutation_epsilon((2,)*n)) < 1e-8:
+                    c['teacher_mutation_eps'] = c['teacher_mutation_epsilon'] = .075
+        return c
+    def eligible(config):
+        c = normalize(config)
+        if c is None:
+            return False
+        if problem == 'graph-coloring':
+            return coloring_baseline_method(c)
+        return (ablation_method(c,panel,ablation) if ablation else
+                'VSD' if matched_vsd(c) and problem == 'labs' else panel_method(c,panel))
+    runs = read_runs(inputs, config_filter=eligible, metric_columns=('fe', metric))
+    normalized=[]
+    for run in runs:
+        normalized.append({**run, 'config':normalize(run['config']), '_original_config':run['config']})
+    count = 50 if problem in ('qubo','nk','nk3') else 10
+    if problem == 'graph-coloring':
+        graphs = {str(r['config'].get('instance_id', r['config'].get('instance_path'))) for r in normalized}
+        if len(graphs) != 1:
+            raise ValueError('Select one graph using --k (number of colors); found ' + str(sorted(graphs)))
+        selected=[]
+        groups={}
+        for run in normalized:
+            c=run['config']; seed=int(c['seed'])
+            if seed not in range(10) or run['metrics']['fe'].max()<10000: continue
+            if c.get('baseline_family')=='vsd' and not (matched_vsd(c) or
+                c.get('policy')=='ar' and c.get('prior')=='uniform' and c.get('batch_size')==10
+                and c.get('cpe_steps')==50 and c.get('search_steps')==50): continue
+            label=coloring_baseline_method(c)
+            groups.setdefault(label,{})[seed]=run
+        for label, group in groups.items():
+            if set(group)!=set(range(10)):
+                print(f'SKIP {label}: need seeds 0-9',flush=True); continue
+            selected.extend({**r,'config':{**r['config'],'_plot_method':label}} for r in group.values())
+    elif ablation:
+        selected=select_ablation(normalized,panel,ablation)
+    elif problem=='labs':
+        groups={}
+        for r in normalized:
+            c=r['config']; seed=int(c['seed'])
+            if seed not in range(10) or r['metrics']['fe'].max()<10000: continue
+            label='VSD' if matched_vsd(c) else panel_method(c,panel)
+            if label: groups.setdefault(label,{})[seed]=r
+        selected=[{**r,'config':{**r['config'],'_plot_method':label}}
+                  for label,g in groups.items() if set(g)==set(range(10)) for r in g.values()]
+    else:
+        groups={}
+        for r in normalized:
+            c=r['config']; seed=int(c['seed']); instance=int(c['instance'])
+            if problem=='nasbench101' and c.get('baseline_family')=='vsd': instance=0
+            required_instances=(0,) if problem=='nasbench101' else range(1,6)
+            if seed not in range(10) or instance not in required_instances or r['metrics']['fe'].max()<10000: continue
+            label=panel_method(c,panel)
+            if not label: continue
+            g=groups.setdefault(label,{})
+            key=(instance,seed)
+            if key not in g or str(r['path'])>str(g[key]['path']): g[key]=r
+        selected=[{**r,'config':{**r['config'],'_plot_method':label}}
+                  for label,g in groups.items() for r in g.values()]
+    groups={}
+    for r in selected: groups.setdefault(method(r['config']),[]).append(r)
+    complete={name:rs for name,rs in groups.items() if len(rs)==count}
+    for name,rs in groups.items():
+        if len(rs)!=count: print(f'SKIP {name}: {len(rs)}/{count} matched runs',flush=True)
+    selected=[r for rs in complete.values() for r in rs]
+    if not selected: raise ValueError(f'No methods have the required {count} matched runs')
+    for r in selected:
+        label=method(r['config']); r['config']={**r['_original_config'],'_plot_method':label}
+    out=Path(out); out.mkdir(parents=True,exist_ok=True)
+    prefix=f'{problem}-n{n}-k{k}-{ablation or "baseline"}'
+    if metric != 'best':
+        prefix += f'-{metric}'
+    bottom=(.946 if problem=='nasbench101' else 700 if problem=='qubo' else
+            .55 if problem in ('nk','nk3') else 2.5 if problem=='labs' else -15) if metric=='best' else None
+    if not curves(selected,'metrics','fe',metric,out,prefix,bootstrap_samples,show=show,
+                  y_min=bottom,y_max=0 if problem=='graph-coloring' and metric=='best' else None,
+                  uncertainty=False,legend_order='final-mean',legend_mode='none' if not ablation else 'inside'):
+        raise ValueError('No data for metric='+metric)
+    for extension in ('png','pdf'):
+        (out/f'{prefix}-{metric}-vs-fe.{extension}').replace(out/f'{prefix}.{extension}')
+    (out/f'{prefix}-manifest.json').write_text(json.dumps({
+        'problem':problem,'n':n,'k':k,'metric':metric,'mode':ablation or 'baseline',
+        'runs_per_method':count,'methods':{name:[str(r['path']) for r in rs] for name,rs in complete.items()}
+    },indent=2),encoding='utf8')
+    return out
+
+
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('inputs',nargs='*')
     p.add_argument('--out',default='figures')
     p.add_argument('--bootstrap-samples',type=int,default=1000)
-    p.add_argument('--problem',choices=('auto','qubo','nk128k4','nk128k5','nk','nk3128','qubo256k5','nk256k5','nk256k4','nasbench101','labs128','labs256','miles250','miles500','miles1000','all'),default='auto',
-                   help='auto draws the matched QUBO 50-run panel when present')
+    p.add_argument('--problem',choices=('qubo','nk','nk3','labs','graph-coloring','nasbench101'),default='qubo')
+    p.add_argument('--n',type=int,default=128)
+    p.add_argument('--k',type=int,default=0)
+    p.add_argument('--metric',default='best',help='CSV metric column; best means best-so-far')
     p.add_argument('--show',action='store_true',help='Open each plot in an interactive window; close it to continue')
     p.add_argument('--main-legend',action='store_true',
                    help='Export one legend beneath the eight main comparison panels from their manifests')
-    p.add_argument('--ablation',choices=(*ABLATION_GROUPS,'all'),
+    p.add_argument('--ablation',choices=('conditioning','policy-components'),
                    help='Plot matched ICON ablations without Hamming-distance variants')
     args=p.parse_args()
     if args.bootstrap_samples<1:
@@ -937,8 +1106,8 @@ def main():
         p.error('provide at least one run input, or use --main-legend')
     try:
         out=(save_main_figure_legend(args.out) if args.main_legend else
-             aggregate(args.inputs,args.out,args.bootstrap_samples,
-                       show=args.show,problem=args.problem,ablation=args.ablation))
+             plot_requested(args.inputs,args.out,bootstrap_samples=args.bootstrap_samples,
+                       show=args.show,problem=args.problem,n=args.n,k=args.k,metric=args.metric,ablation=args.ablation))
     except (ValueError,FileExistsError) as error:
         p.error(str(error))
     print(f'PLOTS out={out}')

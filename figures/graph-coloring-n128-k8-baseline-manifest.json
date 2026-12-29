@@ -1,0 +1,118 @@
+{
+  "problem": "graph-coloring",
+  "n": 128,
+  "k": 8,
+  "metric": "best",
+  "mode": "baseline",
+  "runs_per_method": 10,
+  "methods": {
+    "MIMIC": [
+      "baseline\\results\\eda-mimic_coloring-miles250-n128-c8-i0-s0_20261226-031033-092402",
+      "baseline\\results\\eda-mimic_coloring-miles250-n128-c8-i0-s1_20261226-031213-311927",
+      "baseline\\results\\eda-mimic_coloring-miles250-n128-c8-i0-s2_20261226-031355-298298",
+      "baseline\\results\\eda-mimic_coloring-miles250-n128-c8-i0-s3_20261226-031532-024375",
+      "baseline\\results\\eda-mimic_coloring-miles250-n128-c8-i0-s4_20261226-031706-849112",
+      "baseline\\results\\eda-mimic_coloring-miles250-n128-c8-i0-s5_20261226-031841-032714",
+      "baseline\\results\\eda-mimic_coloring-miles250-n128-c8-i0-s6_20261226-032015-777355",
+      "baseline\\results\\eda-mimic_coloring-miles250-n128-c8-i0-s7_20261226-032150-302044",
+      "baseline\\results\\eda-mimic_coloring-miles250-n128-c8-i0-s8_20261226-032324-861298",
+      "baseline\\results\\eda-mimic_coloring-miles250-n128-c8-i0-s9_20261226-032459-317532"
+    ],
+    "CMAL3": [
+      "baseline\\results\\nevergrad-cmal3_coloring-miles250-c8-n128-i0-s0_20261226-133815-184215",
+      "baseline\\results\\nevergrad-cmal3_coloring-miles250-c8-n128-i0-s1_20261226-133933-464722",
+      "baseline\\results\\nevergrad-cmal3_coloring-miles250-c8-n128-i0-s2_20261226-134049-821941",
+      "baseline\\results\\nevergrad-cmal3_coloring-miles250-c8-n128-i0-s3_20261226-134206-088127",
+      "baseline\\results\\nevergrad-cmal3_coloring-miles250-c8-n128-i0-s4_20261226-134322-422902",
+      "baseline\\results\\nevergrad-cmal3_coloring-miles250-c8-n128-i0-s5_20261226-134439-130777",
+      "baseline\\results\\nevergrad-cmal3_coloring-miles250-c8-n128-i0-s6_20261226-134556-139174",
+      "baseline\\results\\nevergrad-cmal3_coloring-miles250-c8-n128-i0-s7_20261226-134711-804694",
+      "baseline\\results\\nevergrad-cmal3_coloring-miles250-c8-n128-i0-s8_20261226-134831-963275",
+      "baseline\\results\\nevergrad-cmal3_coloring-miles250-c8-n128-i0-s9_20261226-134949-434599"
+    ],
+    "DiscreteOnePlusOne": [
+      "baseline\\results\\nevergrad-discreteoneplusone_coloring-miles250-n128-c8-i0-s0_20261226-030936-564616",
+      "baseline\\results\\nevergrad-discreteoneplusone_coloring-miles250-n128-c8-i0-s1_20261226-031115-650219",
+      "baseline\\results\\nevergrad-discreteoneplusone_coloring-miles250-n128-c8-i0-s2_20261226-031257-213850",
+      "baseline\\results\\nevergrad-discreteoneplusone_coloring-miles250-n128-c8-i0-s3_20261226-031435-033360",
+      "baseline\\results\\nevergrad-discreteoneplusone_coloring-miles250-n128-c8-i0-s4_20261226-031610-811046",
+      "baseline\\results\\nevergrad-discreteoneplusone_coloring-miles250-n128-c8-i0-s5_20261226-031745-597474",
+      "baseline\\results\\nevergrad-discreteoneplusone_coloring-miles250-n128-c8-i0-s6_20261226-031919-870897",
+      "baseline\\results\\nevergrad-discreteoneplusone_coloring-miles250-n128-c8-i0-s7_20261226-032054-372832",
+      "baseline\\results\\nevergrad-discreteoneplusone_coloring-miles250-n128-c8-i0-s8_20261226-032228-845742",
+      "baseline\\results\\nevergrad-discreteoneplusone_coloring-miles250-n128-c8-i0-s9_20261226-032403-532904"
+    ],
+    "DoubleFastGADiscreteOnePlusOne": [
+      "baseline\\results\\nevergrad-doublefastgadiscreteoneplusone_coloring-miles250-n128-c8-i0-s0_20261226-121654-626851",
+      "baseline\\results\\nevergrad-doublefastgadiscreteoneplusone_coloring-miles250-n128-c8-i0-s1_20261226-121902-353909",
+      "baseline\\results\\nevergrad-doublefastgadiscreteoneplusone_coloring-miles250-n128-c8-i0-s2_20261226-122101-785459",
+      "baseline\\results\\nevergrad-doublefastgadiscreteoneplusone_coloring-miles250-n128-c8-i0-s3_20261226-122247-690232",
+      "baseline\\results\\nevergrad-doublefastgadiscreteoneplusone_coloring-miles250-n128-c8-i0-s4_20261226-122322-243982",
+      "baseline\\results\\nevergrad-doublefastgadiscreteoneplusone_coloring-miles250-n128-c8-i0-s5_20261226-122352-841612",
+      "baseline\\results\\nevergrad-doublefastgadiscreteoneplusone_coloring-miles250-n128-c8-i0-s6_20261226-122423-829313",
+      "baseline\\results\\nevergrad-doublefastgadiscreteoneplusone_coloring-miles250-n128-c8-i0-s7_20261226-122455-834792",
+      "baseline\\results\\nevergrad-doublefastgadiscreteoneplusone_coloring-miles250-n128-c8-i0-s8_20261226-122527-840362",
+      "baseline\\results\\nevergrad-doublefastgadiscreteoneplusone_coloring-miles250-n128-c8-i0-s9_20261226-122633-872790"
+    ],
+    "NGOpt": [
+      "baseline\\results\\nevergrad-ngopt_coloring-miles250-n128-c8-i0-s0_20261226-031002-164788",
+      "baseline\\results\\nevergrad-ngopt_coloring-miles250-n128-c8-i0-s1_20261226-031141-967219",
+      "baseline\\results\\nevergrad-ngopt_coloring-miles250-n128-c8-i0-s2_20261226-031323-740055",
+      "baseline\\results\\nevergrad-ngopt_coloring-miles250-n128-c8-i0-s3_20261226-031501-068784",
+      "baseline\\results\\nevergrad-ngopt_coloring-miles250-n128-c8-i0-s4_20261226-031636-396149",
+      "baseline\\results\\nevergrad-ngopt_coloring-miles250-n128-c8-i0-s5_20261226-031810-884701",
+      "baseline\\results\\nevergrad-ngopt_coloring-miles250-n128-c8-i0-s6_20261226-031945-288305",
+      "baseline\\results\\nevergrad-ngopt_coloring-miles250-n128-c8-i0-s7_20261226-032120-116742",
+      "baseline\\results\\nevergrad-ngopt_coloring-miles250-n128-c8-i0-s8_20261226-032254-545532",
+      "baseline\\results\\nevergrad-ngopt_coloring-miles250-n128-c8-i0-s9_20261226-032429-112955"
+    ],
+    "RF1MetaModelLogNormal": [
+      "baseline\\results\\nevergrad-rf1metamodellognormal_coloring-miles250-c8-n128-i0-s0_20261226-180654-471427",
+      "baseline\\results\\nevergrad-rf1metamodellognormal_coloring-miles250-c8-n128-i0-s1_20261226-180812-335652",
+      "baseline\\results\\nevergrad-rf1metamodellognormal_coloring-miles250-c8-n128-i0-s2_20261226-180932-223144",
+      "baseline\\results\\nevergrad-rf1metamodellognormal_coloring-miles250-c8-n128-i0-s3_20261226-181052-958618",
+      "baseline\\results\\nevergrad-rf1metamodellognormal_coloring-miles250-c8-n128-i0-s4_20261226-181212-384448",
+      "baseline\\results\\nevergrad-rf1metamodellognormal_coloring-miles250-c8-n128-i0-s5_20261226-181331-034744",
+      "baseline\\results\\nevergrad-rf1metamodellognormal_coloring-miles250-c8-n128-i0-s6_20261226-181450-151170",
+      "baseline\\results\\nevergrad-rf1metamodellognormal_coloring-miles250-c8-n128-i0-s7_20261226-181604-085375",
+      "baseline\\results\\nevergrad-rf1metamodellognormal_coloring-miles250-c8-n128-i0-s8_20261226-181724-584467",
+      "baseline\\results\\nevergrad-rf1metamodellognormal_coloring-miles250-c8-n128-i0-s9_20261226-181843-186105"
+    ],
+    "VLPCMA": [
+      "baseline\\results\\nevergrad-vlpcma_coloring-miles250-n128-c8-i0-s0_20261226-175801-109927",
+      "baseline\\results\\nevergrad-vlpcma_coloring-miles250-n128-c8-i0-s1_20261226-175840-931170",
+      "baseline\\results\\nevergrad-vlpcma_coloring-miles250-n128-c8-i0-s2_20261226-175920-496359",
+      "baseline\\results\\nevergrad-vlpcma_coloring-miles250-n128-c8-i0-s3_20261226-180000-562760",
+      "baseline\\results\\nevergrad-vlpcma_coloring-miles250-n128-c8-i0-s4_20261226-180040-438794",
+      "baseline\\results\\nevergrad-vlpcma_coloring-miles250-n128-c8-i0-s5_20261226-180120-756837",
+      "baseline\\results\\nevergrad-vlpcma_coloring-miles250-n128-c8-i0-s6_20261226-180200-952691",
+      "baseline\\results\\nevergrad-vlpcma_coloring-miles250-n128-c8-i0-s7_20261226-180241-103098",
+      "baseline\\results\\nevergrad-vlpcma_coloring-miles250-n128-c8-i0-s8_20261226-180320-846274",
+      "baseline\\results\\nevergrad-vlpcma_coloring-miles250-n128-c8-i0-s9_20261226-180400-295574"
+    ],
+    "VSD": [
+      "baseline\\results\\vsd-vsd_coloring-miles250-n128-c8-i0-s0_20261229-123141-330812",
+      "baseline\\results\\vsd-vsd_coloring-miles250-n128-c8-i0-s1_20261229-123737-765306",
+      "baseline\\results\\vsd-vsd_coloring-miles250-n128-c8-i0-s2_20261229-124331-135719",
+      "baseline\\results\\vsd-vsd_coloring-miles250-n128-c8-i0-s3_20261229-124925-539419",
+      "baseline\\results\\vsd-vsd_coloring-miles250-n128-c8-i0-s4_20261229-125517-317584",
+      "baseline\\results\\vsd-vsd_coloring-miles250-n128-c8-i0-s5_20261229-130110-462383",
+      "baseline\\results\\vsd-vsd_coloring-miles250-n128-c8-i0-s6_20261229-130701-825002",
+      "baseline\\results\\vsd-vsd_coloring-miles250-n128-c8-i0-s7_20261229-131255-870230",
+      "baseline\\results\\vsd-vsd_coloring-miles250-n128-c8-i0-s8_20261229-131849-959550",
+      "baseline\\results\\vsd-vsd_coloring-miles250-n128-c8-i0-s9_20261229-132444-564175"
+    ],
+    "ICON-C": [
+      "runs\\icon-c-09b8e8_coloring-miles250-n128-c8-i0-s0_20261226-023009-487644",
+      "runs\\icon-c-09b8e8_coloring-miles250-n128-c8-i0-s1_20261226-024152-254601",
+      "runs\\icon-c-09b8e8_coloring-miles250-n128-c8-i0-s2_20261226-025153-932183",
+      "runs\\icon-c-09b8e8_coloring-miles250-n128-c8-i0-s3_20261226-030021-490813",
+      "runs\\icon-c-09b8e8_coloring-miles250-n128-c8-i0-s4_20261226-030831-394251",
+      "runs\\icon-c-09b8e8_coloring-miles250-n128-c8-i0-s5_20261226-031735-519508",
+      "runs\\icon-c-09b8e8_coloring-miles250-n128-c8-i0-s6_20261226-032628-144129",
+      "runs\\icon-c-09b8e8_coloring-miles250-n128-c8-i0-s7_20261226-033518-277342",
+      "runs\\icon-c-09b8e8_coloring-miles250-n128-c8-i0-s8_20261226-034411-615439",
+      "runs\\icon-c-09b8e8_coloring-miles250-n128-c8-i0-s9_20261226-035302-589543"
+    ]
+  }
+}
