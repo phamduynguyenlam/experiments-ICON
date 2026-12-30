@@ -202,11 +202,11 @@ def problem_group(config):
 
 
 QUBO_ALL_METHODS = (
-    'ICON-C','ICON-G','CMAL3',
+    'ICON','CMAL3',
     'DiscreteOnePlusOne','DoubleFastGADiscreteOnePlusOne',
     'NGOpt',
     'RF1MetaModelLogNormal','VLPCMA')
-NAS_METHODS = tuple(name for name in QUBO_ALL_METHODS if name!='ICON-G') + ('MIMIC','VSD')
+NAS_METHODS = QUBO_ALL_METHODS + ('MIMIC','VSD')
 VSD_PANELS = ('qubo', 'nk128k4', 'nk128k5', 'nk3128',
               'qubo256k5', 'nk256k5', 'nk256k4', 'nasbench101')
 
@@ -224,14 +224,14 @@ def matched_vsd(config):
             and config.get('kl_weight') == .1)
 NAS_MUTATION_EPS = default_mutation_epsilon((2,)*21+(3,)*5)
 NAS_SEED_LABELS = frozenset(str(seed) for seed in range(10))
-NK3_METHODS = ('ICON-C', *(name for name in QUBO_ALL_METHODS
+NK3_METHODS = ('ICON', *(name for name in QUBO_ALL_METHODS
                          if not name.startswith('ICON-')), 'DiscreteLenglerOnePlusOne')
 MAIN_FIGURE_PREFIXES = (
     'qubo-n128-k5-baseline', 'qubo-n256-k5-baseline',
     'nk-n128-k4-baseline', 'nk-n256-k4-baseline',
     'nk3-n128-k4-baseline', 'labs-n128-k0-baseline',
     'graph-coloring-n128-k8-baseline', 'nasbench101-n128-k0-baseline')
-PLOT_COLORS = {'ICON-C':'#1465b3','Margin 0':'#d95f02','Batch mean':'#7570b3',
+PLOT_COLORS = {'ICON':'#1465b3','Margin 0':'#d95f02','Batch mean':'#7570b3',
                   'PPO only':'#b07800','Batch quantile':'#a65628',
                   'ICON w/o PPO':'#984ea3','ICON w/o NLL':'#b07800',
                   'ICON w/o Mutation':'#e41a1c','Annealed threshold':'#a65628',
@@ -265,7 +265,7 @@ def qubo_50_method(config):
         return 'VSD'
     if config.get('baseline_family') == 'nevergrad':
         return algorithm if algorithm in QUBO_ALL_METHODS else None
-    if (icon_variant(config) is None
+    if (icon_variant(config) != 'icon'
             or config.get('classifier_type','pairwise') != 'pairwise'
             or config.get('teacher_proposal') != 'mutation'
             or config.get('teacher_mutation_epsilon') != .075
@@ -278,6 +278,8 @@ def qubo_50_method(config):
 
 
 def panel_method(config, panel):
+    if icon_variant(config) == 'icon-g':
+        return None
     if panel=='nasbench101' and str(config.get('seed')) not in NAS_SEED_LABELS:
         return None
     if config.get('algorithm') in HIDDEN_BASELINES:
@@ -291,13 +293,13 @@ def panel_method(config, panel):
         if config.get('baseline_family')=='nevergrad':
             return config.get('algorithm')
         eps=config.get('teacher_mutation_eps',config.get('teacher_mutation_epsilon'))
-        if (icon_variant(config)=='icon-c' and config.get('teacher_prior')=='mutation'
+        if (icon_variant(config)=='icon' and config.get('teacher_prior')=='mutation'
                 and config.get('teacher_proposal')=='mutation' and eps is not None
                 and abs(eps-(.075 if n==128 else .0375))<1e-8
                 and config.get('classifier_type','pairwise')=='pairwise'
                 and config.get('classifier_min_distance',0)==0 and config.get('margin_mode')=='positive'
                 and config.get('fresh_ppo_coef',1)==1 and config.get('replay_coef',1)==1):
-            return 'ICON-C'
+            return 'ICON'
         return None
     if panel in ('qubo256k5','nk256k5','nk256k4'):
         expected = ('qubo',256,5) if panel=='qubo256k5' else ('nk',256,4 if panel=='nk256k4' else 5)
@@ -310,12 +312,12 @@ def panel_method(config, panel):
             methods = QUBO_ALL_METHODS
             return name if name in methods else None
         epsilon = config.get('teacher_mutation_eps',config.get('teacher_mutation_epsilon'))
-        if (icon_variant(config)=='icon-c' and config.get('classifier_type','pairwise')=='pairwise'
+        if (icon_variant(config)=='icon' and config.get('classifier_type','pairwise')=='pairwise'
                 and config.get('teacher_proposal')=='mutation' and epsilon is not None
                 and abs(epsilon-.0375)<1e-8 and config.get('margin_mode')=='positive'
                 and config.get('classifier_min_distance',0)==0
                 and config.get('fresh_ppo_coef',1)==1 and config.get('replay_coef',1)==1):
-            return 'ICON-C'
+            return 'ICON'
         return None
     if panel == 'qubo':
         return qubo_50_method(config)
@@ -328,14 +330,14 @@ def panel_method(config, panel):
             name = config.get('algorithm')
             return name if name in NK3_METHODS else None
         epsilon = config.get('teacher_mutation_eps',config.get('teacher_mutation_epsilon'))
-        if (icon_variant(config) == 'icon-c' and config.get('classifier_type') == 'pairwise'
+        if (icon_variant(config) == 'icon' and config.get('classifier_type') == 'pairwise'
                 and config.get('teacher_proposal') == 'mutation'
                 and epsilon is not None and abs(epsilon - .05625) < 1e-8
                 and config.get('margin_mode') == 'positive'
                 and config.get('classifier_min_distance',0) == 0
                 and config.get('fresh_ppo_coef',1) == 1
                 and config.get('replay_coef',1) == 1):
-            return 'ICON-C'
+            return 'ICON'
         return None
     shape = ((config.get('problem'),config.get('n'),config.get('epistasis'))
              if panel != 'nasbench101' else (config.get('problem'),None,None))
@@ -378,13 +380,12 @@ def select_panel(runs, panel):
         for name,count in sorted(incomplete.items()):
             print(f'SKIP {panel} method={name} missing_seeds={count}',flush=True)
         selected={name:group for name,group in selected.items() if common.issubset(group)}
-        if 'ICON-C' not in selected or len(selected)<2:
-            raise ValueError(f'{panel}: need ICON-C and at least one baseline with all ten seeds 0-9')
+        if 'ICON' not in selected or len(selected)<2:
+            raise ValueError(f'{panel}: need ICON and at least one baseline with all ten seeds 0-9')
         return [{**group[key],'config':{**group[key]['config'],'_plot_method':name}}
                 for name,group in selected.items() for key in sorted(common)]
     methods = (NAS_METHODS if panel=='nasbench101' else
                (*NK3_METHODS, 'VSD') if panel=='nk3128' else
-               (*tuple(x for x in QUBO_ALL_METHODS if x!='ICON-G'), 'VSD') if panel in ('qubo256k5','nk256k5','nk256k4') else
                (*QUBO_ALL_METHODS, 'VSD'))
     selected = {name:{} for name in methods}
     seeds = range(10)
@@ -414,19 +415,14 @@ def select_panel(runs, panel):
         print(f'SKIP {panel} method=VSD completed={len(selected["VSD"])}/{len(required)}', flush=True)
         del selected['VSD']
     if panel=='nk256k4':
-        selected = {name:group for name,group in selected.items() if group or name=='ICON-C'}
+        selected = {name:group for name,group in selected.items() if group or name=='ICON'}
         if len(selected)<2:
-            raise ValueError('nk256k4: need ICON-C and at least one baseline')
-    missing = {name:sorted(required-set(group)) for name,group in selected.items() if name!='ICON-G' and set(group)!=required}
+            raise ValueError('nk256k4: need ICON and at least one baseline')
+    missing = {name:sorted(required-set(group)) for name,group in selected.items() if set(group)!=required}
     if missing:
         details = '; '.join(f'{name}: {len(pairs)} missing' for name,pairs in missing.items())
         raise ValueError(f'{panel} panel is incomplete ({details})')
-    if panel in ('nk3128','qubo256k5','nk256k5','nk256k4','nasbench101'):
-        common = required
-    else:
-        if not selected['ICON-G']:
-            raise ValueError('No completed ICON-G runs for this panel')
-        common = required & set(selected['ICON-G'])
+    common = required
     panel = []
     for name,group in selected.items():
         for key in sorted(common):
@@ -436,7 +432,7 @@ def select_panel(runs, panel):
 
 
 def graph_coloring_method(config, panel):
-    """Select the requested DIMACS graph, color count, and main ICON-C or baseline."""
+    """Select the requested DIMACS graph, color count, and main ICON or baseline."""
     if str(config.get('seed')) not in NAS_SEED_LABELS:
         return None
     if config.get('algorithm') in HIDDEN_BASELINES:
@@ -457,11 +453,11 @@ def graph_coloring_method(config, panel):
         return None
     if config.get('baseline_family') in ('nevergrad', 'eda'):
         return config.get('algorithm')
-    if (icon_variant(config) == 'icon-c' and config.get('classifier_type', 'pairwise') == 'pairwise'
+    if (icon_variant(config) == 'icon' and config.get('classifier_type', 'pairwise') == 'pairwise'
             and config.get('teacher_proposal') == 'mutation' and config.get('margin_mode') == 'positive'
             and config.get('classifier_min_distance', 0) == 0
             and config.get('fresh_ppo_coef', 1) == 1 and config.get('replay_coef', 1) == 1):
-        return 'ICON-C'
+        return 'ICON'
     return None
 
 
@@ -478,12 +474,12 @@ def coloring_baseline_method(config):
     if config.get('baseline_family') in ('nevergrad', 'eda'):
         return config.get('algorithm')
     eps = config.get('teacher_mutation_eps', config.get('teacher_mutation_epsilon', -1))
-    if (icon_variant(config) == 'icon-c' and config.get('classifier_type', 'pairwise') == 'pairwise'
+    if (icon_variant(config) == 'icon' and config.get('classifier_type', 'pairwise') == 'pairwise'
             and config.get('teacher_proposal') == 'mutation' and config.get('margin_mode') == 'positive'
             and config.get('classifier_min_distance', 0) == 0
             and config.get('fresh_ppo_coef', 1) == 1 and config.get('replay_coef', 1) == 1
             and math.isclose(eps, default_mutation_epsilon((int(config['colors']),)*int(config['n'])), abs_tol=1e-9)):
-        return 'ICON-C'
+        return 'ICON'
     return None
 
 
@@ -524,14 +520,14 @@ def select_qubo_50(runs):
 
 
 ABLATION_GROUPS = {
-    'conditioning': ('ICON-C','ICON-G','Batch mean','Batch quantile','Annealed threshold'),
-    'policy-components': ('ICON-C','ICON w/o PPO','ICON w/o NLL','ICON w/o Mutation','Acquisition-PPO','Acquisition-NLL'),
-    'combined': ('ICON-C','Batch mean','Batch quantile','Acquisition-PPO','Acquisition-NLL','PPO only'),
-    'margin': ('ICON-C','Margin 0'),
-    'batch-mean': ('ICON-C','Batch mean'),
-    'batch-quantile': ('ICON-C','Batch quantile'),
-    'acquisition': ('ICON-C','Acquisition-NLL','Acquisition-PPO'),
-    'normalization': ('ICON-C','ICON-G'),
+    'conditioning': ('ICON','ICON-G','Batch mean','Batch quantile','Annealed threshold'),
+    'policy-components': ('ICON','ICON w/o PPO','ICON w/o NLL','ICON w/o Mutation','Acquisition-PPO','Acquisition-NLL'),
+    'combined': ('ICON','Batch mean','Batch quantile','Acquisition-PPO','Acquisition-NLL','PPO only'),
+    'margin': ('ICON','Margin 0'),
+    'batch-mean': ('ICON','Batch mean'),
+    'batch-quantile': ('ICON','Batch quantile'),
+    'acquisition': ('ICON','Acquisition-NLL','Acquisition-PPO'),
+    'normalization': ('ICON','ICON-G'),
 }
 
 
@@ -559,23 +555,23 @@ def grouped_ablation_method(config, panel, group):
     if group == 'conditioning':
         if proposal != 'mutation' or ppo != 1 or nll != 1:
             return None
-        if kind == 'pairwise' and margin == 'positive' and variant in ('icon-c','icon-g'):
+        if kind == 'pairwise' and margin == 'positive' and variant in ('icon','icon-g'):
             return variant.upper()
-        if variant == 'icon-c' and kind == 'annealed-threshold':
+        if variant == 'icon' and kind == 'annealed-threshold':
             return 'Annealed threshold'
-        if variant == 'icon-c' and kind == 'batch-mean':
+        if variant == 'icon' and kind == 'batch-mean':
             return 'Batch mean'
-        if variant == 'icon-c' and kind == 'batch-quantile' and config.get('classifier_quantile') == .8:
+        if variant == 'icon' and kind == 'batch-quantile' and config.get('classifier_quantile') == .8:
             return 'Batch quantile'
         return None
     if algorithm in ('acquisition-ppo','acquisition-nll'):
         if proposal == 'mutation' and kind == 'pairwise' and margin == 'positive' and ppo == 1 and nll == 1 and config.get('teacher_score_transform') == 'exponential' and config.get('teacher_score_power') == 10:
             return {'acquisition-ppo':'Acquisition-PPO','acquisition-nll':'Acquisition-NLL'}[algorithm]
         return None
-    if variant != 'icon-c' or kind != 'pairwise' or margin != 'positive':
+    if variant != 'icon' or kind != 'pairwise' or margin != 'positive':
         return None
     if proposal == 'mutation':
-        if ppo == 1 and nll == 1: return 'ICON-C'
+        if ppo == 1 and nll == 1: return 'ICON'
         if ppo == 0 and nll == 1: return 'ICON w/o PPO'
         if ppo == 1 and nll == 0: return 'ICON w/o NLL'
     if proposal == 'behavior' and config.get('teacher_prior') == 'behavior' and ppo == 1 and nll == 1:
@@ -611,10 +607,10 @@ def ablation_method(config, panel, group):
                     config.get('teacher_score_power')==10):
                 return {'acquisition-ppo':'Acquisition-PPO','acquisition-nll':'Acquisition-NLL'}[algorithm]
             return None
-        if icon_variant(config)!='icon-c' or conditioning!='reference':
+        if icon_variant(config)!='icon' or conditioning!='reference':
             return None
         if kind=='pairwise' and margin=='positive':
-            return 'PPO only' if config.get('replay_coef',1)==0 else 'ICON-C'
+            return 'PPO only' if config.get('replay_coef',1)==0 else 'ICON'
         if kind=='batch-quantile' and config.get('classifier_quantile')==.8 and config.get('replay_coef',1)==1:
             return 'Batch quantile'
         if kind=='batch-mean' and config.get('replay_coef',1)==1:
@@ -631,7 +627,7 @@ def ablation_method(config, panel, group):
     if conditioning!='reference':
         return None
     if kind=='pairwise' and margin=='positive':
-        return 'ICON-C'
+        return 'ICON'
     if group=='margin' and kind=='pairwise' and margin=='zero':
         return 'Margin 0'
     if group=='batch-quantile' and kind=='batch-quantile' and config.get('classifier_quantile')==.8:
@@ -673,7 +669,7 @@ def select_ablation(runs, panel, group):
     # Acquisition variants can be plotted separately where only one has completed.
     if group in ('acquisition','combined'):
         selected = {label:items for label,items in selected.items() if items}
-        if 'ICON-C' not in selected or len(selected)<2:
+        if 'ICON' not in selected or len(selected)<2:
             raise ValueError(f'{panel}/{group}: need ICON and at least one completed acquisition variant')
     common = set.intersection(*(set(items) for items in selected.values()))
     if not common:
@@ -724,11 +720,14 @@ def save_main_figure_legend(out):
         if not manifest.is_file():
             raise ValueError(f'Missing main panel manifest: {manifest}')
         methods.update(json.loads(manifest.read_text(encoding='utf-8'))['methods'])
-    methods.difference_update(HIDDEN_BASELINES)
+    methods.difference_update(HIDDEN_BASELINES | {'ICON-G'})
+    if 'ICON-C' in methods:
+        methods.remove('ICON-C')
+        methods.add('ICON')
     missing_colors = methods - PLOT_COLORS.keys()
     if missing_colors:
         raise ValueError(f'Missing main legend colors: {sorted(missing_colors)}')
-    labels = [name for name in ('ICON-C','ICON-G') if name in methods]
+    labels = [name for name in ('ICON',) if name in methods]
     labels.extend(sorted(methods-set(labels)))
     handles = [Line2D([], [], color=PLOT_COLORS[name], linewidth=2.5) for name in labels]
     short_labels = {
@@ -896,7 +895,7 @@ def aggregate(inputs,out,bootstrap_samples=1000, *, show=False, problem='auto', 
                            for label in sorted(methods)},
                 'curve':'unsmoothed step',
                 'selection':'completed runs, intersection of instance/seed pairs',
-                'configuration_note':('Batch mean uses zero margin; ICON-C uses positive margin. '
+                'configuration_note':('Batch mean uses zero margin; ICON uses positive margin. '
                     'Acquisition variants may differ in warmup and actor objective.'
                     if group=='combined' else 'Acquisition variants can differ in teacher score transform and warmup.'
                     if group=='acquisition' else None)},indent=2),encoding='utf-8')
@@ -1072,8 +1071,9 @@ def plot_requested(inputs, out, *, problem, n=128, k=0, metric='best',
         prefix += f'-{metric}'
     bottom=(.946 if problem=='nasbench101' else 700 if problem=='qubo' else
             .55 if problem in ('nk','nk3') else 2.5 if problem=='labs' else -15) if metric=='best' else None
+    top = 960 if problem == 'qubo' and n == 128 and k == 5 and metric == 'best' else None
     if not curves(selected,'metrics','fe',metric,out,prefix,bootstrap_samples,show=show,
-                  y_min=bottom,y_max=0 if problem=='graph-coloring' and metric=='best' else None,
+                  y_min=bottom,y_max=0 if problem=='graph-coloring' and metric=='best' else top,
                   uncertainty=False,legend_order='final-mean',legend_mode='none' if not ablation else 'inside'):
         raise ValueError('No data for metric='+metric)
     for extension in ('png','pdf'):

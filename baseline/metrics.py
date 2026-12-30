@@ -11,7 +11,8 @@ from utils.run_naming import experiment_name, problem_label, run_start_time
 
 
 class BaselineLog:
-    fields = ('fe','best','mean_reward','objective_evaluations','step','elapsed')
+    fields = ('fe','best','mean_reward','objective_evaluations','step','elapsed',
+              'unique_solutions','duplicates','duplicate_rate','unique_solution_ratio')
 
     def __init__(self, config, family, *, instance_id, instance_source, instance_metadata):
         started = run_start_time()
@@ -52,12 +53,14 @@ class BaselineLog:
         with (self.out/'metrics.txt').open('a',encoding='utf-8') as stream:
             stream.write(message+'\n')
 
-    def record(self, rewards):
+    def record(self, rewards, evaluation_state):
         values = [float(x) for x in rewards]
         if not values or not all(math.isfinite(v) or (self.config['problem']=='ehrlich' and v==-math.inf) for v in values):
             raise ValueError('Baseline rewards must be finite and nonempty')
         if self.fe+len(values)>self.config['budget']:
             raise ValueError('Baseline exceeded FE budget')
+        if evaluation_state['fe'] != self.fe + len(values):
+            raise ValueError('Baseline evaluation count does not match the logged batch')
         for value in values:
             self.fe += 1
             if self.optimum is not None and self.first_optimum_fe is None and value>=self.optimum:
@@ -67,7 +70,12 @@ class BaselineLog:
                 self.best_by_fe[str(self.fe)] = self.best
         self.step += 1
         self.last = dict(fe=self.fe,best=self.best,mean_reward=sum(values)/len(values),
-                         objective_evaluations=self.fe,step=self.step,elapsed=perf_counter()-self.started)
+                         objective_evaluations=evaluation_state['objective_evaluations'],
+                         step=self.step,elapsed=perf_counter()-self.started,
+                         unique_solutions=evaluation_state['unique_solutions'],
+                         duplicates=evaluation_state['duplicates'],
+                         duplicate_rate=evaluation_state['duplicate_rate'],
+                         unique_solution_ratio=evaluation_state['unique_solutions']/self.fe)
         if self.optimum is not None:
             self.last.update(optimal_fitness=self.optimum,optimum_reached=self.first_optimum_fe is not None,
                              first_optimum_fe=self.first_optimum_fe)

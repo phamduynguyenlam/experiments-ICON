@@ -3,7 +3,7 @@
 `--classifier-type pairwise` keeps the improvement-conditioned comparison
 `P(f(candidate)>f(anchor)+margin | candidate,anchor)`.
 
-Two absolute-threshold ablations are available for `icon-c`,
+Two absolute-threshold ablations are available for `icon`,
 `teacher-nll` and `sequential-ct-nll` with classifier teacher:
 
 * `--classifier-type history-max`: `P(f(candidate)>=max(history fitness))`.
@@ -52,15 +52,15 @@ rounds only; the fresh batch supplies the threshold, and joins history after
 the actor update. No additional evaluations are introduced. The classifier
 warmup is unchanged. Like batch-mean, this mode uses no additional margin;
 `margin_mode` resolves to zero. For an ablation isolating conditioning, compare
-against ICON-C with `--margin-mode zero` and otherwise identical settings.
-The positive-margin ICON-C comparison also changes margin treatment.
+against ICON with `--margin-mode zero` and otherwise identical settings.
+The positive-margin ICON comparison also changes margin treatment.
 
 PPO, NLL, policy architecture, mutation proposal, endpoint sampling and update
-counts are shared with ICON-C. Config/metadata store the quantile level;
+counts are shared with ICON. Config/metadata store the quantile level;
 metrics store `transfer_threshold_quantile` and the existing threshold values.
-`--ablation batch-quantile` compares the default 0.8 setting with ICON-C;
+`--ablation conditioning` compares the default 0.8 setting with ICON;
 `--ablation combined` includes that curve once completed matched runs exist.
 
 ```powershell
-python -u main.py --algorithm icon-c --classifier-type batch-quantile --classifier-quantile 0.8 --teacher-prior mutation --teacher-proposal mutation --teacher-mutation-eps 0.075 --problem qubo --n 128 --epistasis 5 --instance 1 --budget 10000 --dedup-evaluations off --device cuda:0 --seed 0
+python -u main.py --algorithm icon --classifier-type batch-quantile --classifier-quantile 0.8 --teacher-prior mutation --teacher-proposal mutation --teacher-mutation-eps 0.075 --problem qubo --n 128 --epistasis 5 --instance 1 --budget 10000 --dedup-evaluations off --device cuda:0 --seed 0
 ```

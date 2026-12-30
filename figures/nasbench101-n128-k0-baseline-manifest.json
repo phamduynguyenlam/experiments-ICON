@@ -102,7 +102,7 @@
       "baseline\\results\\vsd-vsd_nasbench101-cifar10-e108-i1-s8_20261229-020758-768028",
       "baseline\\results\\vsd-vsd_nasbench101-cifar10-e108-i1-s9_20261229-021323-986371"
     ],
-    "ICON-C": [
+    "ICON": [
       "runs\\icon-c-1f2256_nasbench101-cifar10-e108-i0-s0_20261229-022417-373308",
       "runs\\icon-c-1f2256_nasbench101-cifar10-e108-i0-s1_20261229-023127-962574",
       "runs\\icon-c-1f2256_nasbench101-cifar10-e108-i0-s2_20261229-023841-445167",

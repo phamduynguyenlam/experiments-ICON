@@ -19,7 +19,7 @@ def make_policy(config, alphabet_size, device='cpu'):
 
 
 def policy_metadata(policy, config):
-    hybrid = config.algorithm in ('icon-c','icon-g','sequential-ct-nll')
+    hybrid = config.algorithm in ('icon','icon-g','sequential-ct-nll')
     result = dict(architecture_id=ARCHITECTURE,policy_arch='continuous-ar',
         algorithm=config.algorithm,objective=config.algorithm,
         objective_id=config.algorithm+('-v3' if config.algorithm=='sequential-ct-nll' else '-v2'),

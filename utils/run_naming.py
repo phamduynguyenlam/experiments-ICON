@@ -63,7 +63,7 @@ def run_directory_name(config, started_at=None):
                 ('out','device','log_every','threads','seed')}
     tag = hashlib.sha256(repr(settings).encode()).hexdigest()[:6]
     classifier = f'-{config.classifier_type}' if config.algorithm=='teacher-nll' else ''
-    prefix = config.algorithm if config.algorithm in ('icon-c','icon-g') else f'icon-{config.algorithm}{classifier}'
+    prefix = config.algorithm if config.algorithm in ('icon','icon-g') else f'icon-{config.algorithm}{classifier}'
     return experiment_name(f'{prefix}-{tag}',problem,started_at)
 
 

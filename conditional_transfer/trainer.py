@@ -79,11 +79,11 @@ def train_fresh_ppo(policy, optimizer, X, rewards, latents, old, config, *, warm
 
 
 def train_teacher(policy, optimizer, panel, X, latents, old, config, endpoint_rng, diagnostic_rng, rewards=None):
-    hybrid = config.algorithm in ('icon-c','icon-g')
+    hybrid = config.algorithm in ('icon','icon-g')
     advantages = None
     if hybrid and config.fresh_ppo_coef:
         if rewards is None:
-            raise ValueError('ICON-C/ICON-G require evaluated fresh rewards')
+            raise ValueError('ICON/ICON-G require evaluated fresh rewards')
         if config.reward=='rank':
             advantages = rank_advantages(rewards)
         elif len(rewards)>1:

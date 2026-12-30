@@ -41,7 +41,7 @@ def test_global_normalizes_pairs_then_marginalizes_candidates():
     assert not global_panel.weights.requires_grad
     assert probabilities.grad is None
     for mode in ('reference',):
-        other = context(replace(config,algorithm='icon-c',teacher_conditioning=mode),probabilities,anchors)
+        other = context(replace(config,algorithm='icon',teacher_conditioning=mode),probabilities,anchors)
         torch.testing.assert_close(other.pool,global_panel.pool)
         assert not torch.allclose(other.weights.mean(0),expected)
     indices = global_panel.sample_indices(20000,torch.Generator().manual_seed(4))
@@ -55,7 +55,7 @@ def test_global_single_reference_and_extreme_beta():
     probabilities = torch.tensor([[.1,.2,.8,.9]],dtype=torch.double)
     anchors = torch.zeros((1,4),dtype=torch.long)
     result = context(config,probabilities,anchors)
-    reference = context(replace(config,algorithm='icon-c',teacher_conditioning='reference'),probabilities,anchors)
+    reference = context(replace(config,algorithm='icon',teacher_conditioning='reference'),probabilities,anchors)
     assert torch.isfinite(result.weights).all()
     torch.testing.assert_close(result.weights,reference.weights)
     assert result.metrics['teacher_reference_mass_ess']==1
@@ -76,7 +76,7 @@ def test_global_validation_metadata_and_plot_isolation():
     saved = dict(algorithm='icon-g',problem='qubo',n=128,epistasis=5,
         budget=10000,teacher_proposal='mutation',teacher_mutation_epsilon=.075,
         teacher_conditioning='global',margin_mode='positive')
-    assert panel_method(saved,'qubo')=='ICON-G'
+    assert panel_method(saved,'qubo') is None
     assert ablation_method(saved,'qubo','normalization')=='ICON-G'
 
 

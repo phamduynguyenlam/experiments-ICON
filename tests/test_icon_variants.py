@@ -11,7 +11,7 @@ from plot import read_runs, panel_method, algorithm_name, ABLATION_GROUPS, PLOT_
 from utils.run_naming import run_directory_name
 
 
-@pytest.mark.parametrize('variant,mode',[('icon-c','reference'),('icon-g','global')])
+@pytest.mark.parametrize('variant,mode',[('icon','reference'),('icon-g','global')])
 def test_official_and_legacy_aliases_preserve_updates_and_rng(variant,mode):
     options=dict(n=6,hidden=4,layers=1,teacher_prior='mutation',teacher_mutation_eps=.075,
         ppo_epochs=2,batch_size=4,budget=13,classifier_steps=1,classifier_hidden=4,
@@ -37,10 +37,11 @@ def test_official_and_legacy_aliases_preserve_updates_and_rng(variant,mode):
 
 
 def test_cli_defaults_conflicts_and_deprecated_mode():
-    assert Config(**vars(parser().parse_args([]))).algorithm=='icon-c'
+    assert Config(**vars(parser().parse_args([]))).algorithm=='icon'
+    assert Config(**vars(parser().parse_args(['--algorithm','icon-c']))).algorithm=='icon'
     assert Config(**vars(parser().parse_args(['--algorithm','icon-g']))).teacher_conditioning=='global'
     with pytest.raises(ValueError,match='conflict'):
-        Config(algorithm='icon-c',teacher_conditioning='global')
+        Config(algorithm='icon',teacher_conditioning='global')
     with pytest.raises(ValueError,match='deprecated'):
         Config(algorithm='classifier-ct-nll',teacher_conditioning='marginal')
     with pytest.raises(SystemExit):
@@ -61,7 +62,7 @@ def test_historical_log_mapping_and_exclusion_preserves_files(tmp_path):
     snapshots=[p.read_bytes() for p in paths]
     runs=read_runs([tmp_path])
     assert {r['path'].name for r in runs}=={'reference','global'}
-    assert {panel_method(r['config'],'qubo') for r in runs}=={'ICON-C','ICON-G'}
-    assert {algorithm_name(r['config']) for r in runs}=={'ICON-C','ICON-G'}
+    assert {panel_method(r['config'],'qubo') for r in runs}=={'ICON',None}
+    assert {algorithm_name(r['config']) for r in runs}=={'ICON','ICON-G'}
     assert [p.read_bytes() for p in paths]==snapshots
-    assert PLOT_COLORS['ICON-C']=='#1465b3' and PLOT_COLORS['ICON-G']=='#0086c9'
+    assert PLOT_COLORS['ICON']=='#1465b3' and PLOT_COLORS['ICON-G']=='#0086c9'

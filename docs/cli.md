@@ -8,7 +8,7 @@ or support resume.
 | Option | Purpose |
 | --- | --- |
 | `--algorithm teacher-nll` | Sampled classifier endpoints and prefix KL |
-| `--algorithm icon-c` (default), `icon-g` | Fresh PPO, exponential classifier endpoint NLL and one fresh-prefix KL |
+| `--algorithm icon` (default), `icon-g` | Fresh PPO, exponential classifier endpoint NLL and one fresh-prefix KL |
 | `--algorithm sequential-ct-nll` | PPO phase, then a separate NLL phase using a post-PPO candidate panel |
 | `--algorithm acquisition-ppo\|acquisition-nll` | Evaluate one classifier-teacher endpoint per unevaluated anchor, then train on those endpoints only; see [acquisition.md](acquisition.md) |
 | `--acquisition-warmup-update skip\|train` | Generator update on uniformly selected warmup endpoints (default skip) |
@@ -30,7 +30,7 @@ or support resume.
 | `--teacher-warmup-actor fresh-ppo\|skip` | Action before a valid classifier teacher is available |
 | `--fresh-ppo-coef`, `--replay-coef` | Independent coefficients for fresh PPO actor and endpoint NLL. With fresh PPO coefficient 0, advantage/ratio/clipping computation is skipped, including during warmup. The shared fresh-prefix KL remains for NLL updates; ratio/clip diagnostics are blank when PPO is off. |
 
-For `icon-c --replay-coef 0`, the trainer runs fresh PPO and its
+For `icon --replay-coef 0`, the trainer runs fresh PPO and its
 prefix KL directly. It skips classifier construction and fitting, candidate
 sampling, teacher scoring, audit evaluation and endpoint NLL computation.
 | `--teacher-best-neighbors` | sequential-ct-nll pairwise classifier teacher: append all unevaluated Hamming-1 neighbours of the best solution (every alternative category per variable) to the teacher panel |
@@ -97,11 +97,11 @@ Latent/cross-latent, learned kernels, and auxiliary/QACT add-ons are removed.
 Use the original Git revision to reproduce runs that enabled those paths.
 
 Legacy `--algorithm classifier-ct-nll` remains accepted: absent/reference
-conditioning maps to ICON-C, global maps to ICON-G. Official names determine
+conditioning maps to ICON, global maps to ICON-G. Official names determine
 normalization automatically; conflicting conditioning flags are rejected.
 Marginal Conditioning cannot be launched. Its historical files remain intact
 but are excluded from new plots and reports. New names contain the variant,
 configuration hash, problem identity and timestamp; historical files are never
-renamed. ICON-C uses blue (#1465b3); ICON-G uses sky blue (#0086c9). Both use solid lines.
+renamed. ICON uses blue (#1465b3); ICON-G uses sky blue (#0086c9). Both use solid lines.
 Main comparisons match the completed ICON-G instance/seed pairs across all
 methods when its sweep is partial; manifests record the exact shared pairs.

@@ -69,6 +69,10 @@ def test_vsd_exact_fe_partial_batch_and_no_oracle_training(tmp_path,monkeypatch,
     assert capsys.readouterr().out==(tmp_path/'run/metrics.txt').read_text()
     rows=list(csv.DictReader((tmp_path/'run/vsd.csv').open()))
     assert len(rows)==2 and all(int(row['search_steps'])==2 for row in rows)
+    metrics=list(csv.DictReader((tmp_path/'run/metrics.csv').open()))
+    assert [int(row['fe']) for row in metrics] == [10,15,17]
+    assert float(metrics[-1]['duplicate_rate']) == float(rows[-1]['duplicate_rate'])
+    assert int(metrics[-1]['unique_solutions']) + int(metrics[-1]['duplicates']) == 17
     assert all(int(row['cpe_steps'])==2 and int(row['prior_steps'])==(0 if prior=='uniform' else 2) for row in rows)
     if prior=='uniform':
         assert all(float(row['prior_seconds'])==0 for row in rows)

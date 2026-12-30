@@ -30,19 +30,19 @@ def test_sized_selection_requires_50_and_uses_requested_metric(monkeypatch, tmp_
 
 
 def test_coloring_baseline_rejects_threshold_ablation():
-    c=dict(algorithm='icon-c',problem='graph-coloring',budget=10000,n=128,colors=8,
+    c=dict(algorithm='icon',problem='graph-coloring',budget=10000,n=128,colors=8,
            classifier_type='pairwise',teacher_proposal='mutation',margin_mode='positive',
            teacher_mutation_epsilon=4.8/112)
-    assert plot.coloring_baseline_method(c)=='ICON-C'
+    assert plot.coloring_baseline_method(c)=='ICON'
     assert plot.coloring_baseline_method({**c,'classifier_type':'annealed-threshold','margin_mode':'zero'}) is None
     assert plot.coloring_baseline_method({**c,'margin_mode':'zero'}) is None
 
 
 def test_nas_ablation_matches_main_mutation_epsilon():
-    c=dict(algorithm='icon-c',problem='nasbench101',n=26,epistasis=5,budget=10000,
+    c=dict(algorithm='icon',problem='nasbench101',n=26,epistasis=5,budget=10000,
            classifier_type='pairwise',teacher_proposal='mutation',margin_mode='positive',
            teacher_mutation_epsilon=plot.NAS_MUTATION_EPS)
-    assert plot.grouped_ablation_method(c,'nasbench101','policy-components')=='ICON-C'
+    assert plot.grouped_ablation_method(c,'nasbench101','policy-components')=='ICON'
     assert plot.grouped_ablation_method({**c,'teacher_mutation_epsilon':.075},'nasbench101','policy-components') is None
 
 

@@ -318,7 +318,7 @@
       "baseline\\results\\nevergrad-vlpcma_qubo256-t5-puboi-i5-s8_20261226-100634-177013",
       "baseline\\results\\nevergrad-vlpcma_qubo256-t5-puboi-i5-s9_20261226-100729-869963"
     ],
-    "ICON-C": [
+    "ICON": [
       "runs\\icon-c-3c662b_qubo256-t5-puboi-i2-s0_20261225-033601-287023",
       "runs\\icon-c-3c662b_qubo256-t5-puboi-i2-s1_20261225-034814-006942",
       "runs\\icon-c-3c662b_qubo256-t5-puboi-i2-s2_20261225-040047-020338",

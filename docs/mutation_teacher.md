@@ -1,6 +1,6 @@
 # Mutation teacher for classifier CT-NLL
 
-The `sequential-ct-nll`, `icon-c` and `icon-g` algorithms can use a teacher
+The `sequential-ct-nll`, `icon` and `icon-g` algorithms can use a teacher
 panel made by mutating the **current evaluated population**. Set
 `--teacher-prior mutation`; the matching `--teacher-proposal mutation` is
 selected automatically. Both options must match if given explicitly.
@@ -50,7 +50,7 @@ Metrics include `teacher_reference_mass_min/max/ess` before marginalization;
 `teacher_selected_score_mean` still averages raw probabilities over uniformly
 weighted references, not references sampled according to global row mass.
 Config/metadata identify ICON-G; main benchmark plots include both variants.
-Use `--ablation normalization` to compare ICON-C with ICON-G.
+Use `--ablation conditioning` to compare ICON with ICON-G.
 
 ```powershell
 python -u main.py --algorithm icon-g --teacher-prior mutation --teacher-proposal mutation --teacher-mutation-eps 0.075 --margin-mode positive --problem qubo --n 128 --epistasis 5 --instance 1 --budget 10000 --dedup-evaluations off --device cuda:0 --seed 0
@@ -73,7 +73,7 @@ Training phases:
 - `sequential-ct-nll`: evaluate the fresh batch, update with PPO, draw the
   mutation panel from that batch, then update with classifier teacher NLL
   and the existing post-PPO prefix KL.
-- `icon-c`: evaluate the fresh batch, draw the mutation panel,
+- `icon`: evaluate the fresh batch, draw the mutation panel,
   then update with fresh PPO + teacher NLL + fresh-prefix KL in each step.
 
 The classifier is fitted on previous evaluated populations before the actor

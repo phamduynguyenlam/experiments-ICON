@@ -72,6 +72,10 @@ def test_max_sign_exact_budget_and_terminal_mirror(tmp_path,monkeypatch,capsys,f
     values = benchmark.evaluate(torch.as_tensor(np.array(solutions)))
     assert result['best']==pytest.approx(values.max().item())
     assert result['best']>0 and result['objective_evaluations']==5
+    assert int(rows[-1]['unique_solutions']) == 2
+    assert int(rows[-1]['duplicates']) == 3
+    assert float(rows[-1]['duplicate_rate']) == pytest.approx(.6)
+    assert float(rows[-1]['unique_solution_ratio']) == pytest.approx(.4)
     for solution,loss in observed:
         assert loss==pytest.approx(-benchmark.evaluate(torch.as_tensor(solution)[None]).item())
     assert len(observed)==(5 if family=='nevergrad' else 4)

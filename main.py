@@ -15,7 +15,7 @@ ACQUISITION_ALGORITHMS = ('acquisition-ppo','acquisition-nll')
 
 @dataclass
 class Config:
-    algorithm: str = 'icon-c'
+    algorithm: str = 'icon'
     problem: str = 'qubo'
     n: int = 128
     epistasis: int = 5
@@ -99,16 +99,18 @@ class Config:
     def __post_init__(self):
         if self.teacher_conditioning=='marginal':
             raise ValueError('Marginal Conditioning is deprecated and cannot be launched')
+        if self.algorithm == 'icon-c':
+            self.algorithm = 'icon'
         if self.algorithm=='classifier-ct-nll':
-            self.algorithm = 'icon-g' if self.teacher_conditioning=='global' else 'icon-c'
+            self.algorithm = 'icon-g' if self.teacher_conditioning=='global' else 'icon'
         required = 'global' if self.algorithm=='icon-g' else 'reference'
         if self.teacher_conditioning is not None and self.teacher_conditioning!=required:
-            raise ValueError('Algorithm and teacher-conditioning conflict; use icon-c or icon-g')
+            raise ValueError('Algorithm and teacher-conditioning conflict; use icon or icon-g')
         self.teacher_conditioning = required
 
         if self.sequential_nll_epochs is None:
             self.sequential_nll_epochs = self.ppo_epochs
-        compact = ('icon-c','icon-g','sequential-ct-nll',*ACQUISITION_ALGORITHMS)
+        compact = ('icon','icon-g','sequential-ct-nll',*ACQUISITION_ALGORITHMS)
         if self.hidden is None:
             self.hidden = 20 if self.algorithm in compact else 64
         if self.layers is None:
@@ -116,7 +118,7 @@ class Config:
         if self.instance is None:
             self.instance = '1' if self.problem=='qubo' and self.instance_source!='generated' else '0'
         if self.teacher_prior is None:
-            self.teacher_prior = ('mutation' if self.algorithm in ('icon-c','icon-g',*ACQUISITION_ALGORITHMS)
+            self.teacher_prior = ('mutation' if self.algorithm in ('icon','icon-g',*ACQUISITION_ALGORITHMS)
                                   else 'behavior')
         if self.teacher_mutation_eps is None:
             if self.teacher_prior=='mutation' or self.teacher_proposal=='mutation':
@@ -132,10 +134,10 @@ class Config:
         if self.teacher_proposal is None:
             self.teacher_proposal = 'mutation' if self.teacher_prior=='mutation' else 'behavior'
         if self.classifier_type is None:
-            self.classifier_type = ('pairwise' if self.algorithm in ('icon-c','icon-g','sequential-ct-nll',
+            self.classifier_type = ('pairwise' if self.algorithm in ('icon','icon-g','sequential-ct-nll',
                                                                      *ACQUISITION_ALGORITHMS) else 'threshold')
         if self.teacher_score_transform is None:
-            self.teacher_score_transform = 'exponential' if self.algorithm in ('icon-c','icon-g','sequential-ct-nll') else 'identity'
+            self.teacher_score_transform = 'exponential' if self.algorithm in ('icon','icon-g','sequential-ct-nll') else 'identity'
         if self.teacher_score_power is None:
             if self.teacher_score_transform=='exponential':
                 self.teacher_score_power = 5. if self.algorithm=='sequential-ct-nll' else 10.
@@ -164,7 +166,7 @@ class Config:
         if self.classifier_type!='batch-quantile' and self.classifier_quantile!=.8:
             raise ValueError('classifier-quantile only applies to batch-quantile')
         if self.teacher_conditioning=='global':
-            if (self.algorithm not in ('icon-c','icon-g') or self.classifier_type!='pairwise'
+            if (self.algorithm not in ('icon','icon-g') or self.classifier_type!='pairwise'
                     or self.teacher_mutation_scope!='shared' or self.teacher_score_transform!='exponential'
                     or self.teacher_prob_floor!=0 or self.teacher_prior!=self.teacher_proposal
                     or self.teacher_prior_temperature!=1):
@@ -241,7 +243,7 @@ class Config:
             raise ValueError('teacher-mutation-eps must be in [0, 1]')
         if mutation:
             if (self.teacher_prior!='mutation' or self.teacher_proposal!='mutation'
-                    or self.algorithm not in ('sequential-ct-nll','icon-c','icon-g',*ACQUISITION_ALGORITHMS)
+                    or self.algorithm not in ('sequential-ct-nll','icon','icon-g',*ACQUISITION_ALGORITHMS)
                     or self.classifier_type not in ('pairwise','history-max','history-mean','batch-mean','batch-quantile','annealed-threshold')
                     or self.algorithm=='sequential-ct-nll' and self.sequential_teacher!='classifier'
                     or self.teacher_perturb_candidates
@@ -261,8 +263,8 @@ class Config:
                 raise ValueError('Acquisition updates use signed ranks of true endpoint fitness')
         if self.algorithm=='sequential-ct-nll' and self.replay_coef<=0:
             raise ValueError('Sequential NLL requires positive replay-coef')
-        if self.algorithm in ('icon-c','icon-g') and self.teacher_warmup_actor!='fresh-ppo':
-            raise ValueError('ICON-C/ICON-G keep fresh PPO during classifier warmup')
+        if self.algorithm in ('icon','icon-g') and self.teacher_warmup_actor!='fresh-ppo':
+            raise ValueError('ICON/ICON-G keep fresh PPO during classifier warmup')
         if self.classifier_type=='pairwise' and self.classifier_signal!='fitness':
             raise ValueError('Pairwise classifier uses raw-fitness labels')
         if self.classifier_margin_schedule=='warmup-range' and self.transfer_delta:
@@ -294,7 +296,7 @@ class Config:
         if self.algorithm!='acquisition-nll':
             settings.pop('acquisition_nll_beta')
             settings.pop('acquisition_nll_reference_size')
-        if self.algorithm not in ('icon-c','icon-g','sequential-ct-nll'):
+        if self.algorithm not in ('icon','icon-g','sequential-ct-nll'):
             settings.pop('replay_coef')
         if self.teacher_proposal!='mixture':
             settings.pop('teacher_uniform_prob')
@@ -347,7 +349,7 @@ CHOICES = {
     'teacher_conditioning': ('reference','global'),
     'teacher_mutation_scope': ('shared','own-anchor'),
     'margin_mode': ('positive','zero','negative-after-fe'),
-    'algorithm': ('teacher-nll','icon-c','icon-g','classifier-ct-nll','sequential-ct-nll',*ACQUISITION_ALGORITHMS),
+    'algorithm': ('teacher-nll','icon','icon-c','icon-g','classifier-ct-nll','sequential-ct-nll',*ACQUISITION_ALGORITHMS),
     'acquisition_warmup_update': ('skip','train'),
     'dedup_evaluations': ('off','archive','reuse'),
     'sequential_teacher': ('classifier','empirical'),
@@ -374,8 +376,8 @@ def parser():
             continue
         kind = int if field.name in ('hidden','layers','sequential_nll_epochs') else float if field.name in ('teacher_score_power','teacher_prob_floor','teacher_prior_temperature','teacher_mutation_eps') else (
             str if field.default is None else type(field.default))
-        help_text = {'algorithm':'ICON-C (default), ICON-G, or a retained ablation; classifier-ct-nll is a legacy alias',
-                     'teacher_conditioning':'Legacy normalization selector; icon-c/icon-g select their mode automatically'}.get(field.name)
+        help_text = {'algorithm':'ICON (default), ICON-G, or a retained ablation; classifier-ct-nll is a legacy alias',
+                     'teacher_conditioning':'Legacy normalization selector; icon/icon-g select their mode automatically'}.get(field.name)
         cli.add_argument(flag,type=kind,default=field.default,choices=CHOICES.get(field.name),help=help_text)
     return cli
 

@@ -1,8 +1,8 @@
 # ICON
 
 ICON is a framework with two official variants sharing one training pipeline:
-**ICON-C** normalizes candidates separately for each reference; **ICON-G**
-normalizes jointly over all reference/candidate pairs. `--algorithm icon-c`
+**ICON** normalizes candidates separately for each reference; **ICON-G**
+normalizes jointly over all reference/candidate pairs. `--algorithm icon`
 is the default, and `--algorithm icon-g` selects global normalization.
 
 
@@ -13,7 +13,7 @@ sequential PPO then NLL, and evaluated teacher acquisition:
 ICON and VSD-AR share the [incremental AR sampler](docs/ar_sampler.md), enabled
 after CPU/CUDA equivalence checks and synchronized runtime benchmarks.
 
-- **ICON-C** fits fresh PPO and conditional NLL from a
+- **ICON** fits fresh PPO and conditional NLL from a
   classifier-weighted teacher panel. This is the default algorithm; it uses
   hidden 20, one layer, fixed natural order.
 - **ICON-G** uses global reference/candidate normalization with the same PPO/NLL pipeline.

@@ -10,8 +10,7 @@
     "nasbench101-n128-k0-baseline"
   ],
   "methods": {
-    "ICON-C": "#1465b3",
-    "ICON-G": "#0086c9",
+    "ICON": "#1465b3",
     "CMAL3": "#d95f02",
     "DiscreteLenglerOnePlusOne": "#a6761d",
     "DiscreteOnePlusOne": "#8c564b",
@@ -23,8 +22,7 @@
     "VSD": "#56B4E9"
   },
   "display_names": {
-    "ICON-C": "ICON-C",
-    "ICON-G": "ICON-G",
+    "ICON": "ICON",
     "CMAL3": "CMAL3",
     "DiscreteLenglerOnePlusOne": "Lengler (1+1)",
     "DiscreteOnePlusOne": "Discrete (1+1)",

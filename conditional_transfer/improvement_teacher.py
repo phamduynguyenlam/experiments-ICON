@@ -213,7 +213,7 @@ class SampledTeacherContext:
             log_score = tempered_prior_log_mass(log_score,proposal.to(log_score.dtype),config.teacher_prior_temperature)
             proposal = 0.
         credible =((logits>=0).any(1) if classifier.adaptive_margin and
-                    config.algorithm not in ('icon-c','icon-g','sequential-ct-nll',
+                    config.algorithm not in ('icon','icon-g','sequential-ct-nll',
                                              'acquisition-ppo','acquisition-nll') else None)
         if config.teacher_conditioning=='global':
             # Normalize over reference/candidate pairs before marginalizing references.

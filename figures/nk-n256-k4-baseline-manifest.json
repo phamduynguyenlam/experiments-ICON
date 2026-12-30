@@ -318,7 +318,7 @@
       "baseline\\results\\nevergrad-vlpcma_nk256-k4-catalog-i4-s8_20261226-123909-222318",
       "baseline\\results\\nevergrad-vlpcma_nk256-k4-catalog-i4-s9_20261226-124205-142536"
     ],
-    "ICON-C": [
+    "ICON": [
       "runs\\icon-c-065e98_nk256-k4-catalog-i2-s0_20261225-054359-417905",
       "runs\\icon-c-065e98_nk256-k4-catalog-i2-s1_20261225-055536-278612",
       "runs\\icon-c-065e98_nk256-k4-catalog-i2-s2_20261225-060725-055173",

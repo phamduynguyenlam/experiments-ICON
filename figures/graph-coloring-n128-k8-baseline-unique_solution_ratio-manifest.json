@@ -1,0 +1,22 @@
+{
+  "problem": "graph-coloring",
+  "n": 128,
+  "k": 8,
+  "metric": "unique_solution_ratio",
+  "mode": "baseline",
+  "runs_per_method": 10,
+  "methods": {
+    "ICON-C": [
+      "runs\\icon-c-09b8e8_coloring-miles250-n128-c8-i0-s0_20261226-023009-487644",
+      "runs\\icon-c-09b8e8_coloring-miles250-n128-c8-i0-s1_20261226-024152-254601",
+      "runs\\icon-c-09b8e8_coloring-miles250-n128-c8-i0-s2_20261226-025153-932183",
+      "runs\\icon-c-09b8e8_coloring-miles250-n128-c8-i0-s3_20261226-030021-490813",
+      "runs\\icon-c-09b8e8_coloring-miles250-n128-c8-i0-s4_20261226-030831-394251",
+      "runs\\icon-c-09b8e8_coloring-miles250-n128-c8-i0-s5_20261226-031735-519508",
+      "runs\\icon-c-09b8e8_coloring-miles250-n128-c8-i0-s6_20261226-032628-144129",
+      "runs\\icon-c-09b8e8_coloring-miles250-n128-c8-i0-s7_20261226-033518-277342",
+      "runs\\icon-c-09b8e8_coloring-miles250-n128-c8-i0-s8_20261226-034411-615439",
+      "runs\\icon-c-09b8e8_coloring-miles250-n128-c8-i0-s9_20261226-035302-589543"
+    ]
+  }
+}

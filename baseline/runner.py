@@ -8,6 +8,7 @@ import torch
 
 from benchmarks import make_benchmark
 from main import Config
+from utils.logging_utils import EvaluationCounter
 from .metrics import BaselineLog
 
 
@@ -42,10 +43,11 @@ def run(args, family='nevergrad'):
     results = []
     for instance in range(args.instance,args.instance+args.instances):
         settings = type(args)(**{**vars(args),'instance':instance})
-        config = Config(algorithm='icon-c',problem=args.problem,n=args.n,epistasis=args.epistasis,
+        config = Config(algorithm='icon',problem=args.problem,n=args.n,epistasis=args.epistasis,
                         instance=str(instance),instance_path=args.instance_path,seed=args.seed,
                         colors=getattr(args,'colors',4))
         benchmark = make_benchmark(config)
+        counter = EvaluationCounter(benchmark, args.budget, cache=False)
         sizes = tuple(getattr(benchmark,'action_sizes',None) or (benchmark.alphabet_size,)*args.n)
         if family=='nevergrad':
             if args.problem=='nasbench101':
@@ -65,22 +67,22 @@ def run(args, family='nevergrad'):
                     value = candidate.value
                     encoded = (np.concatenate((value['array1'],value['array2']))
                                if args.problem=='nasbench101' else np.asarray(value))
-                    fitness = float(benchmark.evaluate(torch.as_tensor(encoded).long().unsqueeze(0)).item())
+                    fitness = float(counter.evaluate(torch.as_tensor(encoded).long().unsqueeze(0)).item())
                     optimizer.tell(candidate,-fitness)
-                    logger.record([fitness])
+                    logger.record([fitness], counter.state())
                 else:
                     count = min(optimizer.lam,args.budget-logger.fe)
                     population,rewards = [],[]
                     for _ in range(count):
                         individual = optimizer.sampling()
                         encoded = individual.argmax(axis=1)
-                        fitness = float(benchmark.evaluate(torch.as_tensor(encoded).long().unsqueeze(0)).item())
+                        fitness = float(counter.evaluate(torch.as_tensor(encoded).long().unsqueeze(0)).item())
                         population.append(individual)
                         rewards.append(fitness)
                     # Preserve upstream full-generation updates; final partial population only consumes FE.
                     if count==optimizer.lam:
                         optimizer.update(np.asarray(population),-np.asarray(rewards))
-                    logger.record(rewards)
+                    logger.record(rewards, counter.state())
             results.append(logger.finish())
         finally:
             logger.close()

@@ -31,7 +31,7 @@ class ConditionalICON:
                            HistoryClassifierTeacher if config.classifier_type in ('history-max','history-mean','batch-mean','batch-quantile','annealed-threshold')
                            else ClassifierTeacher)
         action_sizes = self.policy.action_sizes or (alphabet_size,)*config.n
-        self.classifier = (None if (config.algorithm in ('icon-c','icon-g') and config.replay_coef==0)
+        self.classifier = (None if (config.algorithm in ('icon','icon-g') and config.replay_coef==0)
                            else classifier_type(config,action_sizes,device))
         self.population = self.generator_updates = 0
         self._rollout = self._behavior = None
@@ -153,7 +153,7 @@ class ConditionalICON:
         self.optimizer = torch.optim.Adam(self.policy.parameters(),lr=self.config.lr)
         # Archive state (replay buffer, margins, classifier) only receives the evaluated rows.
         trained = self._with_reused(X,rewards,latent,old)
-        if self.config.algorithm in ('icon-c','icon-g') and self.config.replay_coef==0:
+        if self.config.algorithm in ('icon','icon-g') and self.config.replay_coef==0:
             count,metrics = train_fresh_ppo(self.policy,self.optimizer,*trained,self.config)
             metrics.update(teacher_status='disabled',replay_enabled=False,
                            transfer_effective_coef=0.,transfer_valid_anchors=0,

@@ -12,7 +12,7 @@ from utils.mutation import default_mutation_epsilon
     ({'problem':'graph-coloring','n':95,'colors':7},4.8/(95*(1-1/7))),
     ({'problem':'nk3','n':128},4.8/(128*(1-1/3))),
 ])
-@pytest.mark.parametrize('algorithm',['icon-c','icon-g','sequential-ct-nll','acquisition-ppo','acquisition-nll'])
+@pytest.mark.parametrize('algorithm',['icon','icon-g','sequential-ct-nll','acquisition-ppo','acquisition-nll'])
 def test_default_uses_encoding_cardinalities(settings,expected,algorithm):
     c=Config(algorithm=algorithm,teacher_prior='mutation',**settings).validate()
     assert c.teacher_mutation_eps==pytest.approx(expected)

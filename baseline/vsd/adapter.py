@@ -47,7 +47,7 @@ def run(args):
             size=min(args.initial_samples,args.budget)
             X=torch.stack([torch.randint(int(card),(size,),device=args.device) for card in sizes],1)
             y=counter.evaluate(X).cpu()
-            logger.record(y.tolist())
+            logger.record(y.tolist(), counter.state())
             prior_count=[0]
             prior_seconds=0.
             if args.prior_type=='uniform':
@@ -78,14 +78,15 @@ def run(args):
                     callback=lambda i,*_:updates.__setitem__(0,i+1))
                 search_seconds=perf_counter()-start
                 values=counter.evaluate(candidates).cpu()
-                logger.record(values.tolist())
+                evaluation_state = counter.state()
+                logger.record(values.tolist(), evaluation_state)
                 X=torch.cat((X,candidates.detach()))
                 y=torch.cat((y,values))
                 writer.writerow(dict(fe=counter.queries,threshold=tau,percentile=threshold.percentile,
                     prior_steps=prior_count[0],cpe_steps=count[0],search_steps=updates[0],
                     prior_seconds=prior_seconds,
                     classifier_seconds=cpe_seconds,search_seconds=search_seconds,
-                    duplicate_rate=counter.state()['duplicate_rate'],additional_draws=0))
+                    duplicate_rate=evaluation_state['duplicate_rate'],additional_draws=0))
                 stream.flush()
             return logger.finish()
     finally:
