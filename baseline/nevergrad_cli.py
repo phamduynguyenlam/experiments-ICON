@@ -12,7 +12,7 @@ def parser():
     cli.add_argument('--instance',type=int,default=None)
     cli.add_argument('--instances',type=int,default=1,help='Consecutive instances; budget applies to each')
     cli.add_argument('--budget',type=int,default=10000)
-    cli.add_argument('--log-every',type=int,default=100,help='Record every N FE and at final FE')
+    cli.add_argument('--log-every',type=int,default=10,help='Print every N FE and at final FE (default: 10); CSV records every evaluation batch')
     cli.add_argument('--seed',type=int,default=0)
     cli.add_argument('--instance-path',default=None,help='Exact file or catalog directory override, as in main.py')
     cli.add_argument('--out',default=None,help='Exact output directory override (one instance only)')

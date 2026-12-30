@@ -60,3 +60,18 @@ def test_component_plot_skips_incomplete_method_without_reducing_others():
     selected=select_ablation(runs,'qubo','policy-components')
     assert len(selected)==50
     assert {r['config']['_plot_method'] for r in selected}=={'ICON'}
+
+
+def test_conditioning_labels_separate_percentiles():
+    from plot import grouped_ablation_method, PLOT_COLORS, ABLATION_GROUPS
+    for kind, field, values, template in (
+        ('annealed-threshold','classifier_percentile_end',(.90,.95),'Annealed threshold (end={:.2f})'),
+        ('batch-quantile','classifier_quantile',(.5,.8),'Batch quantile (q={:.2f})')):
+        labels=[]
+        for value in values:
+            config=run(0,classifier_type=kind,**{field:value})['config']
+            label=grouped_ablation_method(config,'qubo','conditioning')
+            assert label==template.format(value)
+            assert label in PLOT_COLORS and label in ABLATION_GROUPS['conditioning']
+            labels.append(label)
+        assert labels[0]!=labels[1]

@@ -245,6 +245,12 @@ PLOT_COLORS = {'ICON':'#1465b3','Margin 0':'#d95f02','Batch mean':'#7570b3',
                   'NGOpt':'#1b9e77','RF1MetaModelLogNormal':'#e7298a',
                   'MIMIC':'#d62728','LPCMA':'#555555','VLPCMA':'#7c3aed',
                   'VSD':'#56B4E9'}
+PLOT_COLORS.update({
+    'Annealed threshold (end=0.90)': '#a65628',
+    'Annealed threshold (end=0.95)': '#e7298a',
+    'Batch quantile (q=0.50)': '#66a61e',
+    'Batch quantile (q=0.80)': '#e6ab02',
+})
 
 
 def curve_color(config):
@@ -520,7 +526,9 @@ def select_qubo_50(runs):
 
 
 ABLATION_GROUPS = {
-    'conditioning': ('ICON','ICON-G','Batch mean','Batch quantile','Annealed threshold'),
+    'conditioning': ('ICON','ICON-G','Batch mean',
+                     'Batch quantile (q=0.50)','Batch quantile (q=0.80)',
+                     'Annealed threshold (end=0.90)','Annealed threshold (end=0.95)'),
     'policy-components': ('ICON','ICON w/o PPO','ICON w/o NLL','ICON w/o Mutation','Acquisition-PPO','Acquisition-NLL'),
     'combined': ('ICON','Batch mean','Batch quantile','Acquisition-PPO','Acquisition-NLL','PPO only'),
     'margin': ('ICON','Margin 0'),
@@ -558,11 +566,14 @@ def grouped_ablation_method(config, panel, group):
         if kind == 'pairwise' and margin == 'positive' and variant in ('icon','icon-g'):
             return variant.upper()
         if variant == 'icon' and kind == 'annealed-threshold':
-            return 'Annealed threshold'
+            end = config.get('classifier_percentile_end', .95)
+            if config.get('classifier_percentile_start', .5) == .5 and end in (.90, .95):
+                return f'Annealed threshold (end={end:.2f})'
+            return None
         if variant == 'icon' and kind == 'batch-mean':
             return 'Batch mean'
-        if variant == 'icon' and kind == 'batch-quantile' and config.get('classifier_quantile') == .8:
-            return 'Batch quantile'
+        if variant == 'icon' and kind == 'batch-quantile' and config.get('classifier_quantile') in (.5, .8):
+            return f'Batch quantile (q={config["classifier_quantile"]:.2f})'
         return None
     if algorithm in ('acquisition-ppo','acquisition-nll'):
         if proposal == 'mutation' and kind == 'pairwise' and margin == 'positive' and ppo == 1 and nll == 1 and config.get('teacher_score_transform') == 'exponential' and config.get('teacher_score_power') == 10:
@@ -809,6 +820,8 @@ def curves(runs, table, x, y, out, prefix, bootstrap_samples, *, show=False, y_m
         style = dict(label=labels_by_method[label],linewidth=1.5,
                      color=curve_color(selected[0]['config']),
                      linestyle='-')
+        if labels_by_method[label] == 'ICON':
+            style.update(zorder=10, linewidth=2.2)
         line,=ax.step(grid,center,where='post',**style)
         if uncertainty:
             ax.fill_between(grid,low,high,step='post',color=line.get_color(),alpha=.17,linewidth=0)

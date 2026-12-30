@@ -4,6 +4,7 @@
   "k": 5,
   "metric": "unique_solution_ratio",
   "mode": "baseline",
+  "mean_reward_aggregation": null,
   "runs_per_method": 50,
   "methods": {
     "CMAL3": [

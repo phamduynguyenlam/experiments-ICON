@@ -4,9 +4,10 @@
   "k": 5,
   "metric": "best",
   "mode": "conditioning",
+  "mean_reward_aggregation": null,
   "runs_per_method": 50,
   "methods": {
-    "ICON-C": [
+    "ICON": [
       "runs\\icon-classifier-ct-nll-dbfa0e_qubo128-t5-puboi-i1-s0_20261216-014821-702664",
       "runs\\icon-classifier-ct-nll-dbfa0e_qubo128-t5-puboi-i1-s1_20261216-015354-919242",
       "runs\\icon-classifier-ct-nll-dbfa0e_qubo128-t5-puboi-i1-s2_20261216-015922-254307",
@@ -162,7 +163,7 @@
       "runs\\icon-classifier-ct-nll-0f0c86_qubo128-t5-puboi-i5-s8_20261218-041420-740889",
       "runs\\icon-classifier-ct-nll-0f0c86_qubo128-t5-puboi-i5-s9_20261218-041933-082417"
     ],
-    "Annealed threshold": [
+    "Annealed threshold (end=0.95)": [
       "runs\\icon-c-fd2a40_qubo128-t5-puboi-i1-s0_20261226-225915-667029",
       "runs\\icon-c-fd2a40_qubo128-t5-puboi-i1-s1_20261226-230730-864482",
       "runs\\icon-c-fd2a40_qubo128-t5-puboi-i1-s2_20261226-231521-172571",

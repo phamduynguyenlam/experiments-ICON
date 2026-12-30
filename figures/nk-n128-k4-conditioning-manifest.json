@@ -4,9 +4,10 @@
   "k": 4,
   "metric": "best",
   "mode": "conditioning",
+  "mean_reward_aggregation": null,
   "runs_per_method": 50,
   "methods": {
-    "ICON-C": [
+    "ICON": [
       "runs\\icon-classifier-ct-nll-f20329_nk128-k4-catalog-i1-s0_20261216-112229-358873",
       "runs\\icon-classifier-ct-nll-f20329_nk128-k4-catalog-i1-s1_20261216-112827-504946",
       "runs\\icon-classifier-ct-nll-f20329_nk128-k4-catalog-i1-s2_20261216-113420-334450",
