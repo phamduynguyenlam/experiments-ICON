@@ -1,0 +1,21 @@
+{
+  "fe": 10000,
+  "best": -4.0,
+  "mean_reward": -6.0,
+  "objective_evaluations": 10000,
+  "step": 10000,
+  "elapsed": 52.379702599952,
+  "unique_solutions": 9767,
+  "duplicates": 233,
+  "duplicate_rate": 0.0233,
+  "unique_solution_ratio": 0.9767,
+  "population_best_hamming_mean": 28.0,
+  "best_by_fe": {
+    "1000": -5.0,
+    "2000": -5.0,
+    "5000": -5.0,
+    "10000": -4.0
+  },
+  "out": "D:\\NguyenLam\\ICON\\baseline\\results\\nevergrad-discreteoneplusone_coloring-miles250-n128-c8-i0-s0_20261231-012103-349196",
+  "score_direction": "max"
+}

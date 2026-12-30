@@ -1,0 +1,21 @@
+{
+  "fe": 10000,
+  "best": -1.0,
+  "mean_reward": -2.0,
+  "objective_evaluations": 10000,
+  "step": 10000,
+  "elapsed": 63.67288750014268,
+  "unique_solutions": 9652,
+  "duplicates": 348,
+  "duplicate_rate": 0.0348,
+  "unique_solution_ratio": 0.9652,
+  "population_best_hamming_mean": 37.0,
+  "best_by_fe": {
+    "1000": -2.0,
+    "2000": -2.0,
+    "5000": -2.0,
+    "10000": -1.0
+  },
+  "out": "D:\\NguyenLam\\ICON\\baseline\\results\\nevergrad-rf1metamodellognormal_coloring-miles250-n128-c8-i0-s6_20261231-020616-623321",
+  "score_direction": "max"
+}

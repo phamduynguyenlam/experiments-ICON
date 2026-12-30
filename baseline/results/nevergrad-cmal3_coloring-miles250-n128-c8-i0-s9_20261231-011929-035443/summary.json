@@ -1,0 +1,21 @@
+{
+  "fe": 10000,
+  "best": -7.0,
+  "mean_reward": -11.0,
+  "objective_evaluations": 10000,
+  "step": 10000,
+  "elapsed": 83.53573500015773,
+  "unique_solutions": 9826,
+  "duplicates": 174,
+  "duplicate_rate": 0.0174,
+  "unique_solution_ratio": 0.9826,
+  "population_best_hamming_mean": 7.0,
+  "best_by_fe": {
+    "1000": -21.0,
+    "2000": -21.0,
+    "5000": -12.0,
+    "10000": -7.0
+  },
+  "out": "D:\\NguyenLam\\ICON\\baseline\\results\\nevergrad-cmal3_coloring-miles250-n128-c8-i0-s9_20261231-011929-035443",
+  "score_direction": "max"
+}

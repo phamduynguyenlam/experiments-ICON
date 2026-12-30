@@ -1,0 +1,21 @@
+{
+  "fe": 10000,
+  "best": -3.0,
+  "mean_reward": -5.0,
+  "objective_evaluations": 10000,
+  "step": 10000,
+  "elapsed": 76.25674870004877,
+  "unique_solutions": 9858,
+  "duplicates": 142,
+  "duplicate_rate": 0.0142,
+  "unique_solution_ratio": 0.9858,
+  "population_best_hamming_mean": 19.0,
+  "best_by_fe": {
+    "1000": -4.0,
+    "2000": -4.0,
+    "5000": -3.0,
+    "10000": -3.0
+  },
+  "out": "D:\\NguyenLam\\ICON\\baseline\\results\\nevergrad-doublefastgadiscreteoneplusone_coloring-miles250-n128-c8-i0-s1_20261231-013317-771576",
+  "score_direction": "max"
+}

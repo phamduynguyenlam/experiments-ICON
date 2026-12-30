@@ -1,0 +1,21 @@
+{
+  "fe": 10000,
+  "best": -2.0,
+  "mean_reward": -3.0,
+  "objective_evaluations": 10000,
+  "step": 10000,
+  "elapsed": 68.7248832997866,
+  "unique_solutions": 9745,
+  "duplicates": 255,
+  "duplicate_rate": 0.0255,
+  "unique_solution_ratio": 0.9745,
+  "population_best_hamming_mean": 8.0,
+  "best_by_fe": {
+    "1000": -5.0,
+    "2000": -4.0,
+    "5000": -3.0,
+    "10000": -2.0
+  },
+  "out": "D:\\NguyenLam\\ICON\\baseline\\results\\nevergrad-ngopt_coloring-miles250-n128-c8-i0-s3_20261231-015031-766924",
+  "score_direction": "max"
+}
