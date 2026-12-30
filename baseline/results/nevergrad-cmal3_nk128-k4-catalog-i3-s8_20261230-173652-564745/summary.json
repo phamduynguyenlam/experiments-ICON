@@ -1,0 +1,21 @@
+{
+  "fe": 10000,
+  "best": 0.7364411354064941,
+  "mean_reward": 0.7245774269104004,
+  "objective_evaluations": 10000,
+  "step": 10000,
+  "elapsed": 22.60171670001,
+  "unique_solutions": 7173,
+  "duplicates": 2827,
+  "duplicate_rate": 0.2827,
+  "unique_solution_ratio": 0.7173,
+  "population_best_hamming_mean": 2.0,
+  "best_by_fe": {
+    "1000": 0.700790524482727,
+    "2000": 0.700790524482727,
+    "5000": 0.7135472893714905,
+    "10000": 0.7364411354064941
+  },
+  "out": "D:\\NguyenLam\\ICON\\baseline\\results\\nevergrad-cmal3_nk128-k4-catalog-i3-s8_20261230-173652-564745",
+  "score_direction": "max"
+}

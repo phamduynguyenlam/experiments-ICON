@@ -1,0 +1,21 @@
+{
+  "fe": 10000,
+  "best": 0.6418618559837341,
+  "mean_reward": 0.5333228707313538,
+  "objective_evaluations": 10000,
+  "step": 10000,
+  "elapsed": 21.353068199940026,
+  "unique_solutions": 10000,
+  "duplicates": 0,
+  "duplicate_rate": 0.0,
+  "unique_solution_ratio": 1.0,
+  "population_best_hamming_mean": 52.0,
+  "best_by_fe": {
+    "1000": 0.5918917059898376,
+    "2000": 0.6028316020965576,
+    "5000": 0.6418618559837341,
+    "10000": 0.6418618559837341
+  },
+  "out": "D:\\NguyenLam\\ICON\\baseline\\results\\nevergrad-vlpcma_nk128-k4-catalog-i2-s0_20261230-185603-053999",
+  "score_direction": "max"
+}

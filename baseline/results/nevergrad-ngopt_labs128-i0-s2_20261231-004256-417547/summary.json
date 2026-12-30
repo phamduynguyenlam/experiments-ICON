@@ -1,0 +1,21 @@
+{
+  "fe": 10000,
+  "best": 4.162601626016261,
+  "mean_reward": 3.4420168067226893,
+  "objective_evaluations": 10000,
+  "step": 10000,
+  "elapsed": 32.729576600017026,
+  "unique_solutions": 5334,
+  "duplicates": 4666,
+  "duplicate_rate": 0.4666,
+  "unique_solution_ratio": 0.5334,
+  "population_best_hamming_mean": 1.0,
+  "best_by_fe": {
+    "1000": 3.1556240369799693,
+    "2000": 3.5128644939965694,
+    "5000": 4.162601626016261,
+    "10000": 4.162601626016261
+  },
+  "out": "D:\\NguyenLam\\ICON\\baseline\\results\\nevergrad-ngopt_labs128-i0-s2_20261231-004256-417547",
+  "score_direction": "max"
+}

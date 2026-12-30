@@ -1,0 +1,21 @@
+{
+  "fe": 10000,
+  "best": 0.7425241470336914,
+  "mean_reward": 0.5207321047782898,
+  "objective_evaluations": 10000,
+  "step": 10000,
+  "elapsed": 22.867764899972826,
+  "unique_solutions": 8501,
+  "duplicates": 1499,
+  "duplicate_rate": 0.1499,
+  "unique_solution_ratio": 0.8501,
+  "population_best_hamming_mean": 30.0,
+  "best_by_fe": {
+    "1000": 0.6569747924804688,
+    "2000": 0.6873851418495178,
+    "5000": 0.7320694923400879,
+    "10000": 0.7425241470336914
+  },
+  "out": "D:\\NguyenLam\\ICON\\baseline\\results\\nevergrad-doublefastgadiscreteoneplusone_nk128-k4-catalog-i1-s8_20261230-181218-042155",
+  "score_direction": "max"
+}

@@ -1,0 +1,21 @@
+{
+  "fe": 10000,
+  "best": 0.7189620733261108,
+  "mean_reward": 0.7046123743057251,
+  "objective_evaluations": 10000,
+  "step": 10000,
+  "elapsed": 13.168482000008225,
+  "unique_solutions": 6251,
+  "duplicates": 3749,
+  "duplicate_rate": 0.3749,
+  "unique_solution_ratio": 0.6251,
+  "population_best_hamming_mean": 3.0,
+  "best_by_fe": {
+    "1000": 0.6127761006355286,
+    "2000": 0.6591982245445251,
+    "5000": 0.7122586369514465,
+    "10000": 0.7189620733261108
+  },
+  "out": "D:\\NguyenLam\\ICON\\baseline\\results\\nevergrad-discreteoneplusone_nk128-k4-catalog-i1-s1_20261230-174105-203298",
+  "score_direction": "max"
+}

@@ -1,0 +1,21 @@
+{
+  "fe": 10000,
+  "best": 0.7580944299697876,
+  "mean_reward": 0.7399743258953094,
+  "objective_evaluations": 10000,
+  "step": 991,
+  "elapsed": 265.7305475999601,
+  "unique_solutions": 9993,
+  "duplicates": 7,
+  "duplicate_rate": 0.0007,
+  "unique_solution_ratio": 0.9993,
+  "population_best_hamming_mean": 4.2,
+  "best_by_fe": {
+    "1000": 0.594497799873352,
+    "2000": 0.6138677597045898,
+    "5000": 0.6930655241012573,
+    "10000": 0.7580944299697876
+  },
+  "out": "D:\\NguyenLam\\ICON\\baseline\\results\\vsd-vsd_nk128-k4-catalog-i2-s6_20261230-202549-979738",
+  "score_direction": "max"
+}
