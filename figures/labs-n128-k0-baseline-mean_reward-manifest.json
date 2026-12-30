@@ -1,0 +1,107 @@
+{
+  "problem": "labs",
+  "n": 128,
+  "k": 0,
+  "metric": "mean_reward",
+  "mode": "baseline",
+  "mean_reward_aggregation": "Nevergrad: nonoverlapping complete blocks of 10 evaluated solutions; other methods: logged evaluation batch mean",
+  "runs_per_method": 10,
+  "methods": {
+    "CMAL3": [
+      "baseline\\results\\nevergrad-cmal3_labs128-i0-s0_20261225-174343-555272",
+      "baseline\\results\\nevergrad-cmal3_labs128-i0-s1_20261225-191904-094553",
+      "baseline\\results\\nevergrad-cmal3_labs128-i0-s2_20261225-191932-988245",
+      "baseline\\results\\nevergrad-cmal3_labs128-i0-s3_20261225-192001-874595",
+      "baseline\\results\\nevergrad-cmal3_labs128-i0-s4_20261225-192030-874130",
+      "baseline\\results\\nevergrad-cmal3_labs128-i0-s5_20261225-192059-313558",
+      "baseline\\results\\nevergrad-cmal3_labs128-i0-s6_20261225-192127-741775",
+      "baseline\\results\\nevergrad-cmal3_labs128-i0-s7_20261225-192156-610164",
+      "baseline\\results\\nevergrad-cmal3_labs128-i0-s8_20261225-192225-485429",
+      "baseline\\results\\nevergrad-cmal3_labs128-i0-s9_20261225-192253-724240"
+    ],
+    "DiscreteLenglerOnePlusOne": [
+      "baseline\\results\\nevergrad-discretelengleroneplusone_labs128-i0-s0_20261225-174234-973724",
+      "baseline\\results\\nevergrad-discretelengleroneplusone_labs128-i0-s1_20261226-011057-957846",
+      "baseline\\results\\nevergrad-discretelengleroneplusone_labs128-i0-s2_20261226-011203-627108",
+      "baseline\\results\\nevergrad-discretelengleroneplusone_labs128-i0-s3_20261226-011230-804132",
+      "baseline\\results\\nevergrad-discretelengleroneplusone_labs128-i0-s4_20261226-011258-120304",
+      "baseline\\results\\nevergrad-discretelengleroneplusone_labs128-i0-s5_20261226-011403-092698",
+      "baseline\\results\\nevergrad-discretelengleroneplusone_labs128-i0-s6_20261226-011513-053526",
+      "baseline\\results\\nevergrad-discretelengleroneplusone_labs128-i0-s7_20261226-011624-073233",
+      "baseline\\results\\nevergrad-discretelengleroneplusone_labs128-i0-s8_20261226-011736-206059",
+      "baseline\\results\\nevergrad-discretelengleroneplusone_labs128-i0-s9_20261226-011834-748328"
+    ],
+    "DiscreteOnePlusOne": [
+      "baseline\\results\\nevergrad-discreteoneplusone_labs128-i0-s0_20261225-194409-178504",
+      "baseline\\results\\nevergrad-discreteoneplusone_labs128-i0-s1_20261225-185804-016745",
+      "baseline\\results\\nevergrad-discreteoneplusone_labs128-i0-s2_20261225-185821-974339",
+      "baseline\\results\\nevergrad-discreteoneplusone_labs128-i0-s3_20261225-185839-756318",
+      "baseline\\results\\nevergrad-discreteoneplusone_labs128-i0-s4_20261225-185857-704169",
+      "baseline\\results\\nevergrad-discreteoneplusone_labs128-i0-s5_20261225-185915-599830",
+      "baseline\\results\\nevergrad-discreteoneplusone_labs128-i0-s6_20261225-185933-532737",
+      "baseline\\results\\nevergrad-discreteoneplusone_labs128-i0-s7_20261225-185951-526611",
+      "baseline\\results\\nevergrad-discreteoneplusone_labs128-i0-s8_20261225-190009-223082",
+      "baseline\\results\\nevergrad-discreteoneplusone_labs128-i0-s9_20261225-190027-098122"
+    ],
+    "DoubleFastGADiscreteOnePlusOne": [
+      "baseline\\results\\nevergrad-doublefastgadiscreteoneplusone_labs128-i0-s0_20261225-194428-802813",
+      "baseline\\results\\nevergrad-doublefastgadiscreteoneplusone_labs128-i0-s1_20261225-191137-011727",
+      "baseline\\results\\nevergrad-doublefastgadiscreteoneplusone_labs128-i0-s2_20261225-191157-250672",
+      "baseline\\results\\nevergrad-doublefastgadiscreteoneplusone_labs128-i0-s3_20261225-191217-796166",
+      "baseline\\results\\nevergrad-doublefastgadiscreteoneplusone_labs128-i0-s4_20261225-191237-908669",
+      "baseline\\results\\nevergrad-doublefastgadiscreteoneplusone_labs128-i0-s5_20261225-191257-982745",
+      "baseline\\results\\nevergrad-doublefastgadiscreteoneplusone_labs128-i0-s6_20261225-191318-399771",
+      "baseline\\results\\nevergrad-doublefastgadiscreteoneplusone_labs128-i0-s7_20261225-191338-859818",
+      "baseline\\results\\nevergrad-doublefastgadiscreteoneplusone_labs128-i0-s8_20261225-191359-202324",
+      "baseline\\results\\nevergrad-doublefastgadiscreteoneplusone_labs128-i0-s9_20261225-191419-874414"
+    ],
+    "NGOpt": [
+      "baseline\\results\\nevergrad-ngopt_labs128-i0-s0_20261225-174215-264893",
+      "baseline\\results\\nevergrad-ngopt_labs128-i0-s1_20261225-192941-534016",
+      "baseline\\results\\nevergrad-ngopt_labs128-i0-s2_20261225-193003-162296",
+      "baseline\\results\\nevergrad-ngopt_labs128-i0-s3_20261225-193025-039495",
+      "baseline\\results\\nevergrad-ngopt_labs128-i0-s4_20261225-193046-705839",
+      "baseline\\results\\nevergrad-ngopt_labs128-i0-s5_20261225-193108-685963",
+      "baseline\\results\\nevergrad-ngopt_labs128-i0-s6_20261225-193130-626144",
+      "baseline\\results\\nevergrad-ngopt_labs128-i0-s7_20261225-193152-356548",
+      "baseline\\results\\nevergrad-ngopt_labs128-i0-s8_20261225-193214-062779",
+      "baseline\\results\\nevergrad-ngopt_labs128-i0-s9_20261225-193236-223110"
+    ],
+    "RF1MetaModelLogNormal": [
+      "baseline\\results\\nevergrad-rf1metamodellognormal_labs128-i0-s0_20261225-174251-620595",
+      "baseline\\results\\nevergrad-rf1metamodellognormal_labs128-i0-s1_20261225-193751-320428",
+      "baseline\\results\\nevergrad-rf1metamodellognormal_labs128-i0-s2_20261225-193820-222975",
+      "baseline\\results\\nevergrad-rf1metamodellognormal_labs128-i0-s3_20261225-193849-159128",
+      "baseline\\results\\nevergrad-rf1metamodellognormal_labs128-i0-s4_20261225-193917-147617",
+      "baseline\\results\\nevergrad-rf1metamodellognormal_labs128-i0-s5_20261225-193945-204495",
+      "baseline\\results\\nevergrad-rf1metamodellognormal_labs128-i0-s6_20261225-194014-110155",
+      "baseline\\results\\nevergrad-rf1metamodellognormal_labs128-i0-s7_20261225-194042-734920",
+      "baseline\\results\\nevergrad-rf1metamodellognormal_labs128-i0-s8_20261225-194110-878753",
+      "baseline\\results\\nevergrad-rf1metamodellognormal_labs128-i0-s9_20261225-194138-995950"
+    ],
+    "VLPCMA": [
+      "baseline\\results\\nevergrad-vlpcma_labs128-i0-s0_20261226-084746-172584",
+      "baseline\\results\\nevergrad-vlpcma_labs128-i0-s1_20261226-084813-811322",
+      "baseline\\results\\nevergrad-vlpcma_labs128-i0-s2_20261226-084841-418258",
+      "baseline\\results\\nevergrad-vlpcma_labs128-i0-s3_20261226-084909-109967",
+      "baseline\\results\\nevergrad-vlpcma_labs128-i0-s4_20261226-084937-335907",
+      "baseline\\results\\nevergrad-vlpcma_labs128-i0-s5_20261226-085005-379036",
+      "baseline\\results\\nevergrad-vlpcma_labs128-i0-s6_20261226-085033-846465",
+      "baseline\\results\\nevergrad-vlpcma_labs128-i0-s7_20261226-085101-495168",
+      "baseline\\results\\nevergrad-vlpcma_labs128-i0-s8_20261226-085129-143317",
+      "baseline\\results\\nevergrad-vlpcma_labs128-i0-s9_20261226-085157-050540"
+    ],
+    "ICON": [
+      "runs\\icon-c-64d35a_labs128-i0-s0_20261225-184519-449998",
+      "runs\\icon-c-64d35a_labs128-i0-s1_20261225-185752-770745",
+      "runs\\icon-c-64d35a_labs128-i0-s2_20261225-190405-010272",
+      "runs\\icon-c-64d35a_labs128-i0-s3_20261225-191017-720369",
+      "runs\\icon-c-64d35a_labs128-i0-s4_20261225-191634-462670",
+      "runs\\icon-c-64d35a_labs128-i0-s5_20261225-192253-827911",
+      "runs\\icon-c-64d35a_labs128-i0-s6_20261225-192910-419901",
+      "runs\\icon-c-64d35a_labs128-i0-s7_20261225-193527-087543",
+      "runs\\icon-c-64d35a_labs128-i0-s8_20261225-194148-843235",
+      "runs\\icon-c-64d35a_labs128-i0-s9_20261225-194755-016180"
+    ]
+  }
+}

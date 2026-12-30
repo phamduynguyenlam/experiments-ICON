@@ -1,0 +1,119 @@
+{
+  "problem": "nasbench101",
+  "n": 26,
+  "k": 0,
+  "metric": "mean_reward",
+  "mode": "baseline",
+  "mean_reward_aggregation": "Nevergrad: nonoverlapping complete blocks of 10 evaluated solutions; other methods: logged evaluation batch mean",
+  "runs_per_method": 10,
+  "methods": {
+    "MIMIC": [
+      "baseline\\results\\eda-mimic_nasbench101-cifar10-e108-i0-s0_20261217-173723-141121",
+      "baseline\\results\\eda-mimic_nasbench101-cifar10-e108-i0-s1_20261217-173821-374321",
+      "baseline\\results\\eda-mimic_nasbench101-cifar10-e108-i0-s2_20261217-173919-621076",
+      "baseline\\results\\eda-mimic_nasbench101-cifar10-e108-i0-s3_20261217-174017-442985",
+      "baseline\\results\\eda-mimic_nasbench101-cifar10-e108-i0-s4_20261217-174117-883871",
+      "baseline\\results\\eda-mimic_nasbench101-cifar10-e108-i0-s5_20261217-174215-846635",
+      "baseline\\results\\eda-mimic_nasbench101-cifar10-e108-i0-s6_20261217-174314-400771",
+      "baseline\\results\\eda-mimic_nasbench101-cifar10-e108-i0-s7_20261217-174412-965130",
+      "baseline\\results\\eda-mimic_nasbench101-cifar10-e108-i0-s8_20261217-174512-267650",
+      "baseline\\results\\eda-mimic_nasbench101-cifar10-e108-i0-s9_20261217-174609-742999"
+    ],
+    "CMAL3": [
+      "baseline\\results\\nevergrad-cmal3_nasbench101-cifar10-e108-i0-s0_20261215-010100-862254",
+      "baseline\\results\\nevergrad-cmal3_nasbench101-cifar10-e108-i0-s1_20261215-010124-599492",
+      "baseline\\results\\nevergrad-cmal3_nasbench101-cifar10-e108-i0-s2_20261215-010147-945833",
+      "baseline\\results\\nevergrad-cmal3_nasbench101-cifar10-e108-i0-s3_20261215-010211-088587",
+      "baseline\\results\\nevergrad-cmal3_nasbench101-cifar10-e108-i0-s4_20261215-010234-464137",
+      "baseline\\results\\nevergrad-cmal3_nasbench101-cifar10-e108-i0-s5_20261215-010257-969905",
+      "baseline\\results\\nevergrad-cmal3_nasbench101-cifar10-e108-i0-s6_20261215-010321-385885",
+      "baseline\\results\\nevergrad-cmal3_nasbench101-cifar10-e108-i0-s7_20261215-010344-001822",
+      "baseline\\results\\nevergrad-cmal3_nasbench101-cifar10-e108-i0-s8_20261215-010407-311999",
+      "baseline\\results\\nevergrad-cmal3_nasbench101-cifar10-e108-i0-s9_20261215-010429-720320"
+    ],
+    "DiscreteOnePlusOne": [
+      "baseline\\results\\nevergrad-discreteoneplusone_nasbench101-cifar10-e108-i0-s0_20261226-013703-712926",
+      "baseline\\results\\nevergrad-discreteoneplusone_nasbench101-cifar10-e108-i0-s1_20261226-013729-162684",
+      "baseline\\results\\nevergrad-discreteoneplusone_nasbench101-cifar10-e108-i0-s2_20261226-013755-864770",
+      "baseline\\results\\nevergrad-discreteoneplusone_nasbench101-cifar10-e108-i0-s3_20261226-013821-598475",
+      "baseline\\results\\nevergrad-discreteoneplusone_nasbench101-cifar10-e108-i0-s4_20261226-013846-967545",
+      "baseline\\results\\nevergrad-discreteoneplusone_nasbench101-cifar10-e108-i0-s5_20261226-013912-454377",
+      "baseline\\results\\nevergrad-discreteoneplusone_nasbench101-cifar10-e108-i0-s6_20261226-013937-704638",
+      "baseline\\results\\nevergrad-discreteoneplusone_nasbench101-cifar10-e108-i0-s7_20261226-014002-623544",
+      "baseline\\results\\nevergrad-discreteoneplusone_nasbench101-cifar10-e108-i0-s8_20261226-014028-292717",
+      "baseline\\results\\nevergrad-discreteoneplusone_nasbench101-cifar10-e108-i0-s9_20261226-014054-698152"
+    ],
+    "DoubleFastGADiscreteOnePlusOne": [
+      "baseline\\results\\nevergrad-doublefastgadiscreteoneplusone_nasbench101-cifar10-e108-i0-s0_20261226-043519-131312",
+      "baseline\\results\\nevergrad-doublefastgadiscreteoneplusone_nasbench101-cifar10-e108-i0-s1_20261226-043536-312259",
+      "baseline\\results\\nevergrad-doublefastgadiscreteoneplusone_nasbench101-cifar10-e108-i0-s2_20261226-043553-067984",
+      "baseline\\results\\nevergrad-doublefastgadiscreteoneplusone_nasbench101-cifar10-e108-i0-s3_20261226-043610-142429",
+      "baseline\\results\\nevergrad-doublefastgadiscreteoneplusone_nasbench101-cifar10-e108-i0-s4_20261226-043627-069980",
+      "baseline\\results\\nevergrad-doublefastgadiscreteoneplusone_nasbench101-cifar10-e108-i0-s5_20261226-043643-775311",
+      "baseline\\results\\nevergrad-doublefastgadiscreteoneplusone_nasbench101-cifar10-e108-i0-s6_20261226-043659-734581",
+      "baseline\\results\\nevergrad-doublefastgadiscreteoneplusone_nasbench101-cifar10-e108-i0-s7_20261226-043715-915243",
+      "baseline\\results\\nevergrad-doublefastgadiscreteoneplusone_nasbench101-cifar10-e108-i0-s8_20261226-043732-550066",
+      "baseline\\results\\nevergrad-doublefastgadiscreteoneplusone_nasbench101-cifar10-e108-i0-s9_20261226-043749-290280"
+    ],
+    "NGOpt": [
+      "baseline\\results\\nevergrad-ngopt_nasbench101-cifar10-e108-i0-s0_20261215-010452-603625",
+      "baseline\\results\\nevergrad-ngopt_nasbench101-cifar10-e108-i0-s1_20261215-010525-221758",
+      "baseline\\results\\nevergrad-ngopt_nasbench101-cifar10-e108-i0-s2_20261215-010558-895000",
+      "baseline\\results\\nevergrad-ngopt_nasbench101-cifar10-e108-i0-s3_20261215-010634-496411",
+      "baseline\\results\\nevergrad-ngopt_nasbench101-cifar10-e108-i0-s4_20261215-010708-207717",
+      "baseline\\results\\nevergrad-ngopt_nasbench101-cifar10-e108-i0-s5_20261215-010746-884763",
+      "baseline\\results\\nevergrad-ngopt_nasbench101-cifar10-e108-i0-s6_20261215-010823-477731",
+      "baseline\\results\\nevergrad-ngopt_nasbench101-cifar10-e108-i0-s7_20261215-010900-271910",
+      "baseline\\results\\nevergrad-ngopt_nasbench101-cifar10-e108-i0-s8_20261215-001541-988004",
+      "baseline\\results\\nevergrad-ngopt_nasbench101-cifar10-e108-i0-s9_20261215-001619-926997"
+    ],
+    "RF1MetaModelLogNormal": [
+      "baseline\\results\\nevergrad-rf1metamodellognormal_nasbench101-cifar10-e108-i0-s0_20261215-001657-475508",
+      "baseline\\results\\nevergrad-rf1metamodellognormal_nasbench101-cifar10-e108-i0-s1_20261215-001725-023791",
+      "baseline\\results\\nevergrad-rf1metamodellognormal_nasbench101-cifar10-e108-i0-s2_20261215-001755-748355",
+      "baseline\\results\\nevergrad-rf1metamodellognormal_nasbench101-cifar10-e108-i0-s3_20261215-001826-710602",
+      "baseline\\results\\nevergrad-rf1metamodellognormal_nasbench101-cifar10-e108-i0-s4_20261215-001853-442889",
+      "baseline\\results\\nevergrad-rf1metamodellognormal_nasbench101-cifar10-e108-i0-s5_20261215-001919-126685",
+      "baseline\\results\\nevergrad-rf1metamodellognormal_nasbench101-cifar10-e108-i0-s6_20261215-001945-012510",
+      "baseline\\results\\nevergrad-rf1metamodellognormal_nasbench101-cifar10-e108-i0-s7_20261215-002012-006150",
+      "baseline\\results\\nevergrad-rf1metamodellognormal_nasbench101-cifar10-e108-i0-s8_20261215-002038-779090",
+      "baseline\\results\\nevergrad-rf1metamodellognormal_nasbench101-cifar10-e108-i0-s9_20261215-002108-781152"
+    ],
+    "VLPCMA": [
+      "baseline\\results\\nevergrad-vlpcma_nasbench101-cifar10-e108-i0-s0_20261217-173757-644043",
+      "baseline\\results\\nevergrad-vlpcma_nasbench101-cifar10-e108-i0-s1_20261217-173855-686558",
+      "baseline\\results\\nevergrad-vlpcma_nasbench101-cifar10-e108-i0-s2_20261217-173953-554380",
+      "baseline\\results\\nevergrad-vlpcma_nasbench101-cifar10-e108-i0-s3_20261217-174053-910558",
+      "baseline\\results\\nevergrad-vlpcma_nasbench101-cifar10-e108-i0-s4_20261217-174151-851907",
+      "baseline\\results\\nevergrad-vlpcma_nasbench101-cifar10-e108-i0-s5_20261217-174250-368136",
+      "baseline\\results\\nevergrad-vlpcma_nasbench101-cifar10-e108-i0-s6_20261217-174349-051247",
+      "baseline\\results\\nevergrad-vlpcma_nasbench101-cifar10-e108-i0-s7_20261217-174448-444015",
+      "baseline\\results\\nevergrad-vlpcma_nasbench101-cifar10-e108-i0-s8_20261217-174546-260092",
+      "baseline\\results\\nevergrad-vlpcma_nasbench101-cifar10-e108-i0-s9_20261217-174643-347871"
+    ],
+    "VSD": [
+      "baseline\\results\\vsd-vsd_nasbench101-cifar10-e108-i1-s0_20261228-195622-693052",
+      "baseline\\results\\vsd-vsd_nasbench101-cifar10-e108-i1-s1_20261229-012903-186146",
+      "baseline\\results\\vsd-vsd_nasbench101-cifar10-e108-i1-s2_20261229-013509-208431",
+      "baseline\\results\\vsd-vsd_nasbench101-cifar10-e108-i1-s3_20261229-014041-625756",
+      "baseline\\results\\vsd-vsd_nasbench101-cifar10-e108-i1-s4_20261229-014611-239436",
+      "baseline\\results\\vsd-vsd_nasbench101-cifar10-e108-i1-s5_20261229-015140-821716",
+      "baseline\\results\\vsd-vsd_nasbench101-cifar10-e108-i1-s6_20261229-015707-835396",
+      "baseline\\results\\vsd-vsd_nasbench101-cifar10-e108-i1-s7_20261229-020234-156021",
+      "baseline\\results\\vsd-vsd_nasbench101-cifar10-e108-i1-s8_20261229-020758-768028",
+      "baseline\\results\\vsd-vsd_nasbench101-cifar10-e108-i1-s9_20261229-021323-986371"
+    ],
+    "ICON": [
+      "runs\\icon-c-1f2256_nasbench101-cifar10-e108-i0-s0_20261229-022417-373308",
+      "runs\\icon-c-1f2256_nasbench101-cifar10-e108-i0-s1_20261229-023127-962574",
+      "runs\\icon-c-1f2256_nasbench101-cifar10-e108-i0-s2_20261229-023841-445167",
+      "runs\\icon-c-1f2256_nasbench101-cifar10-e108-i0-s3_20261229-024548-449992",
+      "runs\\icon-c-1f2256_nasbench101-cifar10-e108-i0-s4_20261229-025259-808523",
+      "runs\\icon-c-1f2256_nasbench101-cifar10-e108-i0-s5_20261229-030010-156900",
+      "runs\\icon-c-1f2256_nasbench101-cifar10-e108-i0-s6_20261229-030720-389399",
+      "runs\\icon-c-1f2256_nasbench101-cifar10-e108-i0-s7_20261229-031429-212841",
+      "runs\\icon-c-1f2256_nasbench101-cifar10-e108-i0-s8_20261229-032137-591279",
+      "runs\\icon-c-1f2256_nasbench101-cifar10-e108-i0-s9_20261229-032849-311583"
+    ]
+  }
+}

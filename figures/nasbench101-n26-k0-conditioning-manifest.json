@@ -1,0 +1,35 @@
+{
+  "problem": "nasbench101",
+  "n": 26,
+  "k": 0,
+  "metric": "best",
+  "mode": "conditioning",
+  "mean_reward_aggregation": null,
+  "runs_per_method": 10,
+  "methods": {
+    "ICON": [
+      "runs\\icon-c-1f2256_nasbench101-cifar10-e108-i0-s0_20261229-022417-373308",
+      "runs\\icon-c-1f2256_nasbench101-cifar10-e108-i0-s1_20261229-023127-962574",
+      "runs\\icon-c-1f2256_nasbench101-cifar10-e108-i0-s2_20261229-023841-445167",
+      "runs\\icon-c-1f2256_nasbench101-cifar10-e108-i0-s3_20261229-024548-449992",
+      "runs\\icon-c-1f2256_nasbench101-cifar10-e108-i0-s4_20261229-025259-808523",
+      "runs\\icon-c-1f2256_nasbench101-cifar10-e108-i0-s5_20261229-030010-156900",
+      "runs\\icon-c-1f2256_nasbench101-cifar10-e108-i0-s6_20261229-030720-389399",
+      "runs\\icon-c-1f2256_nasbench101-cifar10-e108-i0-s7_20261229-031429-212841",
+      "runs\\icon-c-1f2256_nasbench101-cifar10-e108-i0-s8_20261229-032137-591279",
+      "runs\\icon-c-1f2256_nasbench101-cifar10-e108-i0-s9_20261229-032849-311583"
+    ],
+    "Batch mean": [
+      "runs\\icon-c-531870_nasbench101-cifar10-e108-i0-s0_20261230-015911-457421",
+      "runs\\icon-c-531870_nasbench101-cifar10-e108-i0-s1_20261230-021200-137936",
+      "runs\\icon-c-531870_nasbench101-cifar10-e108-i0-s2_20261230-022539-739165",
+      "runs\\icon-c-531870_nasbench101-cifar10-e108-i0-s3_20261230-023922-081557",
+      "runs\\icon-c-531870_nasbench101-cifar10-e108-i0-s4_20261230-025119-389389",
+      "runs\\icon-c-531870_nasbench101-cifar10-e108-i0-s5_20261230-030246-668332",
+      "runs\\icon-c-531870_nasbench101-cifar10-e108-i0-s6_20261230-031323-902009",
+      "runs\\icon-c-531870_nasbench101-cifar10-e108-i0-s7_20261230-031803-798467",
+      "runs\\icon-c-531870_nasbench101-cifar10-e108-i0-s8_20261230-032243-854691",
+      "runs\\icon-c-531870_nasbench101-cifar10-e108-i0-s9_20261230-032723-476140"
+    ]
+  }
+}

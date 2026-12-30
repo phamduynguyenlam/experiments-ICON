@@ -1,0 +1,47 @@
+{
+  "problem": "nasbench101",
+  "n": 26,
+  "k": 0,
+  "metric": "best",
+  "mode": "policy-components",
+  "mean_reward_aggregation": null,
+  "runs_per_method": 10,
+  "methods": {
+    "ICON": [
+      "runs\\icon-c-1f2256_nasbench101-cifar10-e108-i0-s0_20261229-022417-373308",
+      "runs\\icon-c-1f2256_nasbench101-cifar10-e108-i0-s1_20261229-023127-962574",
+      "runs\\icon-c-1f2256_nasbench101-cifar10-e108-i0-s2_20261229-023841-445167",
+      "runs\\icon-c-1f2256_nasbench101-cifar10-e108-i0-s3_20261229-024548-449992",
+      "runs\\icon-c-1f2256_nasbench101-cifar10-e108-i0-s4_20261229-025259-808523",
+      "runs\\icon-c-1f2256_nasbench101-cifar10-e108-i0-s5_20261229-030010-156900",
+      "runs\\icon-c-1f2256_nasbench101-cifar10-e108-i0-s6_20261229-030720-389399",
+      "runs\\icon-c-1f2256_nasbench101-cifar10-e108-i0-s7_20261229-031429-212841",
+      "runs\\icon-c-1f2256_nasbench101-cifar10-e108-i0-s8_20261229-032137-591279",
+      "runs\\icon-c-1f2256_nasbench101-cifar10-e108-i0-s9_20261229-032849-311583"
+    ],
+    "Acquisition-PPO": [
+      "runs\\icon-acquisition-ppo-e1f922_nasbench101-cifar10-e108-i0-s0_20261229-221910-300262",
+      "runs\\icon-acquisition-ppo-e1f922_nasbench101-cifar10-e108-i0-s1_20261229-222859-210552",
+      "runs\\icon-acquisition-ppo-e1f922_nasbench101-cifar10-e108-i0-s2_20261229-223847-480209",
+      "runs\\icon-acquisition-ppo-e1f922_nasbench101-cifar10-e108-i0-s3_20261229-224839-264881",
+      "runs\\icon-acquisition-ppo-e1f922_nasbench101-cifar10-e108-i0-s4_20261229-225822-970680",
+      "runs\\icon-acquisition-ppo-e1f922_nasbench101-cifar10-e108-i0-s5_20261229-230914-604773",
+      "runs\\icon-acquisition-ppo-e1f922_nasbench101-cifar10-e108-i0-s6_20261229-232017-677539",
+      "runs\\icon-acquisition-ppo-e1f922_nasbench101-cifar10-e108-i0-s7_20261229-233018-282146",
+      "runs\\icon-acquisition-ppo-e1f922_nasbench101-cifar10-e108-i0-s8_20261229-234007-039260",
+      "runs\\icon-acquisition-ppo-e1f922_nasbench101-cifar10-e108-i0-s9_20261229-234954-688920"
+    ],
+    "Acquisition-NLL": [
+      "runs\\icon-acquisition-nll-6f50b0_nasbench101-cifar10-e108-i0-s0_20261229-235935-016693",
+      "runs\\icon-acquisition-nll-6f50b0_nasbench101-cifar10-e108-i0-s1_20261230-001120-218165",
+      "runs\\icon-acquisition-nll-6f50b0_nasbench101-cifar10-e108-i0-s2_20261230-002307-813501",
+      "runs\\icon-acquisition-nll-6f50b0_nasbench101-cifar10-e108-i0-s3_20261230-003454-320219",
+      "runs\\icon-acquisition-nll-6f50b0_nasbench101-cifar10-e108-i0-s4_20261230-004720-936105",
+      "runs\\icon-acquisition-nll-6f50b0_nasbench101-cifar10-e108-i0-s5_20261230-005907-370919",
+      "runs\\icon-acquisition-nll-6f50b0_nasbench101-cifar10-e108-i0-s6_20261230-011101-466814",
+      "runs\\icon-acquisition-nll-6f50b0_nasbench101-cifar10-e108-i0-s7_20261230-012249-101705",
+      "runs\\icon-acquisition-nll-6f50b0_nasbench101-cifar10-e108-i0-s8_20261230-013437-977904",
+      "runs\\icon-acquisition-nll-6f50b0_nasbench101-cifar10-e108-i0-s9_20261230-014624-807886"
+    ]
+  }
+}

@@ -58,3 +58,14 @@ def test_unique_ratio_from_logs_and_missing_columns(tmp_path, capsys):
     assert pd.isna(values.iloc[0])
     assert values.iloc[1:].tolist()==[.8,.6]
     assert 'missing_metric_runs=1' in capsys.readouterr().out
+
+
+def test_nevergrad_mean_uses_nonoverlapping_complete_ten_fe_batches():
+    frame=pd.DataFrame({'fe':range(1,26),'mean_reward':range(1,26)})
+    result=plot.nevergrad_batch_mean(frame)
+    assert result.index.tolist()==[10,20]
+    assert result.tolist()==[5.5,15.5]
+    missing=plot.nevergrad_batch_mean(frame[frame.fe!=5])
+    assert missing.index.tolist()==[20]
+    duplicate=plot.nevergrad_batch_mean(pd.concat([frame,frame[frame.fe==5]]))
+    assert duplicate.index.tolist()==[20]

@@ -748,6 +748,17 @@ def save_main_figure_legend(out):
     return out
 
 
+def nevergrad_batch_mean(frame):
+    """Mean of ten evaluated solutions in each fixed FE block, ending at 10, 20, ... ."""
+    values = frame[['fe', 'mean_reward']].dropna().copy()
+    values = values[(values['fe'] > 0) & (values['fe'] % 1 == 0)]
+    values['batch_end'] = ((values['fe'].astype('int64') - 1) // 10 + 1) * 10
+    batches = values.groupby('batch_end').agg(
+        count=('fe', 'size'), unique_fe=('fe', 'nunique'), mean=('mean_reward', 'mean'))
+    complete = batches[(batches['count'] == 10) & (batches['unique_fe'] == 10)]
+    return complete['mean'].rename_axis('fe').rename('mean_reward')
+
+
 def curves(runs, table, x, y, out, prefix, bootstrap_samples, *, show=False, y_min=None,
            x_min=None, uncertainty=True, legend_order=None, y_max=None,
            legend_mode='inside'):
@@ -768,7 +779,15 @@ def curves(runs, table, x, y, out, prefix, bootstrap_samples, *, show=False, y_m
     ax.set_axisbelow(True)
     legend_scores = {}
     for label, selected in sorted(groups.items()):
-        frames = [r[table][[x,y]].dropna().groupby(x)[y].mean().sort_index() for r in selected]
+        frames = []
+        for run in selected:
+            if x == 'fe' and y == 'mean_reward' and run['config'].get('baseline_family') == 'nevergrad':
+                frame = nevergrad_batch_mean(run[table])
+                if frame.empty:
+                    raise ValueError(f'No complete 10-evaluation batches in {run["path"]}')
+            else:
+                frame = run[table][[x,y]].dropna().groupby(x)[y].mean().sort_index()
+            frames.append(frame)
         lower, upper = max(f.index.min() for f in frames), min(f.index.max() for f in frames)
         if x_min is not None:
             lower = max(lower, x_min)
@@ -1069,6 +1088,8 @@ def plot_requested(inputs, out, *, problem, n=128, k=0, metric='best',
         prefix += f'-{metric}'
     bottom=(.946 if problem=='nasbench101' else 700 if problem=='qubo' else
             .55 if problem in ('nk','nk3') else 2.5 if problem=='labs' else -15) if metric=='best' else None
+    if problem == 'graph-coloring' and metric == 'mean_reward':
+        bottom = -100
     top = 960 if problem == 'qubo' and n == 128 and k == 5 and metric == 'best' else None
     if not curves(selected,'metrics','fe',metric,out,prefix,bootstrap_samples,show=show,
                   y_min=bottom,y_max=0 if problem=='graph-coloring' and metric=='best' else top,
@@ -1078,6 +1099,8 @@ def plot_requested(inputs, out, *, problem, n=128, k=0, metric='best',
         (out/f'{prefix}-{metric}-vs-fe.{extension}').replace(out/f'{prefix}.{extension}')
     (out/f'{prefix}-manifest.json').write_text(json.dumps({
         'problem':problem,'n':n,'k':k,'metric':metric,'mode':ablation or 'baseline',
+        'mean_reward_aggregation': ('Nevergrad: nonoverlapping complete blocks of 10 evaluated solutions; '
+                                    'other methods: logged evaluation batch mean') if metric=='mean_reward' else None,
         'runs_per_method':count,'methods':{name:[str(r['path']) for r in rs] for name,rs in complete.items()}
     },indent=2),encoding='utf8')
     return out
