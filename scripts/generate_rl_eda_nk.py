@@ -11,7 +11,7 @@ import sys
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from benchmarks.catalog import NK_INSTANCE_COUNT, NK_128_SELECTED_SEEDS, NK_SHAPES, PROBLEMS_DIR
+from benchmarks.catalog import NK_INSTANCE_COUNT, NK_SELECTED_SEEDS, NK_SHAPES, PROBLEMS_DIR
 
 
 def generate(n, k, instances, seed, out, *, alphabet=2, catalog=False, instance_seeds=None):
@@ -59,10 +59,10 @@ def main():
     if args.catalog:
         root = args.out or PROBLEMS_DIR
         paths = [path for alphabet, folder in ((2, 'nk'), (3, 'nk3')) for n, k in NK_SHAPES
-                 for path in generate(n, k, 5 if folder=='nk' and n==128 and k in NK_128_SELECTED_SEEDS else NK_INSTANCE_COUNT,
+                 for path in generate(n, k, 5 if folder=='nk' and (n,k) in NK_SELECTED_SEEDS else NK_INSTANCE_COUNT,
                                       0, root/folder/str(n)/str(k), alphabet=alphabet, catalog=True,
-                                      instance_seeds=NK_128_SELECTED_SEEDS[k] if folder=='nk' and n==128
-                                      and k in NK_128_SELECTED_SEEDS else None)]
+                                      instance_seeds=NK_SELECTED_SEEDS[(n,k)] if folder=='nk'
+                                      and (n,k) in NK_SELECTED_SEEDS else None)]
     else:
         out = args.out or PROBLEMS_DIR/'legacy_rl_eda'/'nk'/str(args.n)/str(args.k)
         paths = generate(args.n, args.k, args.instances, args.seed, out)

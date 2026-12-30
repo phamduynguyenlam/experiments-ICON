@@ -402,14 +402,14 @@ def select_panel(runs, panel):
                 and config.get('instance_id')=='nasbench101-cifar10-108' and instance in (0,1)):
             instance = 0  # One NAS dataset; historical VSD logs label it instance 1.
             run = {**run,'config':{**config,'instance':0}}
-        instances = (0,) if panel == 'nasbench101' else range(0,5) if panel=='nk256k4' else range(1,6)
+        instances = (0,) if panel == 'nasbench101' else range(1,6)
         if instance not in instances or seed not in seeds:
             continue
         key = (instance,seed)
         previous = selected[name].get(key)
         if previous is None or (config.get('started_at',''),str(run['path'])) > (previous['config'].get('started_at',''),str(previous['path'])):
             selected[name][key] = run
-    required = {(instance,seed) for instance in ((0,) if panel == 'nasbench101' else range(0,5) if panel=='nk256k4' else range(1,6))
+    required = {(instance,seed) for instance in ((0,) if panel == 'nasbench101' else range(1,6))
                 for seed in seeds}
     if panel in VSD_PANELS and set(selected['VSD']) != required:
         print(f'SKIP {panel} method=VSD completed={len(selected["VSD"])}/{len(required)}', flush=True)
@@ -924,7 +924,7 @@ def aggregate(inputs,out,bootstrap_samples=1000, *, show=False, problem='auto', 
                uncertainty=False,legend_order='final-mean',legend_mode='none')
         (out/f'{prefix}-manifest.json').write_text(json.dumps({
             'matched_pairs':pairs,'runs_per_method':len(pairs),
-            'panel':panel,'instances':[0] if panel=='nasbench101' or panel.startswith('labs') else [0,1,2,3,4] if panel=='nk256k4' else [1,2,3,4,5],
+            'panel':panel,'instances':[0] if panel=='nasbench101' or panel.startswith('labs') else [1,2,3,4,5],
             'seeds':list(range(10)),'budget':10000,
             'methods':{name:[str(run['path']) for run in selected if method(run['config'])==name]
                        for name in sorted({method(run['config']) for run in selected})},
@@ -990,8 +990,6 @@ def plot_requested(inputs, out, *, problem, n=128, k=0, metric='best',
             c['n'] = 128
         if problem in ('qubo','nk','nk3'):
             c['epistasis'] = 5 if problem == 'qubo' else 4
-            if problem == 'nk' and n == 256 and k == 4:
-                c['instance'] = int(c['instance']) + 1
             if problem == 'nk3':
                 c['teacher_mutation_epsilon'] = .05625
                 c['teacher_mutation_eps'] = .05625

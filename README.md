@@ -58,8 +58,7 @@ infer a single graph from the inputs). NAS has a fixed encoding and does not
 use n/k to filter it. LABS ignores k. No benchmark name includes n or k.
 Only methods with all 50 matched runs (five instances, seeds 0--9) are exported
 for QUBO/NK/NK3; other benchmarks require seeds 0--9. Incomplete methods are
-reported and skipped. For NK256 K=4 the historical instance labels 0--4 map to
-five matched instances. Metrics are CSV column names; `best` is best-so-far.
+reported and skipped. NK256 K=4 uses the actual instance IDs 1--5 without relabeling. Metrics are CSV column names; `best` is best-so-far.
 `--metric unique_solution_ratio` derives unique solutions divided by FE from
 each run; runs missing either column are skipped and reported.
 
