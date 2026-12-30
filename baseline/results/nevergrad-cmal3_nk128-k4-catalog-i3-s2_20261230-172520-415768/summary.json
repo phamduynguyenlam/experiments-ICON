@@ -1,0 +1,20 @@
+{
+  "fe": 10000,
+  "best": 0.734696626663208,
+  "mean_reward": 0.7205268740653992,
+  "objective_evaluations": 10000,
+  "step": 10000,
+  "elapsed": 23.208336600102484,
+  "unique_solutions": 6425,
+  "duplicates": 3575,
+  "duplicate_rate": 0.3575,
+  "unique_solution_ratio": 0.6425,
+  "best_by_fe": {
+    "1000": 0.6846619844436646,
+    "2000": 0.7005136013031006,
+    "5000": 0.7160990238189697,
+    "10000": 0.734696626663208
+  },
+  "out": "D:\\NguyenLam\\ICON\\baseline\\results\\nevergrad-cmal3_nk128-k4-catalog-i3-s2_20261230-172520-415768",
+  "score_direction": "max"
+}
