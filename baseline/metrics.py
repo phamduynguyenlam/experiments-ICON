@@ -12,7 +12,8 @@ from utils.run_naming import experiment_name, problem_label, run_start_time
 
 class BaselineLog:
     fields = ('fe','best','mean_reward','objective_evaluations','step','elapsed',
-              'unique_solutions','duplicates','duplicate_rate','unique_solution_ratio')
+              'unique_solutions','duplicates','duplicate_rate','unique_solution_ratio',
+              'population_best_hamming_mean')
 
     def __init__(self, config, family, *, instance_id, instance_source, instance_metadata):
         started = run_start_time()
@@ -29,6 +30,7 @@ class BaselineLog:
             'mean_reward_scope':'current-evaluated-population','schema_version':2,
             'started_at':started.isoformat(),'time_zone':'Asia/Saigon','out':str(self.out.resolve())}
         self.started,self.fe,self.step,self.best = perf_counter(),0,0,-math.inf
+        self.best_solution = None
         self.optimum = instance_metadata.get('optimal_fitness')
         self.first_optimum_fe = None
         if self.optimum is not None:
@@ -53,19 +55,23 @@ class BaselineLog:
         with (self.out/'metrics.txt').open('a',encoding='utf-8') as stream:
             stream.write(message+'\n')
 
-    def record(self, rewards, evaluation_state):
+    def record(self, rewards, evaluation_state, solutions):
         values = [float(x) for x in rewards]
+        solutions = [tuple(row) for row in solutions]
+        if len(solutions) != len(values) or any(len(row) != self.config['n'] for row in solutions):
+            raise ValueError('Baseline solutions must match reward count and problem dimension')
         if not values or not all(math.isfinite(v) or (self.config['problem']=='ehrlich' and v==-math.inf) for v in values):
             raise ValueError('Baseline rewards must be finite and nonempty')
         if self.fe+len(values)>self.config['budget']:
             raise ValueError('Baseline exceeded FE budget')
         if evaluation_state['fe'] != self.fe + len(values):
             raise ValueError('Baseline evaluation count does not match the logged batch')
-        for value in values:
+        for value, solution in zip(values, solutions):
             self.fe += 1
             if self.optimum is not None and self.first_optimum_fe is None and value>=self.optimum:
                 self.first_optimum_fe = self.fe
-            self.best = max(self.best,value)
+            if self.best_solution is None or value > self.best:
+                self.best, self.best_solution = value, solution
             if self.fe in (1000,2000,5000,10000):
                 self.best_by_fe[str(self.fe)] = self.best
         self.step += 1
@@ -75,7 +81,10 @@ class BaselineLog:
                          unique_solutions=evaluation_state['unique_solutions'],
                          duplicates=evaluation_state['duplicates'],
                          duplicate_rate=evaluation_state['duplicate_rate'],
-                         unique_solution_ratio=evaluation_state['unique_solutions']/self.fe)
+                         unique_solution_ratio=evaluation_state['unique_solutions']/self.fe,
+                         population_best_hamming_mean=sum(
+                             sum(value != best for value, best in zip(row, self.best_solution))
+                             for row in solutions)/len(solutions))
         if self.optimum is not None:
             self.last.update(optimal_fitness=self.optimum,optimum_reached=self.first_optimum_fe is not None,
                              first_optimum_fe=self.first_optimum_fe)

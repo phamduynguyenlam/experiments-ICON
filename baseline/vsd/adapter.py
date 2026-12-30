@@ -47,7 +47,7 @@ def run(args):
             size=min(args.initial_samples,args.budget)
             X=torch.stack([torch.randint(int(card),(size,),device=args.device) for card in sizes],1)
             y=counter.evaluate(X).cpu()
-            logger.record(y.tolist(), counter.state())
+            logger.record(y.tolist(), counter.state(), X.detach().cpu().tolist())
             prior_count=[0]
             prior_seconds=0.
             if args.prior_type=='uniform':
@@ -79,7 +79,7 @@ def run(args):
                 search_seconds=perf_counter()-start
                 values=counter.evaluate(candidates).cpu()
                 evaluation_state = counter.state()
-                logger.record(values.tolist(), evaluation_state)
+                logger.record(values.tolist(), evaluation_state, candidates.detach().cpu().tolist())
                 X=torch.cat((X,candidates.detach()))
                 y=torch.cat((y,values))
                 writer.writerow(dict(fe=counter.queries,threshold=tau,percentile=threshold.percentile,

@@ -69,20 +69,21 @@ def run(args, family='nevergrad'):
                                if args.problem=='nasbench101' else np.asarray(value))
                     fitness = float(counter.evaluate(torch.as_tensor(encoded).long().unsqueeze(0)).item())
                     optimizer.tell(candidate,-fitness)
-                    logger.record([fitness], counter.state())
+                    logger.record([fitness], counter.state(), [encoded.tolist()])
                 else:
                     count = min(optimizer.lam,args.budget-logger.fe)
-                    population,rewards = [],[]
+                    population,rewards,solutions = [],[],[]
                     for _ in range(count):
                         individual = optimizer.sampling()
                         encoded = individual.argmax(axis=1)
                         fitness = float(counter.evaluate(torch.as_tensor(encoded).long().unsqueeze(0)).item())
                         population.append(individual)
                         rewards.append(fitness)
+                        solutions.append(encoded.tolist())
                     # Preserve upstream full-generation updates; final partial population only consumes FE.
                     if count==optimizer.lam:
                         optimizer.update(np.asarray(population),-np.asarray(rewards))
-                    logger.record(rewards, counter.state())
+                    logger.record(rewards, counter.state(), solutions)
             results.append(logger.finish())
         finally:
             logger.close()

@@ -116,3 +116,20 @@ def test_nevergrad_logging_interval_preserves_search(tmp_path,capsys):
             records.append([(row['fe'],row['best'],row['mean_reward']) for row in csv.DictReader(stream)])
         assert capsys.readouterr().out==(out/'metrics.txt').read_text()
     assert records[0]==records[1]
+
+
+def test_baseline_hamming_uses_updated_incumbent_and_retains_ties(tmp_path):
+    from baseline.metrics import BaselineLog
+    args=parse_args(['--algorithm','CMAL3','--problem','labs','--n','3',
+                     '--instance','0','--budget','4','--out',str(tmp_path/'hamming')])
+    logger=BaselineLog(args,'nevergrad',instance_id='toy',instance_source='analytic',instance_metadata={})
+    try:
+        logger.record([1,2],dict(fe=2,objective_evaluations=2,unique_solutions=2,
+                                duplicates=0,duplicate_rate=0),[[0,0,0],[1,1,0]])
+        assert logger.last['population_best_hamming_mean']==1
+        logger.record([2,1],dict(fe=4,objective_evaluations=4,unique_solutions=4,
+                                duplicates=0,duplicate_rate=0),[[0,0,1],[1,1,1]])
+        assert logger.last['population_best_hamming_mean']==2
+        assert logger.best_solution==(1,1,0)
+    finally:
+        logger.close()
