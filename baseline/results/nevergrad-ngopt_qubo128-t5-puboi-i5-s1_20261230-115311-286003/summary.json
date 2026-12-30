@@ -1,0 +1,20 @@
+{
+  "fe": 10000,
+  "best": 905.0,
+  "mean_reward": 893.0,
+  "objective_evaluations": 10000,
+  "step": 10000,
+  "elapsed": 17.56680600019172,
+  "unique_solutions": 8083,
+  "duplicates": 1917,
+  "duplicate_rate": 0.1917,
+  "unique_solution_ratio": 0.8083,
+  "best_by_fe": {
+    "1000": 731.0,
+    "2000": 797.0,
+    "5000": 869.0,
+    "10000": 905.0
+  },
+  "out": "D:\\NguyenLam\\ICON\\baseline\\results\\nevergrad-ngopt_qubo128-t5-puboi-i5-s1_20261230-115311-286003",
+  "score_direction": "max"
+}

@@ -1,0 +1,20 @@
+{
+  "fe": 10000,
+  "best": 886.0,
+  "mean_reward": 882.0,
+  "objective_evaluations": 10000,
+  "step": 10000,
+  "elapsed": 23.066386100137606,
+  "unique_solutions": 7684,
+  "duplicates": 2316,
+  "duplicate_rate": 0.2316,
+  "unique_solution_ratio": 0.7684,
+  "best_by_fe": {
+    "1000": 856.0,
+    "2000": 856.0,
+    "5000": 856.0,
+    "10000": 886.0
+  },
+  "out": "D:\\NguyenLam\\ICON\\baseline\\results\\nevergrad-cmal3_qubo128-t5-puboi-i1-s5_20261230-111454-248676",
+  "score_direction": "max"
+}

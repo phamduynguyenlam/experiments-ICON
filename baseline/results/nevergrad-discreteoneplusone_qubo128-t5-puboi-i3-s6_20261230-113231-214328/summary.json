@@ -1,0 +1,20 @@
+{
+  "fe": 10000,
+  "best": 925.0,
+  "mean_reward": 899.0,
+  "objective_evaluations": 10000,
+  "step": 10000,
+  "elapsed": 13.636137900175527,
+  "unique_solutions": 8124,
+  "duplicates": 1876,
+  "duplicate_rate": 0.1876,
+  "unique_solution_ratio": 0.8124,
+  "best_by_fe": {
+    "1000": 721.0,
+    "2000": 819.0,
+    "5000": 917.0,
+    "10000": 925.0
+  },
+  "out": "D:\\NguyenLam\\ICON\\baseline\\results\\nevergrad-discreteoneplusone_qubo128-t5-puboi-i3-s6_20261230-113231-214328",
+  "score_direction": "max"
+}
