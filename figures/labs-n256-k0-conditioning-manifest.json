@@ -1,0 +1,35 @@
+{
+  "problem": "labs",
+  "n": 256,
+  "k": 0,
+  "metric": "best",
+  "mode": "conditioning",
+  "mean_reward_aggregation": null,
+  "runs_per_method": 10,
+  "methods": {
+    "ICON": [
+      "runs\\icon-c-f71585_labs256-i0-s0_20261225-195332-658950",
+      "runs\\icon-c-f71585_labs256-i0-s1_20261225-200409-409313",
+      "runs\\icon-c-f71585_labs256-i0-s2_20261225-201444-226353",
+      "runs\\icon-c-2f15c8_labs256-i0-s3_20261225-202524-759716",
+      "runs\\icon-c-2f15c8_labs256-i0-s4_20261225-203559-548503",
+      "runs\\icon-c-2f15c8_labs256-i0-s5_20261225-204634-992863",
+      "runs\\icon-c-2f15c8_labs256-i0-s6_20261225-205709-363199",
+      "runs\\icon-c-2f15c8_labs256-i0-s7_20261225-210743-374397",
+      "runs\\icon-c-2f15c8_labs256-i0-s8_20261225-211818-601469",
+      "runs\\icon-c-2f15c8_labs256-i0-s9_20261225-212850-647114"
+    ],
+    "Annealed threshold (end=0.90)": [
+      "runs\\icon-d69be6_labs256-i0-s0_20261230-175509-619440",
+      "runs\\icon-d69be6_labs256-i0-s1_20261230-182341-253963",
+      "runs\\icon-d69be6_labs256-i0-s2_20261230-183238-202394",
+      "runs\\icon-d69be6_labs256-i0-s3_20261230-183855-083178",
+      "runs\\icon-d69be6_labs256-i0-s4_20261230-184443-501930",
+      "runs\\icon-d69be6_labs256-i0-s5_20261230-185032-083038",
+      "runs\\icon-d69be6_labs256-i0-s6_20261230-185534-657087",
+      "runs\\icon-d69be6_labs256-i0-s7_20261230-190038-685093",
+      "runs\\icon-d69be6_labs256-i0-s8_20261230-190538-416785",
+      "runs\\icon-d69be6_labs256-i0-s9_20261230-191041-686105"
+    ]
+  }
+}

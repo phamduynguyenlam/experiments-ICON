@@ -1,0 +1,47 @@
+{
+  "problem": "graph-coloring",
+  "n": 128,
+  "k": 8,
+  "metric": "best",
+  "mode": "conditioning",
+  "mean_reward_aggregation": null,
+  "runs_per_method": 10,
+  "methods": {
+    "ICON": [
+      "runs\\icon-c-09b8e8_coloring-miles250-n128-c8-i0-s0_20261226-023009-487644",
+      "runs\\icon-c-09b8e8_coloring-miles250-n128-c8-i0-s1_20261226-024152-254601",
+      "runs\\icon-c-09b8e8_coloring-miles250-n128-c8-i0-s2_20261226-025153-932183",
+      "runs\\icon-c-09b8e8_coloring-miles250-n128-c8-i0-s3_20261226-030021-490813",
+      "runs\\icon-c-09b8e8_coloring-miles250-n128-c8-i0-s4_20261226-030831-394251",
+      "runs\\icon-c-09b8e8_coloring-miles250-n128-c8-i0-s5_20261226-031735-519508",
+      "runs\\icon-c-09b8e8_coloring-miles250-n128-c8-i0-s6_20261226-032628-144129",
+      "runs\\icon-c-09b8e8_coloring-miles250-n128-c8-i0-s7_20261226-033518-277342",
+      "runs\\icon-c-09b8e8_coloring-miles250-n128-c8-i0-s8_20261226-034411-615439",
+      "runs\\icon-c-09b8e8_coloring-miles250-n128-c8-i0-s9_20261226-035302-589543"
+    ],
+    "Annealed threshold (end=0.90)": [
+      "runs\\icon-24a152_coloring-miles250-n128-c8-i0-s0_20261230-180443-271718",
+      "runs\\icon-24a152_coloring-miles250-n128-c8-i0-s1_20261230-191714-974617",
+      "runs\\icon-24a152_coloring-miles250-n128-c8-i0-s2_20261230-192606-832427",
+      "runs\\icon-24a152_coloring-miles250-n128-c8-i0-s3_20261230-193456-324280",
+      "runs\\icon-24a152_coloring-miles250-n128-c8-i0-s4_20261230-194345-293177",
+      "runs\\icon-24a152_coloring-miles250-n128-c8-i0-s5_20261230-195233-059489",
+      "runs\\icon-24a152_coloring-miles250-n128-c8-i0-s6_20261230-200121-942588",
+      "runs\\icon-24a152_coloring-miles250-n128-c8-i0-s7_20261230-201011-249806",
+      "runs\\icon-24a152_coloring-miles250-n128-c8-i0-s8_20261230-201902-720514",
+      "runs\\icon-24a152_coloring-miles250-n128-c8-i0-s9_20261230-202752-162528"
+    ],
+    "Annealed threshold (end=0.95)": [
+      "runs\\icon-c-cd52be_coloring-miles250-n128-c8-i0-s0_20261228-142135-442974",
+      "runs\\icon-c-cd52be_coloring-miles250-n128-c8-i0-s1_20261228-142906-573269",
+      "runs\\icon-c-cd52be_coloring-miles250-n128-c8-i0-s2_20261228-143625-013913",
+      "runs\\icon-c-cd52be_coloring-miles250-n128-c8-i0-s3_20261228-144352-946747",
+      "runs\\icon-c-cd52be_coloring-miles250-n128-c8-i0-s4_20261228-145018-235727",
+      "runs\\icon-c-cd52be_coloring-miles250-n128-c8-i0-s5_20261228-145613-027480",
+      "runs\\icon-c-cd52be_coloring-miles250-n128-c8-i0-s6_20261228-150320-875596",
+      "runs\\icon-c-cd52be_coloring-miles250-n128-c8-i0-s7_20261228-150935-158443",
+      "runs\\icon-c-cd52be_coloring-miles250-n128-c8-i0-s8_20261228-151623-790790",
+      "runs\\icon-c-cd52be_coloring-miles250-n128-c8-i0-s9_20261228-152315-115375"
+    ]
+  }
+}

@@ -248,6 +248,7 @@ PLOT_COLORS = {'ICON':'#1465b3','Margin 0':'#d95f02','Batch mean':'#7570b3',
 PLOT_COLORS.update({
     'Annealed threshold (end=0.90)': '#a65628',
     'Annealed threshold (end=0.95)': '#e7298a',
+    'Annealed threshold (end=0.99)': '#1b9e77',
     'Batch quantile (q=0.50)': '#66a61e',
     'Batch quantile (q=0.80)': '#e6ab02',
 })
@@ -528,7 +529,8 @@ def select_qubo_50(runs):
 ABLATION_GROUPS = {
     'conditioning': ('ICON','ICON-G','Batch mean',
                      'Batch quantile (q=0.50)','Batch quantile (q=0.80)',
-                     'Annealed threshold (end=0.90)','Annealed threshold (end=0.95)'),
+                     'Annealed threshold (end=0.90)','Annealed threshold (end=0.95)',
+                     'Annealed threshold (end=0.99)'),
     'policy-components': ('ICON','ICON w/o PPO','ICON w/o NLL','ICON w/o Mutation','Acquisition-PPO','Acquisition-NLL'),
     'combined': ('ICON','Batch mean','Batch quantile','Acquisition-PPO','Acquisition-NLL','PPO only'),
     'margin': ('ICON','Margin 0'),
@@ -542,7 +544,8 @@ ABLATION_GROUPS = {
 def grouped_ablation_method(config, panel, group):
     """Classify explicitly configured variants without changing other plot groups."""
     expected = {'qubo':('qubo',128,5), 'nk128k4':('nk',128,4),
-                'nk128k5':('nk',128,5), 'nk3128':('nk3',128,4), 'nasbench101':('nasbench101',26,5)}[panel]
+                'nk128k5':('nk',128,5), 'nk3128':('nk3',128,4), 'nasbench101':('nasbench101',26,5),
+                'labs128':('labs',128,5), 'miles250':('graph-coloring',128,5)}[panel]
     if tuple(config.get(key) for key in ('problem','n','epistasis')) != expected or config.get('budget') != 10000:
         return None
     if (config.get('classifier_min_distance',0) != 0
@@ -551,7 +554,9 @@ def grouped_ablation_method(config, panel, group):
         return None
     proposal = config.get('teacher_proposal')
     eps = config.get('teacher_mutation_epsilon',config.get('teacher_mutation_eps'))
-    expected_eps = NAS_MUTATION_EPS if panel == 'nasbench101' else .05625 if panel == 'nk3128' else .075
+    expected_eps = (NAS_MUTATION_EPS if panel == 'nasbench101' else .05625 if panel == 'nk3128'
+                    else default_mutation_epsilon((int(config['colors']),)*int(config['n']))
+                    if panel == 'miles250' else .075)
     if proposal == 'mutation' and (eps is None or abs(eps-expected_eps)>1e-8):
         return None
     kind = config.get('classifier_type','pairwise')
@@ -567,7 +572,7 @@ def grouped_ablation_method(config, panel, group):
             return variant.upper()
         if variant == 'icon' and kind == 'annealed-threshold':
             end = config.get('classifier_percentile_end', .95)
-            if config.get('classifier_percentile_start', .5) == .5 and end in (.90, .95):
+            if config.get('classifier_percentile_start', .5) == .5 and end in (.90, .95, .99):
                 return f'Annealed threshold (end={end:.2f})'
             return None
         if variant == 'icon' and kind == 'batch-mean':
@@ -656,7 +661,7 @@ def select_ablation(runs, panel, group):
             continue
         config = run['config']
         instance,seed = int(config['instance']),int(config['seed'])
-        if panel=='nasbench101':
+        if panel in ('nasbench101','labs128','miles250'):
             valid = instance==0 and 0<=seed<10
         else:
             valid = 1<=instance<=5 and 0<=seed<10
@@ -667,7 +672,7 @@ def select_ablation(runs, panel, group):
         if previous is None or str(run['path'])>str(previous['path']):
             selected[label][key] = run
     if group in ('conditioning','policy-components'):
-        required = ({(0, seed) for seed in range(10)} if panel=='nasbench101' else
+        required = ({(0, seed) for seed in range(10)} if panel in ('nasbench101','labs128','miles250') else
                     {(instance,seed) for instance in range(1,6) for seed in range(10)})
         for label, items in selected.items():
             if set(items) != required:
@@ -1020,6 +1025,10 @@ def plot_requested(inputs, out, *, problem, n=128, k=0, metric='best',
             return c
         if problem in ('qubo','nk','nk3','labs'):
             c['n'] = 128
+        if problem == 'labs' and c.get('teacher_proposal') == 'mutation':
+            eps = c.get('teacher_mutation_eps', c.get('teacher_mutation_epsilon'))
+            if eps is not None and abs(eps-default_mutation_epsilon((2,)*n)) < 1e-8:
+                c['teacher_mutation_eps'] = c['teacher_mutation_epsilon'] = .075
         if problem in ('qubo','nk','nk3'):
             c['epistasis'] = 5 if problem == 'qubo' else 4
             if problem == 'nk3':
@@ -1035,7 +1044,7 @@ def plot_requested(inputs, out, *, problem, n=128, k=0, metric='best',
         if c is None:
             return False
         if problem == 'graph-coloring':
-            return coloring_baseline_method(c)
+            return ablation_method(c,panel,ablation) if ablation else coloring_baseline_method(c)
         return (ablation_method(c,panel,ablation) if ablation else
                 'VSD' if matched_vsd(c) and problem == 'labs' else panel_method(c,panel))
     runs = read_runs(inputs, config_filter=eligible, metric_columns=('fe', metric))
@@ -1043,7 +1052,9 @@ def plot_requested(inputs, out, *, problem, n=128, k=0, metric='best',
     for run in runs:
         normalized.append({**run, 'config':normalize(run['config']), '_original_config':run['config']})
     count = 50 if problem in ('qubo','nk','nk3') else 10
-    if problem == 'graph-coloring':
+    if ablation:
+        selected=select_ablation(normalized,panel,ablation)
+    elif problem == 'graph-coloring':
         graphs = {str(r['config'].get('instance_id', r['config'].get('instance_path'))) for r in normalized}
         if len(graphs) != 1:
             raise ValueError('Select one graph using --k (number of colors); found ' + str(sorted(graphs)))
@@ -1061,8 +1072,6 @@ def plot_requested(inputs, out, *, problem, n=128, k=0, metric='best',
             if set(group)!=set(range(10)):
                 print(f'SKIP {label}: need seeds 0-9',flush=True); continue
             selected.extend({**r,'config':{**r['config'],'_plot_method':label}} for r in group.values())
-    elif ablation:
-        selected=select_ablation(normalized,panel,ablation)
     elif problem=='labs':
         groups={}
         for r in normalized:

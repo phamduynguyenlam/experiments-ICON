@@ -1,0 +1,23 @@
+{
+  "problem": "labs",
+  "n": 128,
+  "k": 0,
+  "metric": "best",
+  "mode": "conditioning",
+  "mean_reward_aggregation": null,
+  "runs_per_method": 10,
+  "methods": {
+    "ICON": [
+      "runs\\icon-c-64d35a_labs128-i0-s0_20261225-184519-449998",
+      "runs\\icon-c-64d35a_labs128-i0-s1_20261225-185752-770745",
+      "runs\\icon-c-64d35a_labs128-i0-s2_20261225-190405-010272",
+      "runs\\icon-c-64d35a_labs128-i0-s3_20261225-191017-720369",
+      "runs\\icon-c-64d35a_labs128-i0-s4_20261225-191634-462670",
+      "runs\\icon-c-64d35a_labs128-i0-s5_20261225-192253-827911",
+      "runs\\icon-c-64d35a_labs128-i0-s6_20261225-192910-419901",
+      "runs\\icon-c-64d35a_labs128-i0-s7_20261225-193527-087543",
+      "runs\\icon-c-64d35a_labs128-i0-s8_20261225-194148-843235",
+      "runs\\icon-c-64d35a_labs128-i0-s9_20261225-194755-016180"
+    ]
+  }
+}
