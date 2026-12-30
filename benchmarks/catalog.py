@@ -8,6 +8,7 @@ NK_INSTANCE_COUNT = 10
 NK_128_SELECTED_SEEDS = {4: (0, 2, 3, 4, 8), 5: (1, 2, 3, 8, 9)}
 NK_SELECTED_SEEDS = {(128, k): seeds for k, seeds in NK_128_SELECTED_SEEDS.items()}
 NK_SELECTED_SEEDS[(256, 4)] = (0, 1, 2, 3, 4)
+NK3_SELECTED_SEEDS = {(256, 4): (0, 1, 2, 3, 4)}
 
 
 def resolve_instance_source(config):

@@ -4,7 +4,7 @@ import json
 from pathlib import Path
 import numpy as np
 from .bot import BestOfTraps, instance_filename
-from .catalog import NK_INSTANCE_COUNT, NK_SELECTED_SEEDS, PROBLEMS_DIR
+from .catalog import NK_INSTANCE_COUNT, NK_SELECTED_SEEDS, NK3_SELECTED_SEEDS, PROBLEMS_DIR
 from .nasbench101 import DEFAULT_INDEX, NASBench101
 from .qubo import QUBO
 from .nk import NK
@@ -189,8 +189,8 @@ def make_benchmark(config):
             options = [path / name, path / folder / str(config.n) / str(config.epistasis) / name]
             path = next((p for p in options if p.is_file()), options[0])
             if not path.is_file() and config.instance_source == 'catalog':
-                available_ids = (range(1, 6) if config.problem == 'nk'
-                                 and (config.n, config.epistasis) in NK_SELECTED_SEEDS
+                selected = NK_SELECTED_SEEDS if config.problem == 'nk' else NK3_SELECTED_SEEDS
+                available_ids = (range(1, 6) if (config.n, config.epistasis) in selected
                                  else range(NK_INSTANCE_COUNT))
                 raise FileNotFoundError(f'NK instance {name} not found in {options[1].parent}; '
                                         f'catalog IDs are {min(available_ids)}..{max(available_ids)}')
