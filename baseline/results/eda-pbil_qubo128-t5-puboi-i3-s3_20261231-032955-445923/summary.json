@@ -1,0 +1,21 @@
+{
+  "fe": 10000,
+  "best": 981.0,
+  "mean_reward": 969.625,
+  "objective_evaluations": 10000,
+  "step": 313,
+  "elapsed": 6.5789418001659214,
+  "unique_solutions": 4874,
+  "duplicates": 5126,
+  "duplicate_rate": 0.5126,
+  "unique_solution_ratio": 0.4874,
+  "population_best_hamming_mean": 1.8125,
+  "best_by_fe": {
+    "1000": 713.0,
+    "2000": 871.0,
+    "5000": 981.0,
+    "10000": 981.0
+  },
+  "out": "D:\\NguyenLam\\ICON\\baseline\\results\\eda-pbil_qubo128-t5-puboi-i3-s3_20261231-032955-445923",
+  "score_direction": "max"
+}

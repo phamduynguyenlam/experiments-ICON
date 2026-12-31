@@ -1,0 +1,21 @@
+{
+  "fe": 10000,
+  "best": 3.5804195804195804,
+  "mean_reward": 3.2967654386075584,
+  "objective_evaluations": 10000,
+  "step": 313,
+  "elapsed": 4.6644841998349875,
+  "unique_solutions": 6649,
+  "duplicates": 3351,
+  "duplicate_rate": 0.3351,
+  "unique_solution_ratio": 0.6649,
+  "population_best_hamming_mean": 0.5625,
+  "best_by_fe": {
+    "1000": 1.7152428810720268,
+    "2000": 1.9212007504690432,
+    "5000": 2.598984771573604,
+    "10000": 3.5804195804195804
+  },
+  "out": "D:\\NguyenLam\\ICON\\baseline\\results\\eda-pbil_labs128-i0-s5_20261231-040003-038459",
+  "score_direction": "max"
+}

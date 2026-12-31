@@ -1,0 +1,21 @@
+{
+  "fe": 10000,
+  "best": 0.745241641998291,
+  "mean_reward": 0.7426027916371822,
+  "objective_evaluations": 10000,
+  "step": 313,
+  "elapsed": 4.028496999992058,
+  "unique_solutions": 4653,
+  "duplicates": 5347,
+  "duplicate_rate": 0.5347,
+  "unique_solution_ratio": 0.4653,
+  "population_best_hamming_mean": 0.3125,
+  "best_by_fe": {
+    "1000": 0.6508722305297852,
+    "2000": 0.6924406290054321,
+    "5000": 0.7413756847381592,
+    "10000": 0.745241641998291
+  },
+  "out": "D:\\NguyenLam\\ICON\\baseline\\results\\eda-pbil_nk128-k4-catalog-i1-s8_20261231-031445-557839",
+  "score_direction": "max"
+}

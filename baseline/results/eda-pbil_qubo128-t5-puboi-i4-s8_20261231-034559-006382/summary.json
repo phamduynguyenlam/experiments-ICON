@@ -1,0 +1,21 @@
+{
+  "fe": 10000,
+  "best": 944.0,
+  "mean_reward": 923.25,
+  "objective_evaluations": 10000,
+  "step": 313,
+  "elapsed": 7.674403800163418,
+  "unique_solutions": 4387,
+  "duplicates": 5613,
+  "duplicate_rate": 0.5613,
+  "unique_solution_ratio": 0.4387,
+  "population_best_hamming_mean": 0.875,
+  "best_by_fe": {
+    "1000": 678.0,
+    "2000": 876.0,
+    "5000": 940.0,
+    "10000": 944.0
+  },
+  "out": "D:\\NguyenLam\\ICON\\baseline\\results\\eda-pbil_qubo128-t5-puboi-i4-s8_20261231-034559-006382",
+  "score_direction": "max"
+}

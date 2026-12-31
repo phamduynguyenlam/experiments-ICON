@@ -1,0 +1,21 @@
+{
+  "fe": 10000,
+  "best": 0.7225074768066406,
+  "mean_reward": 0.7225074768066406,
+  "objective_evaluations": 10000,
+  "step": 199,
+  "elapsed": 733.4500411998015,
+  "unique_solutions": 4072,
+  "duplicates": 5928,
+  "duplicate_rate": 0.5928,
+  "unique_solution_ratio": 0.4072,
+  "population_best_hamming_mean": 0.0,
+  "best_by_fe": {
+    "1000": 0.6126484274864197,
+    "2000": 0.6251924633979797,
+    "5000": 0.7225074768066406,
+    "10000": 0.7225074768066406
+  },
+  "out": "D:\\NguyenLam\\ICON\\baseline\\results\\eda-boa_nk128-k4-catalog-i1-s0_20261231-051821-648287",
+  "score_direction": "max"
+}
