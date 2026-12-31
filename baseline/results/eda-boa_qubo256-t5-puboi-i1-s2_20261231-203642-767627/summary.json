@@ -1,0 +1,21 @@
+{
+  "fe": 10000,
+  "best": 2446.0,
+  "mean_reward": 2446.0,
+  "objective_evaluations": 10000,
+  "step": 199,
+  "elapsed": 1683.290824299911,
+  "unique_solutions": 7393,
+  "duplicates": 2607,
+  "duplicate_rate": 0.2607,
+  "unique_solution_ratio": 0.7393,
+  "population_best_hamming_mean": 0.0,
+  "best_by_fe": {
+    "1000": 884.0,
+    "2000": 1046.0,
+    "5000": 2028.0,
+    "10000": 2446.0
+  },
+  "out": "D:\\NguyenLam\\ICON\\baseline\\results\\eda-boa_qubo256-t5-puboi-i1-s2_20261231-203642-767627",
+  "score_direction": "max"
+}

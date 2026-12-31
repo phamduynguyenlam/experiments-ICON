@@ -1,0 +1,21 @@
+{
+  "fe": 10000,
+  "best": 973.0,
+  "mean_reward": 973.0,
+  "objective_evaluations": 10000,
+  "step": 199,
+  "elapsed": 277.550650899997,
+  "unique_solutions": 4201,
+  "duplicates": 5799,
+  "duplicate_rate": 0.5799,
+  "unique_solution_ratio": 0.4201,
+  "population_best_hamming_mean": 0.0,
+  "best_by_fe": {
+    "1000": 383.0,
+    "2000": 609.0,
+    "5000": 973.0,
+    "10000": 973.0
+  },
+  "out": "D:\\NguyenLam\\ICON\\baseline\\results\\eda-boa_qubo128-t5-puboi-i3-s7_20261231-185042-212902",
+  "score_direction": "max"
+}
