@@ -714,7 +714,7 @@ def final_mean_legend_order(labels, scores):
 
 
 def save_shared_legend(handles, labels, out, prefix, *, columns=4):
-    """Write the legend shared by the main comparison panels."""
+    """Write a horizontal legend as a separate PNG and PDF."""
     rows = math.ceil(len(labels)/columns)
     legend_fig = plt.figure(figsize=(7.4, .20 + .30*rows))
     legend_fig.patch.set_facecolor('white')
@@ -743,7 +743,7 @@ def save_main_figure_legend(out):
     missing_colors = methods - PLOT_COLORS.keys()
     if missing_colors:
         raise ValueError(f'Missing main legend colors: {sorted(missing_colors)}')
-    labels = [name for name in ('ICON',) if name in methods]
+    labels = [name for name in ('ICON', 'VSD', 'MIMIC') if name in methods]
     labels.extend(sorted(methods-set(labels)))
     handles = [Line2D([], [], color=PLOT_COLORS[name], linewidth=2.5) for name in labels]
     short_labels = {
@@ -755,13 +755,35 @@ def save_main_figure_legend(out):
         'RF1MetaModelLogNormal':'RF1 (LogNormal)',
     }
     save_shared_legend(handles, [short_labels.get(name,name) for name in labels],
-                       out, 'main-comparison')
+                       out, 'main-comparison', columns=math.ceil(len(labels)/2))
     (out/'main-comparison-legend.json').write_text(json.dumps({
         'panels':MAIN_FIGURE_PREFIXES,
         'methods':{name:PLOT_COLORS[name] for name in labels},
         'display_names':{name:short_labels.get(name,name) for name in labels}
     }, indent=2), encoding='utf-8')
     return out
+
+
+def save_ablation_figure_legend(out, group):
+    """Combine available panels into one legend per ablation group."""
+    out = Path(out)
+    methods, panels = set(), []
+    for path in sorted(out.glob('*-manifest.json')):
+        manifest = json.loads(path.read_text(encoding='utf-8'))
+        if manifest.get('mode', manifest.get('ablation')) != group:
+            continue
+        methods.update(manifest['methods'])
+        panels.append(path.name)
+    labels = [name for name in ABLATION_GROUPS[group] if name in methods]
+    labels.extend(sorted(methods-set(labels)))
+    if not labels:
+        return
+    handles = [Line2D([], [], color=PLOT_COLORS[name], linewidth=2.5) for name in labels]
+    prefix = f'ablation-{group}'
+    save_shared_legend(handles, labels, out, prefix)
+    (out/f'{prefix}-legend.json').write_text(json.dumps({
+        'panels':panels, 'methods':{name:PLOT_COLORS[name] for name in labels}
+    }, indent=2), encoding='utf-8')
 
 
 def nevergrad_batch_mean(frame):
@@ -923,7 +945,7 @@ def aggregate(inputs,out,bootstrap_samples=1000, *, show=False, problem='auto', 
             prefix = f'ablation-{panel}-{group}'
             curves(selected,'metrics','fe','best',out,prefix,bootstrap_samples,show=show,
                    y_min=.946 if panel=='nasbench101' else 700 if panel=='qubo' else .55,
-                   uncertainty=False,legend_order='final-mean')
+                   uncertainty=False,legend_order='final-mean',legend_mode='none')
             methods = {method(run['config']) for run in selected}
             pairs = sorted({(int(run['config']['instance']),int(run['config']['seed'])) for run in selected})
             (out/f'{prefix}-manifest.json').write_text(json.dumps({
@@ -937,6 +959,7 @@ def aggregate(inputs,out,bootstrap_samples=1000, *, show=False, problem='auto', 
                     if group=='combined' else 'Acquisition variants can differ in teacher score transform and warmup.'
                     if group=='acquisition' else None)},indent=2),encoding='utf-8')
             print(f'ABLATION problem={panel} group={group} runs_per_method={len(pairs)}',flush=True)
+            save_ablation_figure_legend(out, group)
             plotted += 1
         if not plotted:
             raise ValueError('No ablation group has matched completed runs')
@@ -1115,7 +1138,7 @@ def plot_requested(inputs, out, *, problem, n=128, k=0, metric='best',
     top = 960 if problem == 'qubo' and n == 128 and k == 5 and metric == 'best' else None
     if not curves(selected,'metrics','fe',metric,out,prefix,bootstrap_samples,show=show,
                   y_min=bottom,y_max=0 if problem=='graph-coloring' and metric=='best' else top,
-                  uncertainty=False,legend_order='final-mean',legend_mode='none' if not ablation else 'inside'):
+                  uncertainty=False,legend_order='final-mean',legend_mode='none'):
         raise ValueError('No data for metric='+metric)
     for extension in ('png','pdf'):
         (out/f'{prefix}-{metric}-vs-fe.{extension}').replace(out/f'{prefix}.{extension}')
@@ -1125,6 +1148,8 @@ def plot_requested(inputs, out, *, problem, n=128, k=0, metric='best',
                                     'other methods: logged evaluation batch mean') if metric=='mean_reward' else None,
         'runs_per_method':count,'methods':{name:[str(r['path']) for r in rs] for name,rs in complete.items()}
     },indent=2),encoding='utf8')
+    if ablation:
+        save_ablation_figure_legend(out, ablation)
     return out
 
 

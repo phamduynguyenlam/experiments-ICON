@@ -11,26 +11,26 @@
   ],
   "methods": {
     "ICON": "#1465b3",
+    "VSD": "#56B4E9",
+    "MIMIC": "#d62728",
     "CMAL3": "#d95f02",
     "DiscreteLenglerOnePlusOne": "#a6761d",
     "DiscreteOnePlusOne": "#8c564b",
     "DoubleFastGADiscreteOnePlusOne": "#e6ab02",
-    "MIMIC": "#d62728",
     "NGOpt": "#1b9e77",
     "RF1MetaModelLogNormal": "#e7298a",
-    "VLPCMA": "#7c3aed",
-    "VSD": "#56B4E9"
+    "VLPCMA": "#7c3aed"
   },
   "display_names": {
     "ICON": "ICON",
+    "VSD": "VSD",
+    "MIMIC": "MIMIC",
     "CMAL3": "CMAL3",
     "DiscreteLenglerOnePlusOne": "Lengler (1+1)",
     "DiscreteOnePlusOne": "Discrete (1+1)",
     "DoubleFastGADiscreteOnePlusOne": "DoubleFastGA (1+1)",
-    "MIMIC": "MIMIC",
     "NGOpt": "NGOpt",
     "RF1MetaModelLogNormal": "RF1 (LogNormal)",
-    "VLPCMA": "VLPCMA",
-    "VSD": "VSD"
+    "VLPCMA": "VLPCMA"
   }
 }

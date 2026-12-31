@@ -1,0 +1,23 @@
+{
+  "panels": [
+    "graph-coloring-n128-k8-conditioning-manifest.json",
+    "labs-n128-k0-conditioning-manifest.json",
+    "labs-n256-k0-conditioning-manifest.json",
+    "nasbench101-n128-k0-conditioning-manifest.json",
+    "nasbench101-n26-k0-conditioning-manifest.json",
+    "nk-n128-k4-conditioning-manifest.json",
+    "nk-n128-k5-conditioning-manifest.json",
+    "nk3-n128-k4-conditioning-manifest.json",
+    "qubo-n128-k5-conditioning-manifest.json"
+  ],
+  "methods": {
+    "ICON": "#1465b3",
+    "ICON-G": "#0086c9",
+    "Batch mean": "#7570b3",
+    "Batch quantile (q=0.50)": "#66a61e",
+    "Batch quantile (q=0.80)": "#e6ab02",
+    "Annealed threshold (end=0.90)": "#a65628",
+    "Annealed threshold (end=0.95)": "#e7298a",
+    "Annealed threshold": "#a65628"
+  }
+}

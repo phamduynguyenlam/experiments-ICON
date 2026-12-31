@@ -6,6 +6,34 @@ import pytest
 from plot import curves, select_ablation
 
 
+@pytest.mark.parametrize('group,other', [
+    ('conditioning', 'Batch mean'),
+    ('policy-components', 'Acquisition-NLL'),
+])
+def test_ablation_legend_combines_panels_and_keeps_groups_separate(tmp_path, monkeypatch, group, other):
+    import json
+    from matplotlib.figure import Figure
+    from plot import save_ablation_figure_legend, PLOT_COLORS
+
+    saved = []
+    monkeypatch.setattr(Figure, 'savefig', lambda self, path, **kwargs: saved.append(Path(path)))
+    for panel, mode, methods in (
+        ('qubo', group, ['ICON']), ('nk', group, ['ICON', other]),
+        ('nas', 'baseline', ['CMAL3']),
+    ):
+        (tmp_path/f'{panel}-manifest.json').write_text(json.dumps({
+            'mode':mode, 'methods':dict.fromkeys(methods, []),
+        }))
+    save_ablation_figure_legend(tmp_path, group)
+    prefix = f'ablation-{group}-legend'
+    manifest = json.loads((tmp_path/f'{prefix}.json').read_text())
+    assert list(manifest['methods']) == ['ICON', other]
+    assert manifest['methods']['ICON'] == PLOT_COLORS['ICON']
+    assert len(manifest['panels']) == 2
+    for extension in ('pdf', 'png'):
+        assert tmp_path/f'{prefix}.{extension}' in saved
+
+
 def run(seed, margin='positive', **changes):
     config = dict(algorithm='icon', problem='qubo', n=128, epistasis=5,
         budget=10000, instance='1', seed=seed, margin_mode=margin,
