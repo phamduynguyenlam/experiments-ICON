@@ -8,7 +8,8 @@
     "nk-n128-k4-conditioning-manifest.json",
     "nk-n128-k5-conditioning-manifest.json",
     "nk3-n128-k4-conditioning-manifest.json",
-    "qubo-n128-k5-conditioning-manifest.json"
+    "qubo-n128-k5-conditioning-manifest.json",
+    "qubo-n256-k5-conditioning-manifest.json"
   ],
   "methods": {
     "ICON": "#1465b3",
