@@ -527,7 +527,7 @@ def select_qubo_50(runs):
 
 
 ABLATION_GROUPS = {
-    'conditioning': ('ICON','ICON-G','Batch mean',
+    'conditioning': ('ICON','Batch mean',
                      'Batch quantile (q=0.50)','Batch quantile (q=0.80)',
                      'Annealed threshold (end=0.90)','Annealed threshold (end=0.95)',
                      'Annealed threshold (end=0.99)'),
@@ -568,8 +568,8 @@ def grouped_ablation_method(config, panel, group):
     if group == 'conditioning':
         if proposal != 'mutation' or ppo != 1 or nll != 1:
             return None
-        if kind == 'pairwise' and margin == 'positive' and variant in ('icon','icon-g'):
-            return variant.upper()
+        if kind == 'pairwise' and margin == 'positive' and variant == 'icon':
+            return 'ICON'
         if variant == 'icon' and kind == 'annealed-threshold':
             end = config.get('classifier_percentile_end', .95)
             if config.get('classifier_percentile_start', .5) == .5 and end in (.90, .95, .99):
@@ -774,6 +774,8 @@ def save_ablation_figure_legend(out, group):
             continue
         methods.update(manifest['methods'])
         panels.append(path.name)
+    if group == 'conditioning':
+        methods.discard('ICON-G')
     labels = [name for name in ABLATION_GROUPS[group] if name in methods]
     labels.extend(sorted(methods-set(labels)))
     if not labels:

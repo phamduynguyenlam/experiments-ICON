@@ -12,12 +12,10 @@
   ],
   "methods": {
     "ICON": "#1465b3",
-    "ICON-G": "#0086c9",
     "Batch mean": "#7570b3",
     "Batch quantile (q=0.50)": "#66a61e",
     "Batch quantile (q=0.80)": "#e6ab02",
     "Annealed threshold (end=0.90)": "#a65628",
-    "Annealed threshold (end=0.95)": "#e7298a",
-    "Annealed threshold": "#a65628"
+    "Annealed threshold (end=0.95)": "#e7298a"
   }
 }
