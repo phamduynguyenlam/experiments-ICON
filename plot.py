@@ -782,7 +782,8 @@ def save_ablation_figure_legend(out, group):
         return
     handles = [Line2D([], [], color=PLOT_COLORS[name], linewidth=2.5) for name in labels]
     prefix = f'ablation-{group}'
-    save_shared_legend(handles, labels, out, prefix)
+    columns = math.ceil(len(labels)/2) if group == 'conditioning' else 4
+    save_shared_legend(handles, labels, out, prefix, columns=columns)
     (out/f'{prefix}-legend.json').write_text(json.dumps({
         'panels':panels, 'methods':{name:PLOT_COLORS[name] for name in labels}
     }, indent=2), encoding='utf-8')
