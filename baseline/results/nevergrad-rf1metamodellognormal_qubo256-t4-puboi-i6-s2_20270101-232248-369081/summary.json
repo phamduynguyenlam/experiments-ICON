@@ -1,0 +1,21 @@
+{
+  "fe": 10000,
+  "best": 2618.0,
+  "mean_reward": 2584.0,
+  "objective_evaluations": 10000,
+  "step": 10000,
+  "elapsed": 103.63794329999655,
+  "unique_solutions": 8734,
+  "duplicates": 1266,
+  "duplicate_rate": 0.1266,
+  "unique_solution_ratio": 0.8734,
+  "population_best_hamming_mean": 7.0,
+  "best_by_fe": {
+    "1000": 2416.0,
+    "2000": 2492.0,
+    "5000": 2584.0,
+    "10000": 2618.0
+  },
+  "out": "C:\\Users\\dauma\\Documents\\HUST\\Research\\code\\ICON\\baseline\\results\\nevergrad-rf1metamodellognormal_qubo256-t4-puboi-i6-s2_20270101-232248-369081",
+  "score_direction": "max"
+}

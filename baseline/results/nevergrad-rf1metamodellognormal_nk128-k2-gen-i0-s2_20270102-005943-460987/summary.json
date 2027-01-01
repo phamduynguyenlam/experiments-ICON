@@ -1,0 +1,21 @@
+{
+  "fe": 10000,
+  "best": 0.6989895701408386,
+  "mean_reward": 0.6930785179138184,
+  "objective_evaluations": 10000,
+  "step": 10000,
+  "elapsed": 97.75517930000206,
+  "unique_solutions": 4608,
+  "duplicates": 5392,
+  "duplicate_rate": 0.5392,
+  "unique_solution_ratio": 0.4608,
+  "population_best_hamming_mean": 5.0,
+  "best_by_fe": {
+    "1000": 0.6640888452529907,
+    "2000": 0.6824946999549866,
+    "5000": 0.6989895701408386,
+    "10000": 0.6989895701408386
+  },
+  "out": "C:\\Users\\dauma\\Documents\\HUST\\Research\\code\\ICON\\baseline\\results\\nevergrad-rf1metamodellognormal_nk128-k2-gen-i0-s2_20270102-005943-460987",
+  "score_direction": "max"
+}

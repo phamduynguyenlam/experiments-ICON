@@ -1,0 +1,21 @@
+{
+  "fe": 10000,
+  "best": 0.7109994888305664,
+  "mean_reward": 0.6846765279769897,
+  "objective_evaluations": 10000,
+  "step": 10000,
+  "elapsed": 70.58144609999727,
+  "unique_solutions": 5114,
+  "duplicates": 4886,
+  "duplicate_rate": 0.4886,
+  "unique_solution_ratio": 0.5114,
+  "population_best_hamming_mean": 5.0,
+  "best_by_fe": {
+    "1000": 0.6959144473075867,
+    "2000": 0.7052304148674011,
+    "5000": 0.7052304148674011,
+    "10000": 0.7109994888305664
+  },
+  "out": "C:\\Users\\dauma\\Documents\\HUST\\Research\\code\\ICON\\baseline\\results\\nevergrad-ngopt_nk128-k2-gen-i4-s4_20270102-004807-792778",
+  "score_direction": "max"
+}

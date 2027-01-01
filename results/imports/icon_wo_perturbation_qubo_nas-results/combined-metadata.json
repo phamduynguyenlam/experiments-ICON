@@ -1,0 +1,19 @@
+{
+  "git_commit": "bba98e5bc097f2e4839f9ac4aabd04b46edbfeb3",
+  "ablation": "without-perturbation",
+  "benchmarks": [
+    {
+      "problem": "qubo",
+      "n": 128,
+      "k": 5,
+      "runs": 50
+    },
+    {
+      "problem": "nasbench101",
+      "n": 26,
+      "k": 5,
+      "runs": 10
+    }
+  ],
+  "budget": 10000
+}
