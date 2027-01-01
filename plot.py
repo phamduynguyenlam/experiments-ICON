@@ -1,6 +1,7 @@
 """Aggregate continuous ICON logs with hierarchical instance/seed bootstrap intervals."""
 from utils.algorithm_names import icon_variant, deprecated_marginal
 from utils.mutation import default_mutation_epsilon
+from baseline.cbas.config import matched_cbas
 
 import argparse
 import json
@@ -84,7 +85,7 @@ def read_runs(inputs, config_filter=None, metric_columns=None):
             continue
         if config_filter is not None and not config_filter(config):
             continue
-        if config.get('baseline_family') in ('nevergrad','eda','vsd') and config.get('score_direction')=='max':
+        if config.get('baseline_family') in ('nevergrad','eda','vsd','cbas') and config.get('score_direction')=='max':
             metrics = path.parent/'metrics.csv'
             if metrics.is_file():
                 frame = read_metrics(metrics)
@@ -205,7 +206,7 @@ QUBO_ALL_METHODS = (
     'ICON','CMAL3',
     'DiscreteOnePlusOne','DoubleFastGADiscreteOnePlusOne',
     'NGOpt',
-    'RF1MetaModelLogNormal','VLPCMA')
+    'RF1MetaModelLogNormal','VLPCMA','CbAS')
 NAS_METHODS = QUBO_ALL_METHODS + ('MIMIC','VSD')
 VSD_PANELS = ('qubo', 'nk128k4', 'nk128k5', 'nk3128',
               'qubo256k5', 'nk256k5', 'nk256k4', 'nasbench101')
@@ -244,7 +245,7 @@ PLOT_COLORS = {'ICON':'#1465b3','Margin 0':'#d95f02','Batch mean':'#7570b3',
                   'Neural1MetaModelLogNormal':'#333333',
                   'NGOpt':'#1b9e77','RF1MetaModelLogNormal':'#e7298a',
                   'MIMIC':'#d62728','LPCMA':'#555555','VLPCMA':'#7c3aed',
-                  'VSD':'#56B4E9'}
+                  'VSD':'#56B4E9','CbAS':'#cc79a7'}
 PLOT_COLORS.update({
     'Annealed threshold (end=0.90)': '#a65628',
     'Annealed threshold (end=0.95)': '#e7298a',
@@ -268,6 +269,8 @@ def qubo_50_method(config):
     if config.get('replay_coef',1)!=1 or config.get('fresh_ppo_coef',1)!=1:
         return None
     algorithm = config.get('algorithm')
+    if config.get('baseline_family') == 'cbas':
+        return 'CbAS' if matched_cbas(config) else None
     if matched_vsd(config):
         return 'VSD'
     if config.get('baseline_family') == 'nevergrad':
@@ -285,6 +288,18 @@ def qubo_50_method(config):
 
 
 def panel_method(config, panel):
+    if config.get('baseline_family') == 'cbas':
+        shapes = {'qubo':('qubo',128,5), 'qubo256k5':('qubo',256,5),
+                  'nk128k4':('nk',128,4), 'nk128k5':('nk',128,5),
+                  'nk256k4':('nk',256,4), 'nk256k5':('nk',256,5),
+                  'nk3128':('nk3',128,4)}
+        if panel in shapes:
+            valid_shape = tuple(config.get(k) for k in ('problem','n','epistasis')) == shapes[panel]
+        elif panel in ('labs128','labs256'):
+            valid_shape = (config.get('problem'),config.get('n')) == ('labs',128 if panel=='labs128' else 256)
+        else:
+            valid_shape = panel=='nasbench101' and config.get('problem')=='nasbench101' and config.get('n')==26
+        return 'CbAS' if valid_shape and matched_cbas(config) else None
     if icon_variant(config) == 'icon-g':
         return None
     if panel=='nasbench101' and str(config.get('seed')) not in NAS_SEED_LABELS:
@@ -392,7 +407,7 @@ def select_panel(runs, panel):
         return [{**group[key],'config':{**group[key]['config'],'_plot_method':name}}
                 for name,group in selected.items() for key in sorted(common)]
     methods = (NAS_METHODS if panel=='nasbench101' else
-               (*NK3_METHODS, 'VSD') if panel=='nk3128' else
+               (*NK3_METHODS, 'VSD', 'CbAS') if panel=='nk3128' else
                (*QUBO_ALL_METHODS, 'VSD'))
     selected = {name:{} for name in methods}
     seeds = range(10)
@@ -418,6 +433,8 @@ def select_panel(runs, panel):
             selected[name][key] = run
     required = {(instance,seed) for instance in ((0,) if panel == 'nasbench101' else range(1,6))
                 for seed in seeds}
+    if set(selected.get('CbAS', {})) != required:
+        selected.pop('CbAS', None)
     if panel in VSD_PANELS and set(selected['VSD']) != required:
         print(f'SKIP {panel} method=VSD completed={len(selected["VSD"])}/{len(required)}', flush=True)
         del selected['VSD']
@@ -451,6 +468,8 @@ def graph_coloring_method(config, panel):
     source = str(config.get('instance_path') or config.get('instance_metadata', {}).get('source', '')).replace('\\', '/').lower()
     if instance_id != f'coloring-{panel}-c{colors}' and Path(source).name != f'{panel}.col':
         return None
+    if config.get('baseline_family') == 'cbas':
+        return 'CbAS' if matched_cbas(config) else None
     if config.get('baseline_family')=='vsd':
         if (config.get('algorithm')=='VSD' and config.get('policy')=='ar'
                 and config.get('prior')=='uniform' and config.get('batch_size')==10
@@ -472,6 +491,8 @@ def coloring_baseline_method(config):
     """Keep the main pairwise ICON configuration, excluding threshold ablations."""
     if config.get('budget') != 10000:
         return None
+    if config.get('baseline_family') == 'cbas':
+        return 'CbAS' if matched_cbas(config) else None
     if config.get('baseline_family') == 'vsd':
         return ('VSD' if config.get('algorithm') == 'VSD'
                 and config.get('policy') == 'ar' and config.get('prior') == 'uniform'
