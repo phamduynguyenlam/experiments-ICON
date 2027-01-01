@@ -31,6 +31,30 @@
       "runs\\icon-c-531870_nasbench101-cifar10-e108-i0-s8_20261230-032243-854691",
       "runs\\icon-c-531870_nasbench101-cifar10-e108-i0-s9_20261230-032723-476140"
     ],
+    "Batch quantile (q=0.50)": [
+      "runs\\icon-e5649f_nasbench101-cifar10-e108-i0-s0_20261231-124544-145508",
+      "runs\\icon-e5649f_nasbench101-cifar10-e108-i0-s1_20261231-130318-790641",
+      "runs\\icon-e5649f_nasbench101-cifar10-e108-i0-s2_20261231-131622-085715",
+      "runs\\icon-e5649f_nasbench101-cifar10-e108-i0-s3_20261231-132857-867817",
+      "runs\\icon-e5649f_nasbench101-cifar10-e108-i0-s4_20261231-135020-744227",
+      "runs\\icon-e5649f_nasbench101-cifar10-e108-i0-s5_20261231-141008-419438",
+      "runs\\icon-e5649f_nasbench101-cifar10-e108-i0-s6_20261231-142951-733466",
+      "runs\\icon-e5649f_nasbench101-cifar10-e108-i0-s7_20261231-144054-718461",
+      "runs\\icon-e5649f_nasbench101-cifar10-e108-i0-s8_20261231-150004-265246",
+      "runs\\icon-e5649f_nasbench101-cifar10-e108-i0-s9_20261231-151921-301671"
+    ],
+    "Batch quantile (q=0.80)": [
+      "runs\\icon-5a7022_nasbench101-cifar10-e108-i0-s0_20261231-153312-607001",
+      "runs\\icon-5a7022_nasbench101-cifar10-e108-i0-s1_20261231-154059-815001",
+      "runs\\icon-5a7022_nasbench101-cifar10-e108-i0-s2_20261231-154501-559756",
+      "runs\\icon-5a7022_nasbench101-cifar10-e108-i0-s3_20261231-154900-673742",
+      "runs\\icon-5a7022_nasbench101-cifar10-e108-i0-s4_20261231-155306-743092",
+      "runs\\icon-5a7022_nasbench101-cifar10-e108-i0-s5_20261231-155705-452598",
+      "runs\\icon-5a7022_nasbench101-cifar10-e108-i0-s6_20261231-160105-017377",
+      "runs\\icon-5a7022_nasbench101-cifar10-e108-i0-s7_20261231-160507-480378",
+      "runs\\icon-5a7022_nasbench101-cifar10-e108-i0-s8_20261231-160906-149439",
+      "runs\\icon-5a7022_nasbench101-cifar10-e108-i0-s9_20261231-161309-933913"
+    ],
     "Annealed threshold (end=0.90)": [
       "runs\\icon-7cbf72_nasbench101-cifar10-e108-i0-s0_20261230-203640-758793",
       "runs\\icon-7cbf72_nasbench101-cifar10-e108-i0-s1_20261230-204528-741575",
@@ -42,6 +66,18 @@
       "runs\\icon-7cbf72_nasbench101-cifar10-e108-i0-s7_20261230-213828-132380",
       "runs\\icon-7cbf72_nasbench101-cifar10-e108-i0-s8_20261230-214716-343067",
       "runs\\icon-7cbf72_nasbench101-cifar10-e108-i0-s9_20261230-215605-228302"
+    ],
+    "Annealed threshold (end=0.95)": [
+      "runs\\icon-bd2c2f_nasbench101-cifar10-e108-i0-s0_20261231-161708-644057",
+      "runs\\icon-bd2c2f_nasbench101-cifar10-e108-i0-s1_20261231-162107-223898",
+      "runs\\icon-bd2c2f_nasbench101-cifar10-e108-i0-s2_20261231-162505-579387",
+      "runs\\icon-bd2c2f_nasbench101-cifar10-e108-i0-s3_20261231-162905-406892",
+      "runs\\icon-bd2c2f_nasbench101-cifar10-e108-i0-s4_20261231-163304-159342",
+      "runs\\icon-bd2c2f_nasbench101-cifar10-e108-i0-s5_20261231-163703-108895",
+      "runs\\icon-bd2c2f_nasbench101-cifar10-e108-i0-s6_20261231-164104-685620",
+      "runs\\icon-bd2c2f_nasbench101-cifar10-e108-i0-s7_20261231-164503-342305",
+      "runs\\icon-bd2c2f_nasbench101-cifar10-e108-i0-s8_20261231-164902-029638",
+      "runs\\icon-bd2c2f_nasbench101-cifar10-e108-i0-s9_20261231-165307-377793"
     ]
   }
 }

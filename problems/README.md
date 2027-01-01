@@ -10,6 +10,9 @@ available through ICON and the shared Nevergrad/EDA runners. It requires no
 instance files and uses instance `0` with the alternating target `0101...`.
 
 Both `main.py` and the vendored RL-EDA runner load benchmark data here.
+The original RL-EDA instance utilities are retained in
+`legacy_rl_eda/instance_tools/`; `baseline/RL-EDA` contains algorithm code.
+Upstream URLs in provenance metadata refer to the original repository paths.
 
 | Directory | Coverage | Instance IDs |
 | --- | --- | --- |

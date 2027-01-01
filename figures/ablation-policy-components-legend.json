@@ -1,0 +1,16 @@
+{
+  "panels": [
+    "nasbench101-n26-k0-policy-components-manifest.json",
+    "nk-n128-k4-policy-components-manifest.json",
+    "nk-n128-k5-policy-components-manifest.json",
+    "qubo-n128-k5-policy-components-manifest.json",
+    "qubo-n128-k5-policy-components-unique_solution_ratio-manifest.json"
+  ],
+  "methods": {
+    "ICON": "#1465b3",
+    "ICON w/o PPO": "#984ea3",
+    "ICON w/o NLL": "#b07800",
+    "Acquisition-PPO": "#e7298a",
+    "Acquisition-NLL": "#1b9e77"
+  }
+}

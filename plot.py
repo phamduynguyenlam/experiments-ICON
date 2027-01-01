@@ -776,13 +776,16 @@ def save_ablation_figure_legend(out, group):
         panels.append(path.name)
     if group == 'conditioning':
         methods.discard('ICON-G')
+    if 'ICON-C' in methods:
+        methods.remove('ICON-C')
+        methods.add('ICON')
     labels = [name for name in ABLATION_GROUPS[group] if name in methods]
     labels.extend(sorted(methods-set(labels)))
     if not labels:
         return
     handles = [Line2D([], [], color=PLOT_COLORS[name], linewidth=2.5) for name in labels]
     prefix = f'ablation-{group}'
-    columns = math.ceil(len(labels)/2) if group == 'conditioning' else 4
+    columns = math.ceil(len(labels)/2) if group == 'conditioning' else 3
     save_shared_legend(handles, labels, out, prefix, columns=columns)
     (out/f'{prefix}-legend.json').write_text(json.dumps({
         'panels':panels, 'methods':{name:PLOT_COLORS[name] for name in labels}
