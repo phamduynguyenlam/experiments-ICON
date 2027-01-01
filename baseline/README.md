@@ -14,7 +14,7 @@ Use `--instance 1` to run only instance 1 on either benchmark (one instance is
 the default). `--instances N` runs N consecutive instances, each with its own
 FE budget. Common flags match `main.py`: `--algorithm`, `--problem`, `--n`,
 `--epistasis`, `--instance`, `--budget`, `--seed`. `--log-every` counts FE
-for this sequential ask/tell runner; it defaults to 100 and includes final FE.
+for this sequential ask/tell runner; it defaults to 10 and includes final FE.
 The old positional arguments and underscore flags have been removed.
 Both runners use ICON's shared evaluators and the `problems/` catalog. NAS uses
 random single-repeat accuracy and invalid architectures score zero, as in ICON.
@@ -33,15 +33,19 @@ Final FE is always logged, including a final partial EDA population. That partia
 population is evaluated but does not trigger an incomplete optimizer update.
 Best-so-far is also reported at 1000, 2000, 5000 and 10000 FE when reached.
 `--out PATH` is an exact directory override for one instance. New logs can be
-read by `plot.py` alongside ICON and RL-EDA logs.
+read by `plot.py` alongside ICON logs.
 
-Other upstream runners remain in `RL-EDA/source_code/`:
+Run PBIL, MIMIC, or BOA through `baseline/main_baseline_edas.py`:
 
-- `main_rl_eda.py`: RL-EDA plus factory strategies UMDA and PBIL.
-- `main_baseline_edas.py`: PBIL, MIMIC and BOA, using the bundled `eda/` package.
+```powershell
+python baseline/main_baseline_edas.py --algorithm PBIL --problem qubo --n 128 --epistasis 5 --instance 1 --budget 10000 --seed 0
+```
 
-These other runners have not been relocated. `main_baseline_edas.py` now uses
-the same shared catalog and maximizing logger. It accepts ICON-style flags and
-also preserves published upstream positional commands. PBIL/MIMIC/BOA retain
+The runner uses the shared catalog and maximizing logger. It accepts ICON-style
+flags and also preserves published upstream positional commands. PBIL/MIMIC/BOA retain
 their upstream population sizes and optimizer settings, rather than using ICON's
 population 10 or its 50 Adam steps.
+
+The implementation in `baseline/eda/` comes from the EDA package bundled in
+[GoudetOlivier/RL-EDA](https://github.com/GoudetOlivier/RL-EDA/tree/eabe59991cc974290e03cbdbcb69e6f4a17ba2f0/source_code/eda).
+Historical PBIL text logs are in `legacy_eda_logs/`.

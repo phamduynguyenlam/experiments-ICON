@@ -9,15 +9,15 @@ Analytic binary [LeadingOnes](../docs/discrete_benchmarks.md) is also
 available through ICON and the shared Nevergrad/EDA runners. It requires no
 instance files and uses instance `0` with the alternating target `0101...`.
 
-Both `main.py` and the vendored RL-EDA runner load benchmark data here.
+ICON and the baseline runners load benchmark data here.
 The original RL-EDA instance utilities are retained in
-`legacy_rl_eda/instance_tools/`; `baseline/RL-EDA` contains algorithm code.
+`legacy_rl_eda/instance_tools/`.
 Upstream URLs in provenance metadata refer to the original repository paths.
 
 | Directory | Coverage | Instance IDs |
 | --- | --- | --- |
-| `QUBO/` | RL-EDA PUBOi, `n=64,128,256`, types `0–5`. Original JSON and verified text representations. | `1–10`, except `n=128, t=5`: selected local IDs `1–5` |
-| `nk/`, `nk3/` | Binary and ternary NK for `(n,K)=(64,1),(128,4),(128,5),(256,4),(256,5)`. | Binary NK128 K=4/K=5: `1–5`; other shapes: `0–9` |
+| `QUBO/` | RL-EDA PUBOi, `n=64,128,256`, types `0–5`. Original JSON and verified text representations. | `1–10` for n=64 and most n=128 types. n=256 and n=128 type 5 use test IDs `1–5`. |
+| `nk/`, `nk3/` | Binary and ternary NK for `(n,K)=(64,1),(128,4),(128,5),(256,4),(256,5)`. | Binary NK128 K=4/K=5 and both NK256 K=4 variants: `1–5`. Other shapes: `0–9`. |
 | `NASBench101/` | Local official 108-epoch TFRecord and SQLite index. | `0` |
 | `BoT/` | Best-of-Traps with `n=80`, `k=5` and 1, 2, 4 or 8 modes. | `0` |
 

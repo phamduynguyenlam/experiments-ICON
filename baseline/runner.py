@@ -1,7 +1,5 @@
 """Shared catalog, maximizing evaluation, and logs for non-neural baselines."""
-from pathlib import Path
 import random
-import sys
 
 import numpy as np
 import torch
@@ -13,12 +11,9 @@ from .metrics import BaselineLog
 
 
 def make_eda(name, categories):
-    source = Path(__file__).resolve().parent/'RL-EDA'/'source_code'
-    if str(source) not in sys.path:
-        sys.path.append(str(source))
-    from eda import PBIL, MIMIC, BOA
-    from eda.optimizer.replacement import RestrictedTournament, Truncation
-    from eda.optimizer.selection import Top
+    from .eda import PBIL, MIMIC, BOA
+    from .eda.optimizer.replacement import RestrictedTournament, Truncation
+    from .eda.optimizer.selection import Top
     if name=='PBIL':
         if max(categories)>2:
             raise ValueError('Upstream PBIL supports binary actions only; use MIMIC/BOA or Nevergrad for categorical actions')

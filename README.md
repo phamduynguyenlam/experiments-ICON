@@ -26,8 +26,8 @@ python -m pip install -e ".[dev]"
 python -u main.py --device cuda:0 --seed 0
 ```
 
-See the [CLI](docs/cli.md), [classifier teacher](docs/teacher_actors.md). ICON and the standalone
-[RL-EDA baseline](baseline/RL-EDA/UPSTREAM.md) share the
+See the [CLI](docs/cli.md) and [classifier teacher](docs/teacher_actors.md). ICON and the
+[baseline runners](baseline/README.md) share the
 [benchmark catalog](problems/README.md). NAS setup is described
 [in the NAS-Bench-101 guide](docs/nasbench101.md).
 

@@ -1,8 +1,6 @@
 import hashlib
-import importlib.util
 from itertools import product
 import json
-from pathlib import Path
 
 import pytest
 import torch
@@ -11,16 +9,7 @@ from benchmarks.bot import BestOfTraps, OptimumCoverage
 from benchmarks.loaders import make_benchmark
 from environment.runner import train
 from main import Config
-from scripts.rl_eda_logging import BaselineLogger
 from utils.run_naming import run_directory_name
-
-
-def baseline_adapter():
-    path = Path(__file__).resolve().parents[1] / 'baseline/RL-EDA/source_code/environment/bot.py'
-    spec = importlib.util.spec_from_file_location('baseline_bot', path)
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module
 
 
 def reference(x, benchmark):
@@ -46,7 +35,7 @@ def test_exhaustive_raw_fitness_and_optima(modes, device):
     assert set(map(tuple, X[raw == 8].tolist())) == set(map(tuple, benchmark.optima.tolist()))
 
 
-def test_paired_instance_files_seed_independence_and_baseline_slices(tmp_path):
+def test_paired_instance_files_and_seed_independence(tmp_path):
     config = dict(problem='bot', n=8, bot_k=4, instance='0', instance_seed=123)
     small, large = (make_benchmark(Config(**config, bot_modes=modes, seed=seed))
                     for modes, seed in [(1, 0), (8, 42)])
@@ -63,11 +52,6 @@ def test_paired_instance_files_seed_independence_and_baseline_slices(tmp_path):
     torch.testing.assert_close(small.permutations, loaded.permutations)
     torch.testing.assert_close(small.optima, loaded.optima)
     assert loaded.instance_metadata['sha256'] == hashlib.sha256(path.read_bytes()).hexdigest()
-    X = torch.randint(2, (4, 5, 8))
-    benchmarks = [small, loaded, large, large]
-    actual = baseline_adapter().evaluate_bot(X, benchmarks)
-    for index, benchmark in enumerate(benchmarks):
-        torch.testing.assert_close(actual[index], benchmark.evaluate(X[index]))
     file_config = Config(**config, bot_modes=1, instance_path=str(path))
     assert '_bot8-k4-m1-i0-s0_' in run_directory_name(file_config)
 
@@ -128,39 +112,3 @@ def test_icon_duplicate_fe_partial_batch_and_exact_coverage(tmp_path, monkeypatc
     tracker = OptimumCoverage(benchmark)
     unseen = tracker.observe(scripted[:1], benchmark.evaluate(scripted[:1]), 0, 0)
     assert unseen['optimal_modes_seen'] == 0 and unseen['first_optimum_fe'] is None
-
-
-def test_baseline_budget_coverage_and_restart_order(tmp_path):
-    adapter = baseline_adapter()
-    instances = [BestOfTraps.generated(8, 4, 2, i, 123) for i in range(2)]
-    targets = [instance.optima for instance in instances for _ in range(2)]
-
-    class Strategy:
-        lambda_ = 2
-
-        def reset_learned_parameters(self, size):
-            assert size == 4
-            self.updates = 0
-
-        def sample_solutions(self):
-            first = torch.stack([target[0].repeat(2, 1) for target in targets])
-            return (first if not self.updates else torch.stack(targets)).unsqueeze(-1)
-
-        def updateDistribution(self, solutions, fitness):
-            self.updates += 1
-            assert fitness.shape == (4, 2) and torch.all(fitness == 8)
-
-    config = dict(type_problem='BOT', dim=8, n=8, type_instance=4, instance=0, bot_k=4,
-                  bot_modes=2, raw_optimum=8, instance_sha256=['hash0','hash1'],
-                  instance_metadata=[b.instance_metadata for b in instances], seed=0,
-                  nb_instances_test=2, nb_restarts=2, lambda_=2, nb_train=1, budget=4, device='cpu')
-    path = tmp_path / 'baseline.txt'
-    logger = BaselineLogger(path, config)
-    adapter.run_bot(Strategy(), instances, 2, 4, logger, path)
-    result = logger.finish()
-    assert result['fe'] == result['objective_evaluations'] == 4
-    assert result['total_objective_evaluations'] == 16
-    assert result['optimal_modes_seen'] == 2 and result['unique_solutions'] == 2
-    assert result['first_optimum_fe'] == 1 and result['all_optima_fe'] == 4
-    assert [(row['instance'], row['restart']) for row in result['per_run']] == [(0,0),(0,1),(1,0),(1,1)]
-    assert float(path.read_text().split(',')[1]) == 8

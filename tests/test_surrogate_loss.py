@@ -1,9 +1,8 @@
-"""Same-generation PPO oracle and the independent RL-EDA preference primitive."""
+"""Same-generation PPO oracle."""
 import pytest
 import torch
-from torch.nn import functional as F
 
-from utils.loss import per_bit_surrogate_loss, preference_transfer_loss
+from utils.loss import per_bit_surrogate_loss
 
 
 @pytest.mark.parametrize('clipping',[False,True])
@@ -32,19 +31,3 @@ def test_same_generation_surrogate_value_and_gradient(clipping):
     actual_grad = torch.autograd.grad(loss,(live,old,advantage),allow_unused=True)
     assert actual_grad[1:]==(None,None)
     torch.testing.assert_close(actual_grad[0],torch.autograd.grad(expected,live)[0])
-
-
-def test_preference_joint_normalization_and_detach():
-    live = torch.tensor([-4.,-6.],requires_grad=True)
-    loser = torch.tensor([-7.,-4.],requires_grad=True)
-    old = torch.tensor([-6.,-7.],requires_grad=True)
-    old_loser = torch.tensor([-7.,-6.],requires_grad=True)
-    loss,info = preference_transfer_loss(live,loser,old,old_loser,dimension=16)
-    margin = torch.tensor([2.,-1.])
-    torch.testing.assert_close(info['preference_margin'],margin.mean())
-    torch.testing.assert_close(loss,-F.logsigmoid(margin).mean()/16)
-    loss.backward()
-    assert old.grad is None and old_loser.grad is None
-    torch.testing.assert_close(live.grad,-(-margin).sigmoid()/32)
-    empty = live[:0]
-    assert preference_transfer_loss(empty,empty,empty,empty,dimension=16)[0]==0

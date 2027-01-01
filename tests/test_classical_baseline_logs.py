@@ -1,8 +1,6 @@
 """Baseline sign, FE accounting, and shared terminal/file logs."""
 import csv
-import importlib.util
 import json
-from pathlib import Path
 from types import SimpleNamespace
 
 import numpy as np
@@ -83,25 +81,6 @@ def test_max_sign_exact_budget_and_terminal_mirror(tmp_path,monkeypatch,capsys,f
     assert json.loads((tmp_path/'run'/'config.json').read_text())['score_direction']=='max'
     from plot import read_runs
     assert len(read_runs([tmp_path/'run']))==1
-
-
-@pytest.mark.parametrize('problem',['qubo','nk'])
-def test_shared_fitness_matches_negative_upstream_loss(problem):
-    root = Path(__file__).resolve().parents[1]
-    source = root/'baseline/RL-EDA/source_code'
-    relative = 'utils/walsh_expansion.py' if problem=='qubo' else 'environment/nk.py'
-    spec = importlib.util.spec_from_file_location('baseline_sign_oracle',source/relative)
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    benchmark = make_benchmark(Config(problem=problem,n=128,epistasis=5,instance='1'))
-    if problem=='qubo':
-        upstream = module.WalshExpansion()
-        upstream.load(str(root/'problems/QUBO/puboi_evo_n_128_t_5_i_1.json'))
-    else:
-        upstream = module.problem_NKlandscape(str(root/'problems/nk/128/5/nk_128_5_1.txt'))
-    x = np.random.default_rng(4).integers(2,size=(8,128))
-    expected = [-upstream.eval(2*row-1 if problem=='qubo' else row) for row in x]
-    np.testing.assert_allclose(benchmark.evaluate(torch.as_tensor(x)).numpy(),expected,rtol=1e-6,atol=1e-6)
 
 
 def test_nevergrad_logging_interval_preserves_search(tmp_path,capsys):

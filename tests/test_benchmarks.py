@@ -122,18 +122,26 @@ def test_bundled_rl_eda_qubo_catalog_and_integrity():
     root = Path(__file__).resolve().parents[1]/'problems'/'QUBO'
     with (root/'catalog.csv').open(newline='', encoding='utf-8') as handle:
         rows = list(csv.DictReader(handle))
-    assert len(rows) == 175
-    expected = set(itertools.product([64,128,256], range(6), range(1,11)))
+    expected = set(itertools.product([64,128], range(6), range(1,11)))
+    expected |= set(itertools.product([256], range(6), range(1,6)))
     expected -= {(128,5,i) for i in range(1,11)}
     expected |= {(128,5,i) for i in range(1,6)}
+    expected.add((128,5,0))  # Validation instance.
+    assert len(rows) == len(expected)
     assert {(int(row['n']),int(row['type_t']),int(row['instance'])) for row in rows} == expected
     for row in rows:
         path = root/row['file']
         assert hashlib.sha256(path.read_bytes()).hexdigest() == row['txt_sha256']
         benchmark = load_qubo(path)
         assert benchmark.dimension == int(row['n'])
-        assert benchmark.instance_metadata['source_git_blob_sha1'] == row['source_git_blob_sha1']
-        assert benchmark.instance_metadata['upstream_commit'] == row['upstream_commit']
+        metadata = benchmark.instance_metadata
+        if row['instance'] == '0':
+            assert metadata['puboi_metadata']['split'] == 'validation'
+            assert metadata['puboi_metadata']['generation']['upstream_commit'] == row['upstream_commit']
+            assert hashlib.sha256(path.with_suffix('.json').read_bytes()).hexdigest() == row['source_sha256']
+        else:
+            assert metadata['source_git_blob_sha1'] == row['source_git_blob_sha1']
+            assert metadata['upstream_commit'] == row['upstream_commit']
 
 
 def test_rl_eda_directory_resolution_and_bundled_default():
@@ -165,14 +173,17 @@ def test_qubo128_type5_selected_instances_keep_upstream_identity():
 
 
 def test_nk_catalog_covers_all_seeds_for_both_alphabets():
-    from benchmarks.catalog import NK_INSTANCE_COUNT, NK_128_SELECTED_SEEDS, NK_SHAPES
+    from benchmarks.catalog import NK_INSTANCE_COUNT, NK_SELECTED_SEEDS, NK3_SELECTED_SEEDS, NK_SHAPES
 
     for problem,alphabet in [('nk',2), ('nk3',3)]:
+        catalog_selection = NK_SELECTED_SEEDS if problem=='nk' else NK3_SELECTED_SEEDS
         for n,k in NK_SHAPES:
             hashes = set()
-            selected_seeds = (NK_128_SELECTED_SEEDS[k] if problem=='nk' and n==128
-                              else tuple(range(NK_INSTANCE_COUNT)))
-            instance_ids = (range(1,6) if problem=='nk' and n==128 else range(NK_INSTANCE_COUNT))
+            if (n,k) in catalog_selection:
+                selected_seeds = catalog_selection[n,k]
+                instance_ids = range(1,len(selected_seeds)+1)
+            else:
+                selected_seeds = instance_ids = range(NK_INSTANCE_COUNT)
             for instance, original_seed in zip(instance_ids,selected_seeds):
                 benchmark = make_benchmark(Config(problem=problem,n=n,epistasis=k,instance=str(instance),seed=99))
                 assert (benchmark.dimension,benchmark.epistasis,benchmark.alphabet_size)==(n,k,alphabet)

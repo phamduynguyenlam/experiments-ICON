@@ -1,6 +1,5 @@
 """Independent PPO actor, conditional NLL and prefix regularization losses."""
 import torch
-from torch.nn import functional as F
 
 
 def fresh_actor_terms(live, old, actions, advantages, clip_epsilon=None, entropy_coef=0.):
@@ -48,13 +47,3 @@ def per_bit_surrogate_loss(live, old, actions, advantages, *, kl_coef,
         ppo_entropy=entropy.detach(),ppo_clip_fraction=fraction.detach(),
         ratio_mean=ratio.detach().mean(),ratio_max=ratio.detach().amax())
     return (loss,diagnostics,actor) if return_actor else (loss,diagnostics)
-
-
-def preference_transfer_loss(live_winner_joint_log_probs, live_loser_joint_log_probs,
-                             old_winner_joint_log_probs, old_loser_joint_log_probs, *, dimension):
-    """Compatibility utility used by the standalone RL-EDA replay adapter."""
-    margin = ((live_winner_joint_log_probs-live_loser_joint_log_probs)
-              -(old_winner_joint_log_probs.detach()-old_loser_joint_log_probs.detach()))
-    if not margin.numel():
-        return margin.sum(), {'preference_margin':margin.detach().sum()}
-    return -F.logsigmoid(margin).mean()/dimension, {'preference_margin':margin.detach().mean()}

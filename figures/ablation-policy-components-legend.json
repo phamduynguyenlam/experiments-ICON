@@ -8,9 +8,18 @@
   ],
   "methods": {
     "ICON": "#1465b3",
+    "ICON w/o Mutation": "#e41a1c",
     "ICON w/o PPO": "#984ea3",
     "ICON w/o NLL": "#b07800",
     "Acquisition-PPO": "#e7298a",
     "Acquisition-NLL": "#1b9e77"
+  },
+  "display_names": {
+    "ICON": "ICON",
+    "ICON w/o Mutation": "w/o Perturbation",
+    "ICON w/o PPO": "w/o PPO",
+    "ICON w/o NLL": "w/o NLL",
+    "Acquisition-PPO": "Acquisition-PPO",
+    "Acquisition-NLL": "Acquisition-NLL"
   }
 }

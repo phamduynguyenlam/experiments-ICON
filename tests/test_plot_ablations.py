@@ -27,7 +27,10 @@ def test_ablation_legend_combines_panels_and_keeps_groups_separate(tmp_path, mon
     save_ablation_figure_legend(tmp_path, group)
     prefix = f'ablation-{group}-legend'
     manifest = json.loads((tmp_path/f'{prefix}.json').read_text())
-    assert list(manifest['methods']) == ['ICON', other]
+    expected = ['ICON', 'ICON w/o Mutation', other] if group=='policy-components' else ['ICON', other]
+    assert list(manifest['methods']) == expected
+    if group=='policy-components':
+        assert manifest['display_names']['ICON w/o Mutation']=='w/o Perturbation'
     assert manifest['methods']['ICON'] == PLOT_COLORS['ICON']
     assert len(manifest['panels']) == 2
     for extension in ('pdf', 'png'):

@@ -46,7 +46,7 @@ def test_coloring_and_color_permutation(tmp_path):
 
 @pytest.mark.parametrize('text',[
     'p edge 3 2\ne 1 2\n',
-    'p edge 3 2\ne 1 2\ne 2 1\n',
+    'p edge 3 2\ne 1 2\ne 1 2\n',
     'p edge 3 1\ne 1 1\n',
     'p edge 3 1\ne 1 4\n',
     'p edge 3 1\ne 1 2 4\n',
@@ -71,7 +71,7 @@ def test_cpu_icon_and_baselines(tmp_path,problem,n,colors):
                    '--teacher-prior','mutation','--device','cpu','--threads','1','--no-teacher-audit']
         else:
             script=('baseline/main_nevergrad.py' if family=='nevergrad' else
-                    'baseline/RL-EDA/source_code/main_baseline_edas.py')
+                    'baseline/main_baseline_edas.py')
             args+=['--algorithm','RLSOnePlusOne' if family=='nevergrad' else
                    'MIMIC' if problem=='graph-coloring' else 'PBIL']
         result=subprocess.run([sys.executable,'-B',script,*args],capture_output=True,text=True)

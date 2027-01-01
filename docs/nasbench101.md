@@ -40,12 +40,10 @@ Set `--fresh-ppo-coef 0` to train solely with conditional teacher NLL. Use
 `--instance-path` to select an index installed outside the default path.
 Use `--device cpu` for CPU training. The policy uses a fixed natural order without latent conditioning.
 
-The RL-EDA baseline can use the same validation oracle through
-`main_rl_eda.py nasbench101 26`. The `independent` mode uses independent
-generation and training permutations. Its default width is 20.
+The MIMIC baseline uses the same validation oracle.
 
 ```powershell
-python -u baseline/RL-EDA/source_code/main_rl_eda.py nasbench101 26 --nb_instances_test 1 --nb_restarts 1 --budget 10000 --lambda_ 10 --nb_train 50 --nh 20 --grad-clip 10 --replay-coef 0 --device cuda:0 --seed 0
+python -u baseline/main_baseline_edas.py --algorithm MIMIC --problem nasbench101 --n 26 --instance 0 --budget 10000 --seed 0
 ```
 
 [Official dataset and SHA-256](https://github.com/google-research/nasbench#download-the-dataset) Â·

@@ -92,23 +92,6 @@ def read_runs(inputs, config_filter=None, metric_columns=None):
                 if not frame.empty:
                     runs.append({'config':config,'metrics':frame,'path':path.parent})
             continue
-        baseline = config.get('type_strategy')=='RL_EDA' and 'type_problem' in config
-        if baseline:
-            config.update(problem=config['type_problem'].lower(),n=config['dim'],
-                          epistasis=config['type_instance'],objective='rl-eda',
-                          objective_id='rl-eda-baseline',policy_arch='rl-eda-baseline',
-                          instance=config.get('instance',config.get('first_instance',0)),
-                          instance_source='baseline',
-                          hidden=config.get('nh'),layers=config.get('numberHiddenLayersG'),
-                          ppo_epochs=config.get('nb_train'),batch_size=config.get('lambda_'))
-            config.setdefault('instance_id',config['instance_metadata'].get('source',path.parent.name)
-                              if config.get('instance_metadata') else path.parent.name)
-            if not (path.parent/'metrics.csv').is_file():
-                continue
-            frame = read_metrics(path.parent/'metrics.csv')
-            if not frame.empty:
-                runs.append({'config':config,'metrics':frame,'path':path.parent})
-            continue
         architecture = config.get('architecture_id',config.get('architecture'))
         if architecture not in ('continuous-ar-v1','unconditional-ar-v1'):
             legacy += 1
@@ -144,7 +127,7 @@ def method(config):
         for key in ('objective','objective_id'):
             if str(config.get(key,'')).startswith('classifier-ct-nll'):
                 config[key] = config[key].replace('classifier-ct-nll',variant,1)
-    algorithm = config.get('algorithm',config.get('type_strategy','rl-eda'))
+    algorithm = config.get('algorithm','unknown')
     excluded = {'problem','n','epistasis','instance','instance_id','instance_source',
                 'instance_path','instance_seed','instance_metadata','instance_sha256',
                 'seed','out','started_at','time_zone','resolved_device','device',
@@ -156,14 +139,13 @@ def method(config):
 def algorithm_name(config):
     """Short algorithm name for figure legends, independent of grouping."""
     if '_plot_method' in config:
-        return config['_plot_method']
+        name = config['_plot_method']
+        return {'ICON w/o Mutation':'w/o Perturbation', 'ICON w/o PPO':'w/o PPO',
+                'ICON w/o NLL':'w/o NLL'}.get(name, name)
     algorithm = config.get('algorithm')
     variant = icon_variant(config)
     if variant:
         return variant.upper()
-    if config.get('type_strategy') in ('RL_EDA','RL-EDA'):
-        fitness = config.get('instance_metadata',{}).get('fitness','')
-        return 'RL-EDA (mean 3 repeats)' if 'mean' in fitness and 'repeat' in fitness else 'RL-EDA'
     names = {
              'teacher-nll':'Teacher-NLL','sequential-ct-nll':'Sequential CT-NLL',
              'acquisition-ppo':'Acquisition-PPO','acquisition-nll':'Acquisition-NLL'}
@@ -797,19 +779,26 @@ def save_ablation_figure_legend(out, group):
         panels.append(path.name)
     if group == 'conditioning':
         methods.discard('ICON-G')
+    if group == 'policy-components':
+        methods.add('ICON w/o Mutation')
     if 'ICON-C' in methods:
         methods.remove('ICON-C')
         methods.add('ICON')
-    labels = [name for name in ABLATION_GROUPS[group] if name in methods]
+    order = (('ICON', 'ICON w/o Mutation', 'ICON w/o PPO', 'ICON w/o NLL',
+              'Acquisition-PPO', 'Acquisition-NLL')
+             if group=='policy-components' else ABLATION_GROUPS[group])
+    labels = [name for name in order if name in methods]
     labels.extend(sorted(methods-set(labels)))
     if not labels:
         return
     handles = [Line2D([], [], color=PLOT_COLORS[name], linewidth=2.5) for name in labels]
     prefix = f'ablation-{group}'
     columns = math.ceil(len(labels)/2) if group == 'conditioning' else 3
-    save_shared_legend(handles, labels, out, prefix, columns=columns)
+    display_names = {name:algorithm_name({'_plot_method':name}) for name in labels}
+    save_shared_legend(handles, [display_names[name] for name in labels], out, prefix, columns=columns)
     (out/f'{prefix}-legend.json').write_text(json.dumps({
-        'panels':panels, 'methods':{name:PLOT_COLORS[name] for name in labels}
+        'panels':panels, 'methods':{name:PLOT_COLORS[name] for name in labels},
+        'display_names':display_names
     }, indent=2), encoding='utf-8')
 
 
