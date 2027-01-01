@@ -1,0 +1,21 @@
+{
+  "fe": 10000,
+  "best": 0.7152925729751587,
+  "mean_reward": 0.7052331566810608,
+  "objective_evaluations": 10000,
+  "step": 10000,
+  "elapsed": 43.03305739999632,
+  "unique_solutions": 5716,
+  "duplicates": 4284,
+  "duplicate_rate": 0.4284,
+  "unique_solution_ratio": 0.5716,
+  "population_best_hamming_mean": 3.0,
+  "best_by_fe": {
+    "1000": 0.6741854548454285,
+    "2000": 0.6936049461364746,
+    "5000": 0.7117855548858643,
+    "10000": 0.7152925729751587
+  },
+  "out": "C:\\Users\\dauma\\Documents\\HUST\\Research\\code\\ICON\\baseline\\results\\nevergrad-discreteoneplusone_nk128-k2-gen-i4-s0_20270101-224151-719592",
+  "score_direction": "max"
+}

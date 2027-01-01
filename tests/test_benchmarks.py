@@ -124,6 +124,7 @@ def test_bundled_rl_eda_qubo_catalog_and_integrity():
         rows = list(csv.DictReader(handle))
     expected = set(itertools.product([64,128], range(6), range(1,11)))
     expected |= set(itertools.product([256], range(6), range(1,6)))
+    expected |= {(256,4,i) for i in range(6,11)}
     expected -= {(128,4,i) for i in range(6,11)}
     expected -= {(128,5,i) for i in range(1,11)}
     expected |= {(128,5,i) for i in range(1,6)}

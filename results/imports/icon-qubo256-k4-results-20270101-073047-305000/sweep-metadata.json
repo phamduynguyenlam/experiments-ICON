@@ -1,0 +1,26 @@
+{
+  "git_commit": "9720ec2ce2f3ec0699e46392480522a3d60fbc49",
+  "problem": "qubo",
+  "n": 256,
+  "k": 4,
+  "instances": [
+    1,
+    2,
+    3,
+    4,
+    5
+  ],
+  "seeds": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9
+  ],
+  "instance_seed": 123
+}
