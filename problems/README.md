@@ -16,7 +16,7 @@ Upstream URLs in provenance metadata refer to the original repository paths.
 
 | Directory | Coverage | Instance IDs |
 | --- | --- | --- |
-| `QUBO/` | RL-EDA PUBOi, `n=64,128,256`, types `0–5`. Original JSON and verified text representations. | `1–10` for n=64 and most n=128 types. n=256 and n=128 type 5 use test IDs `1–5`. |
+| `QUBO/` | RL-EDA PUBOi, `n=64,128,256`, types `0–5`. Original JSON and verified text representations. | `1–10` for n=64 and most n=128 types. n=256 and n=128 types 4 and 5 use test IDs `1–5`. |
 | `nk/`, `nk3/` | Binary and ternary NK for `(n,K)=(64,1),(128,4),(128,5),(256,4),(256,5)`. | Binary NK128 K=4/K=5 and both NK256 K=4 variants: `1–5`. Other shapes: `0–9`. |
 | `NASBench101/` | Local official 108-epoch TFRecord and SQLite index. | `0` |
 | `BoT/` | Best-of-Traps with `n=80`, `k=5` and 1, 2, 4 or 8 modes. | `0` |
@@ -50,3 +50,5 @@ comparison. The new NK catalog uses different landscapes from earlier runs.
 ICON resolves the catalog from the problem shape. `--instance-path` overrides
 the lookup. Unbundled synthetic shapes use deterministic generation controlled
 by `--instance` and `--instance-seed`.
+
+For QUBO `n=128, t=4`, local IDs `1,2,3,4,5` contain upstream instances `1,3,6,7,9`, respectively. Upstream URLs and source hashes retain their original identities.

@@ -1,0 +1,21 @@
+{
+  "fe": 10000,
+  "best": 996.0,
+  "mean_reward": 994.0,
+  "objective_evaluations": 10000,
+  "step": 10000,
+  "elapsed": 96.7295698000089,
+  "unique_solutions": 7811,
+  "duplicates": 2189,
+  "duplicate_rate": 0.2189,
+  "unique_solution_ratio": 0.7811,
+  "population_best_hamming_mean": 7.0,
+  "best_by_fe": {
+    "1000": 936.0,
+    "2000": 938.0,
+    "5000": 938.0,
+    "10000": 996.0
+  },
+  "out": "C:\\Users\\dauma\\Documents\\HUST\\Research\\code\\ICON\\baseline\\results\\nevergrad-cmal3_qubo128-t4-puboi-i3-s5_20270101-204932-681266",
+  "score_direction": "max"
+}

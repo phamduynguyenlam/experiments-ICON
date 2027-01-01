@@ -1,0 +1,16 @@
+{
+  "fe": 10000,
+  "best": 914.0,
+  "mean_reward": 822.0,
+  "objective_evaluations": 10000,
+  "step": 10000,
+  "elapsed": 25.161633999989135,
+  "best_by_fe": {
+    "1000": 768.0,
+    "2000": 788.0,
+    "5000": 848.0,
+    "10000": 914.0
+  },
+  "out": "C:\\Users\\dauma\\Documents\\HUST\\Research\\code\\ICON\\baseline\\results\\nevergrad-doublefastgadiscreteoneplusone_qubo128-t4-puboi-i2-s0_20261227-064148-510238",
+  "score_direction": "max"
+}
