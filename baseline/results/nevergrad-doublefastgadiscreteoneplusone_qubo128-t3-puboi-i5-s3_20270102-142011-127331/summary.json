@@ -1,0 +1,21 @@
+{
+  "fe": 10000,
+  "best": 1155.0,
+  "mean_reward": 577.0,
+  "objective_evaluations": 10000,
+  "step": 10000,
+  "elapsed": 10.272400859044865,
+  "unique_solutions": 8631,
+  "duplicates": 1369,
+  "duplicate_rate": 0.1369,
+  "unique_solution_ratio": 0.8631,
+  "population_best_hamming_mean": 28.0,
+  "best_by_fe": {
+    "1000": 1017.0,
+    "2000": 1121.0,
+    "5000": 1155.0,
+    "10000": 1155.0
+  },
+  "out": "/ICON/baseline/results/nevergrad-doublefastgadiscreteoneplusone_qubo128-t3-puboi-i5-s3_20270102-142011-127331",
+  "score_direction": "max"
+}

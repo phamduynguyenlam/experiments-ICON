@@ -1,0 +1,21 @@
+{
+  "fe": 10000,
+  "best": 682.0,
+  "mean_reward": 294.0,
+  "objective_evaluations": 10000,
+  "step": 10000,
+  "elapsed": 15.60795498196967,
+  "unique_solutions": 10000,
+  "duplicates": 0,
+  "duplicate_rate": 0.0,
+  "unique_solution_ratio": 1.0,
+  "population_best_hamming_mean": 53.0,
+  "best_by_fe": {
+    "1000": 364.0,
+    "2000": 424.0,
+    "5000": 682.0,
+    "10000": 682.0
+  },
+  "out": "/ICON/baseline/results/nevergrad-vlpcma_qubo128-t3-puboi-i2-s5_20270102-154925-768932",
+  "score_direction": "max"
+}

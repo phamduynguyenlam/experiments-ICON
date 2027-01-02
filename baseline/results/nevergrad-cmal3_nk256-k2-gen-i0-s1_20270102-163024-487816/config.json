@@ -1,0 +1,32 @@
+{
+  "algorithm": "CMAL3",
+  "problem": "nk",
+  "colors": 4,
+  "n": 256,
+  "epistasis": 2,
+  "instance": "0",
+  "instances": 1,
+  "budget": 10000,
+  "log_every": 10,
+  "seed": 1,
+  "instance_path": null,
+  "out": "C:\\Users\\dauma\\Documents\\HUST\\Research\\code\\ICON\\baseline\\results\\nevergrad-cmal3_nk256-k2-gen-i0-s1_20270102-163024-487816",
+  "instance_id": "nk2-n256-k2-s1726737626",
+  "instance_source": "generated",
+  "instance_metadata": {
+    "epistasis": 2,
+    "alphabet_size": 2,
+    "normalization": "mean",
+    "source": "generated",
+    "seed": 1726737626
+  },
+  "baseline_family": "nevergrad",
+  "objective": "nevergrad",
+  "objective_id": "nevergrad-maximize-v1",
+  "score_direction": "max",
+  "optimizer_loss": "negative-fitness",
+  "mean_reward_scope": "current-evaluated-population",
+  "schema_version": 2,
+  "started_at": "2027-01-02T16:30:24.487816+07:00",
+  "time_zone": "Asia/Saigon"
+}

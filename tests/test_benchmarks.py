@@ -127,6 +127,7 @@ def test_bundled_rl_eda_qubo_catalog_and_integrity():
     expected |= {(256,4,i) for i in range(6,11)}
     expected |= {(256,k,i) for k in (0,2,3) for i in range(6,16)}
     expected -= {(128,2,i) for i in range(6,11)}
+    expected -= {(128,3,i) for i in range(6,11)}
     expected -= {(128,4,i) for i in range(6,11)}
     expected -= {(128,5,i) for i in range(1,11)}
     expected |= {(128,5,i) for i in range(1,6)}
@@ -237,3 +238,16 @@ def test_qubo128_type2_selected_instances_keep_upstream_identity():
     for i in (0,6,7,8,9,10):
         with pytest.raises(FileNotFoundError):
             make_benchmark(Config(n=128,epistasis=2,instance=str(i)))
+
+
+def test_qubo128_type3_selected_instances_keep_upstream_identity():
+    root = Path(__file__).resolve().parents[1]/'problems'/'QUBO'
+    with (root/'catalog.csv').open(newline='',encoding='utf-8') as f:
+        rows={int(r['instance']):r for r in csv.DictReader(f) if (r['n'],r['type_t'])==('128','3')}
+    assert set(rows)==set(range(1,6))
+    for local,upstream in {1:2,2:3,3:5,4:7,5:10}.items():
+        assert rows[local]['source_url'].endswith(f'puboi_evo_n_128_t_3_i_{upstream}.json')
+        b=make_benchmark(Config(n=128,epistasis=3,instance=str(local)))
+        assert b.instance_id==f'puboi_evo_n_128_t_3_i_{local}'
+    for i in (0,6,7,8,9,10):
+        with pytest.raises(FileNotFoundError):make_benchmark(Config(n=128,epistasis=3,instance=str(i)))

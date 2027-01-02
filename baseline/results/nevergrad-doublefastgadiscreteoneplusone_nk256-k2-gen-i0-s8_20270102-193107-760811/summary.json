@@ -1,0 +1,21 @@
+{
+  "fe": 10000,
+  "best": 0.6645312309265137,
+  "mean_reward": 0.644665539264679,
+  "objective_evaluations": 10000,
+  "step": 10000,
+  "elapsed": 95.62205149998772,
+  "unique_solutions": 9615,
+  "duplicates": 385,
+  "duplicate_rate": 0.0385,
+  "unique_solution_ratio": 0.9615,
+  "population_best_hamming_mean": 7.0,
+  "best_by_fe": {
+    "1000": 0.618442177772522,
+    "2000": 0.6248393654823303,
+    "5000": 0.6455081701278687,
+    "10000": 0.6645312309265137
+  },
+  "out": "C:\\Users\\dauma\\Documents\\HUST\\Research\\code\\ICON\\baseline\\results\\nevergrad-doublefastgadiscreteoneplusone_nk256-k2-gen-i0-s8_20270102-193107-760811",
+  "score_direction": "max"
+}

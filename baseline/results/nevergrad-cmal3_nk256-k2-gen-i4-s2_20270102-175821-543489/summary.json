@@ -1,0 +1,21 @@
+{
+  "fe": 10000,
+  "best": 0.6817593574523926,
+  "mean_reward": 0.6784579753875732,
+  "objective_evaluations": 10000,
+  "step": 10000,
+  "elapsed": 114.22972770000342,
+  "unique_solutions": 7830,
+  "duplicates": 2170,
+  "duplicate_rate": 0.217,
+  "unique_solution_ratio": 0.783,
+  "population_best_hamming_mean": 3.0,
+  "best_by_fe": {
+    "1000": 0.5821449756622314,
+    "2000": 0.6472185850143433,
+    "5000": 0.648918867111206,
+    "10000": 0.6817593574523926
+  },
+  "out": "C:\\Users\\dauma\\Documents\\HUST\\Research\\code\\ICON\\baseline\\results\\nevergrad-cmal3_nk256-k2-gen-i4-s2_20270102-175821-543489",
+  "score_direction": "max"
+}

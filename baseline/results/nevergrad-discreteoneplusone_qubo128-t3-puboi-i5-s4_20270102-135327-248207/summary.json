@@ -1,0 +1,21 @@
+{
+  "fe": 10000,
+  "best": 1281.0,
+  "mean_reward": 1251.0,
+  "objective_evaluations": 10000,
+  "step": 10000,
+  "elapsed": 9.531581077957526,
+  "unique_solutions": 7352,
+  "duplicates": 2648,
+  "duplicate_rate": 0.2648,
+  "unique_solution_ratio": 0.7352,
+  "population_best_hamming_mean": 1.0,
+  "best_by_fe": {
+    "1000": 997.0,
+    "2000": 1095.0,
+    "5000": 1253.0,
+    "10000": 1281.0
+  },
+  "out": "/ICON/baseline/results/nevergrad-discreteoneplusone_qubo128-t3-puboi-i5-s4_20270102-135327-248207",
+  "score_direction": "max"
+}

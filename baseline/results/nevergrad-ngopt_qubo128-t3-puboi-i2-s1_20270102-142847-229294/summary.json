@@ -1,0 +1,21 @@
+{
+  "fe": 10000,
+  "best": 1178.0,
+  "mean_reward": 1148.0,
+  "objective_evaluations": 10000,
+  "step": 10000,
+  "elapsed": 11.61673088814132,
+  "unique_solutions": 7467,
+  "duplicates": 2533,
+  "duplicate_rate": 0.2533,
+  "unique_solution_ratio": 0.7467,
+  "population_best_hamming_mean": 1.0,
+  "best_by_fe": {
+    "1000": 954.0,
+    "2000": 1038.0,
+    "5000": 1142.0,
+    "10000": 1178.0
+  },
+  "out": "/ICON/baseline/results/nevergrad-ngopt_qubo128-t3-puboi-i2-s1_20270102-142847-229294",
+  "score_direction": "max"
+}

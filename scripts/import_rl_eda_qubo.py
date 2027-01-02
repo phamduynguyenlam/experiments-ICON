@@ -11,6 +11,7 @@ import torch
 
 
 QUBO128_TYPE2_SELECTION = {1: 1, 3: 2, 8: 3, 9: 4, 10: 5}
+QUBO128_TYPE3_SELECTION = {2: 1, 3: 2, 5: 3, 7: 4, 10: 5}
 QUBO128_TYPE4_SELECTION = {1: 1, 3: 2, 6: 3, 7: 4, 9: 5}
 QUBO128_TYPE5_SELECTION = {1: 1, 4: 2, 5: 3, 9: 4, 10: 5}
 
@@ -40,6 +41,10 @@ def import_instances(source_dir, out, commit):
             if instance not in QUBO128_TYPE2_SELECTION:
                 continue
             local_instance = QUBO128_TYPE2_SELECTION[instance]
+        elif (n, kind) == (128, 3):
+            if instance not in QUBO128_TYPE3_SELECTION:
+                continue
+            local_instance = QUBO128_TYPE3_SELECTION[instance]
         elif (n, kind) == (128, 4):
             if instance not in QUBO128_TYPE4_SELECTION:
                 continue
@@ -101,7 +106,7 @@ def import_instances(source_dir, out, commit):
         "Rows retain upstream coefficients, not matrix entries: pair weight w gives Qij=Qji=w/2.\n"
         "Evaluation matches RL-EDA: maximize -(2x-1)^T Q (2x-1), no normalization.\n"
         "Upstream bound/objective metadata are retained verbatim and are not used to transform rewards.\n"
-        "Instance IDs are 1..10 except n=256, t!=4 (1..5) and n=128, t=2/t=4/t=5 (five selected instances numbered 1..5).\n",
+        "Instance IDs are 1..10 except n=256, t!=4 (1..5) and n=128, t=2/t=3/t=4/t=5 (five selected instances numbered 1..5).\n",
         encoding="utf-8", newline="\n")
     print(f"IMPORTED instances={len(catalog)} matrices_verified={len(catalog)} random_solutions_verified={16*len(catalog)} out={out}")
     return catalog

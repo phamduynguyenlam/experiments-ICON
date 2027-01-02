@@ -1,0 +1,21 @@
+{
+  "fe": 10000,
+  "best": 0.6953099966049194,
+  "mean_reward": 0.6883794665336609,
+  "objective_evaluations": 10000,
+  "step": 10000,
+  "elapsed": 64.42849169997498,
+  "unique_solutions": 8849,
+  "duplicates": 1151,
+  "duplicate_rate": 0.1151,
+  "unique_solution_ratio": 0.8849,
+  "population_best_hamming_mean": 2.0,
+  "best_by_fe": {
+    "1000": 0.5984963178634644,
+    "2000": 0.6151701211929321,
+    "5000": 0.6567074656486511,
+    "10000": 0.6953099966049194
+  },
+  "out": "C:\\Users\\dauma\\Documents\\HUST\\Research\\code\\ICON\\baseline\\results\\nevergrad-discreteoneplusone_nk256-k2-gen-i0-s5_20270102-181844-012483",
+  "score_direction": "max"
+}
