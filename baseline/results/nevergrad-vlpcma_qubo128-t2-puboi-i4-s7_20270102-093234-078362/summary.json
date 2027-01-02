@@ -1,0 +1,21 @@
+{
+  "fe": 10000,
+  "best": 324.0,
+  "mean_reward": 88.0,
+  "objective_evaluations": 10000,
+  "step": 10000,
+  "elapsed": 16.085325344931334,
+  "unique_solutions": 10000,
+  "duplicates": 0,
+  "duplicate_rate": 0.0,
+  "unique_solution_ratio": 1.0,
+  "population_best_hamming_mean": 57.0,
+  "best_by_fe": {
+    "1000": 218.0,
+    "2000": 218.0,
+    "5000": 324.0,
+    "10000": 324.0
+  },
+  "out": "/ICON/baseline/results/nevergrad-vlpcma_qubo128-t2-puboi-i4-s7_20270102-093234-078362",
+  "score_direction": "max"
+}

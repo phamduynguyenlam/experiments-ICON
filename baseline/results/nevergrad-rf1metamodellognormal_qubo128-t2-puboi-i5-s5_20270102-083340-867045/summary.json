@@ -1,0 +1,21 @@
+{
+  "fe": 10000,
+  "best": 407.0,
+  "mean_reward": 395.0,
+  "objective_evaluations": 10000,
+  "step": 10000,
+  "elapsed": 19.06011207192205,
+  "unique_solutions": 8833,
+  "duplicates": 1167,
+  "duplicate_rate": 0.1167,
+  "unique_solution_ratio": 0.8833,
+  "population_best_hamming_mean": 21.0,
+  "best_by_fe": {
+    "1000": 389.0,
+    "2000": 401.0,
+    "5000": 407.0,
+    "10000": 407.0
+  },
+  "out": "/ICON/baseline/results/nevergrad-rf1metamodellognormal_qubo128-t2-puboi-i5-s5_20270102-083340-867045",
+  "score_direction": "max"
+}

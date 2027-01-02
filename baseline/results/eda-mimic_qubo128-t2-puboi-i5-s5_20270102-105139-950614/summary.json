@@ -1,0 +1,21 @@
+{
+  "fe": 10000,
+  "best": 385.0,
+  "mean_reward": 385.0,
+  "objective_evaluations": 10000,
+  "step": 199,
+  "elapsed": 22.793664794880897,
+  "unique_solutions": 3230,
+  "duplicates": 6770,
+  "duplicate_rate": 0.677,
+  "unique_solution_ratio": 0.323,
+  "population_best_hamming_mean": 3.06,
+  "best_by_fe": {
+    "1000": 259.0,
+    "2000": 357.0,
+    "5000": 385.0,
+    "10000": 385.0
+  },
+  "out": "/ICON/baseline/results/eda-mimic_qubo128-t2-puboi-i5-s5_20270102-105139-950614",
+  "score_direction": "max"
+}

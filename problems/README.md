@@ -16,7 +16,7 @@ Upstream URLs in provenance metadata refer to the original repository paths.
 
 | Directory | Coverage | Instance IDs |
 | --- | --- | --- |
-| `QUBO/` | RL-EDA PUBOi, `n=64,128,256`, types `0–5`. Original JSON and verified text representations. | `1–10` for n=64 and most n=128 types. n=256 and n=128 types 4 and 5 use test IDs `1–5`. |
+| `QUBO/` | RL-EDA PUBOi, `n=64,128,256`, types `0–5`. Original JSON and verified text representations. | `1–10` for n=64 and most n=128 types. n=256 and n=128 types 2, 4 and 5 use test IDs `1–5`. |
 | `nk/`, `nk3/` | Binary and ternary NK for `(n,K)=(64,1),(128,4),(128,5),(256,4),(256,5)`. | Binary NK128 K=4/K=5 and both NK256 K=4 variants: `1–5`. Other shapes: `0–9`. |
 | `NASBench101/` | Local official 108-epoch TFRecord and SQLite index. | `0` |
 | `BoT/` | Best-of-Traps with `n=80`, `k=5` and 1, 2, 4 or 8 modes. | `0` |
@@ -56,3 +56,5 @@ For QUBO `n=128, t=4`, local IDs `1,2,3,4,5` contain upstream instances `1,3,6,7
 QUBO256 type 4 additionally includes original instances 6-10; IDs 1-10 are available for this shape. Other QUBO256 types retain IDs 1-5.
 
 QUBO256 types 0, 2, 3 now have local IDs 1-15. IDs 1-5 are the original RL-EDA data; IDs 6-15 are newly generated with the pinned PUBOi generator and matching type parameters (see scripts/generate_qubo_sweep.py).
+
+For QUBO `n=128, t=2`, local IDs `1,2,3,4,5` contain upstream instances `1,3,8,9,10`, respectively. Upstream URLs and hashes retain the original identities.

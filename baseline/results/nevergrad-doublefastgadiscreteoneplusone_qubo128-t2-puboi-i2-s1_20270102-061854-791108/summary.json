@@ -1,0 +1,21 @@
+{
+  "fe": 10000,
+  "best": 441.0,
+  "mean_reward": 35.0,
+  "objective_evaluations": 10000,
+  "step": 10000,
+  "elapsed": 11.224953040946275,
+  "unique_solutions": 9498,
+  "duplicates": 502,
+  "duplicate_rate": 0.0502,
+  "unique_solution_ratio": 0.9498,
+  "population_best_hamming_mean": 35.0,
+  "best_by_fe": {
+    "1000": 371.0,
+    "2000": 407.0,
+    "5000": 435.0,
+    "10000": 441.0
+  },
+  "out": "/ICON/baseline/results/nevergrad-doublefastgadiscreteoneplusone_qubo128-t2-puboi-i2-s1_20270102-061854-791108",
+  "score_direction": "max"
+}

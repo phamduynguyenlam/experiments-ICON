@@ -1,0 +1,21 @@
+{
+  "fe": 10000,
+  "best": 423.0,
+  "mean_reward": 419.0,
+  "objective_evaluations": 10000,
+  "step": 10000,
+  "elapsed": 18.825308789033443,
+  "unique_solutions": 8483,
+  "duplicates": 1517,
+  "duplicate_rate": 0.1517,
+  "unique_solution_ratio": 0.8483,
+  "population_best_hamming_mean": 11.0,
+  "best_by_fe": {
+    "1000": 393.0,
+    "2000": 393.0,
+    "5000": 395.0,
+    "10000": 423.0
+  },
+  "out": "/ICON/baseline/results/nevergrad-cmal3_qubo128-t2-puboi-i3-s8_20270102-052614-326361",
+  "score_direction": "max"
+}

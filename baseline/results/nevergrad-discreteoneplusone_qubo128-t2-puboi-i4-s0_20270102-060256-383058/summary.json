@@ -1,0 +1,21 @@
+{
+  "fe": 10000,
+  "best": 446.0,
+  "mean_reward": 424.0,
+  "objective_evaluations": 10000,
+  "step": 10000,
+  "elapsed": 10.805701718199998,
+  "unique_solutions": 8945,
+  "duplicates": 1055,
+  "duplicate_rate": 0.1055,
+  "unique_solution_ratio": 0.8945,
+  "population_best_hamming_mean": 11.0,
+  "best_by_fe": {
+    "1000": 268.0,
+    "2000": 326.0,
+    "5000": 436.0,
+    "10000": 446.0
+  },
+  "out": "/ICON/baseline/results/nevergrad-discreteoneplusone_qubo128-t2-puboi-i4-s0_20270102-060256-383058",
+  "score_direction": "max"
+}
