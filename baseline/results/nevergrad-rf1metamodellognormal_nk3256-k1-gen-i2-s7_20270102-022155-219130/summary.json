@@ -1,0 +1,21 @@
+{
+  "fe": 10000,
+  "best": 0.7732468843460083,
+  "mean_reward": 0.7699840068817139,
+  "objective_evaluations": 10000,
+  "step": 10000,
+  "elapsed": 26.40492468792945,
+  "unique_solutions": 8992,
+  "duplicates": 1008,
+  "duplicate_rate": 0.1008,
+  "unique_solution_ratio": 0.8992,
+  "population_best_hamming_mean": 3.0,
+  "best_by_fe": {
+    "1000": 0.7327902317047119,
+    "2000": 0.7375829219818115,
+    "5000": 0.7512783408164978,
+    "10000": 0.7732468843460083
+  },
+  "out": "/ICON/baseline/results/nevergrad-rf1metamodellognormal_nk3256-k1-gen-i2-s7_20270102-022155-219130",
+  "score_direction": "max"
+}

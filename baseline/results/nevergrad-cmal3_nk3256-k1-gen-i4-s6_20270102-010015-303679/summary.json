@@ -1,0 +1,21 @@
+{
+  "fe": 10000,
+  "best": 0.6122411489486694,
+  "mean_reward": 0.6025605797767639,
+  "objective_evaluations": 10000,
+  "step": 10000,
+  "elapsed": 23.76492281886749,
+  "unique_solutions": 6145,
+  "duplicates": 3855,
+  "duplicate_rate": 0.3855,
+  "unique_solution_ratio": 0.6145,
+  "population_best_hamming_mean": 5.0,
+  "best_by_fe": {
+    "1000": 0.5419628024101257,
+    "2000": 0.5419628024101257,
+    "5000": 0.5419628024101257,
+    "10000": 0.6122411489486694
+  },
+  "out": "/ICON/baseline/results/nevergrad-cmal3_nk3256-k1-gen-i4-s6_20270102-010015-303679",
+  "score_direction": "max"
+}

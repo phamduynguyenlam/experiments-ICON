@@ -1,0 +1,32 @@
+{
+  "algorithm": "VLPCMA",
+  "problem": "nk3",
+  "colors": 4,
+  "n": 256,
+  "epistasis": 1,
+  "instance": "3",
+  "instances": 1,
+  "budget": 10000,
+  "log_every": 10,
+  "seed": 4,
+  "instance_path": null,
+  "out": "/ICON/baseline/results/nevergrad-vlpcma_nk3256-k1-gen-i3-s4_20270102-030244-065269",
+  "instance_id": "nk3-n256-k1-s2235566025",
+  "instance_source": "generated",
+  "instance_metadata": {
+    "epistasis": 1,
+    "alphabet_size": 3,
+    "normalization": "mean",
+    "source": "generated",
+    "seed": 2235566025
+  },
+  "baseline_family": "nevergrad",
+  "objective": "nevergrad",
+  "objective_id": "nevergrad-maximize-v1",
+  "score_direction": "max",
+  "optimizer_loss": "negative-fitness",
+  "mean_reward_scope": "current-evaluated-population",
+  "schema_version": 2,
+  "started_at": "2027-01-02T03:02:44.065269+07:00",
+  "time_zone": "Asia/Saigon"
+}

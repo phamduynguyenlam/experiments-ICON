@@ -1,0 +1,21 @@
+{
+  "fe": 10000,
+  "best": 0.48880207538604736,
+  "mean_reward": 0.4781809449195862,
+  "objective_evaluations": 10000,
+  "step": 10000,
+  "elapsed": 45.16187936696224,
+  "unique_solutions": 968,
+  "duplicates": 9032,
+  "duplicate_rate": 0.9032,
+  "unique_solution_ratio": 0.0968,
+  "population_best_hamming_mean": 2.0,
+  "best_by_fe": {
+    "1000": 0.48757368326187134,
+    "2000": 0.48880207538604736,
+    "5000": 0.48880207538604736,
+    "10000": 0.48880207538604736
+  },
+  "out": "/ICON/baseline/results/nevergrad-vlpcma_nk3256-k1-gen-i3-s1_20270102-025952-629316",
+  "score_direction": "max"
+}

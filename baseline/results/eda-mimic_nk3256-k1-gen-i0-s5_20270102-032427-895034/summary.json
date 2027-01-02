@@ -1,0 +1,21 @@
+{
+  "fe": 10000,
+  "best": 0.7447723746299744,
+  "mean_reward": 0.7447723746299744,
+  "objective_evaluations": 10000,
+  "step": 199,
+  "elapsed": 114.45935335196555,
+  "unique_solutions": 3856,
+  "duplicates": 6144,
+  "duplicate_rate": 0.6144,
+  "unique_solution_ratio": 0.3856,
+  "population_best_hamming_mean": 0.0,
+  "best_by_fe": {
+    "1000": 0.6289193630218506,
+    "2000": 0.6977168917655945,
+    "5000": 0.7447723746299744,
+    "10000": 0.7447723746299744
+  },
+  "out": "/ICON/baseline/results/eda-mimic_nk3256-k1-gen-i0-s5_20270102-032427-895034",
+  "score_direction": "max"
+}

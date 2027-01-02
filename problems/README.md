@@ -54,3 +54,5 @@ by `--instance` and `--instance-seed`.
 For QUBO `n=128, t=4`, local IDs `1,2,3,4,5` contain upstream instances `1,3,6,7,9`, respectively. Upstream URLs and source hashes retain their original identities.
 
 QUBO256 type 4 additionally includes original instances 6-10; IDs 1-10 are available for this shape. Other QUBO256 types retain IDs 1-5.
+
+QUBO256 types 0, 2, 3 now have local IDs 1-15. IDs 1-5 are the original RL-EDA data; IDs 6-15 are newly generated with the pinned PUBOi generator and matching type parameters (see scripts/generate_qubo_sweep.py).

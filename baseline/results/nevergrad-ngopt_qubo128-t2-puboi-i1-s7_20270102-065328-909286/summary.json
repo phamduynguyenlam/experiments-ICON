@@ -1,0 +1,21 @@
+{
+  "fe": 10000,
+  "best": 403.0,
+  "mean_reward": 385.0,
+  "objective_evaluations": 10000,
+  "step": 10000,
+  "elapsed": 12.306743971072137,
+  "unique_solutions": 8898,
+  "duplicates": 1102,
+  "duplicate_rate": 0.1102,
+  "unique_solution_ratio": 0.8898,
+  "population_best_hamming_mean": 12.0,
+  "best_by_fe": {
+    "1000": 361.0,
+    "2000": 381.0,
+    "5000": 403.0,
+    "10000": 403.0
+  },
+  "out": "/ICON/baseline/results/nevergrad-ngopt_qubo128-t2-puboi-i1-s7_20270102-065328-909286",
+  "score_direction": "max"
+}

@@ -1,0 +1,21 @@
+{
+  "fe": 10000,
+  "best": 0.7499524354934692,
+  "mean_reward": 0.7483754754066467,
+  "objective_evaluations": 10000,
+  "step": 10000,
+  "elapsed": 31.73168295295909,
+  "unique_solutions": 9337,
+  "duplicates": 663,
+  "duplicate_rate": 0.0663,
+  "unique_solution_ratio": 0.9337,
+  "population_best_hamming_mean": 3.0,
+  "best_by_fe": {
+    "1000": 0.6982331871986389,
+    "2000": 0.7099784016609192,
+    "5000": 0.7300058603286743,
+    "10000": 0.7499524354934692
+  },
+  "out": "/ICON/baseline/results/nevergrad-ngopt_nk3256-k1-gen-i4-s2_20270102-015658-750746",
+  "score_direction": "max"
+}

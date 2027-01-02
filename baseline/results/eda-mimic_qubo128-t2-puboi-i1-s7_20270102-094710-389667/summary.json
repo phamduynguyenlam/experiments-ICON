@@ -1,0 +1,21 @@
+{
+  "fe": 10000,
+  "best": 379.0,
+  "mean_reward": 379.0,
+  "objective_evaluations": 10000,
+  "step": 199,
+  "elapsed": 30.72687474801205,
+  "unique_solutions": 2485,
+  "duplicates": 7515,
+  "duplicate_rate": 0.7515,
+  "unique_solution_ratio": 0.2485,
+  "population_best_hamming_mean": 1.22,
+  "best_by_fe": {
+    "1000": 269.0,
+    "2000": 369.0,
+    "5000": 379.0,
+    "10000": 379.0
+  },
+  "out": "/ICON/baseline/results/eda-mimic_qubo128-t2-puboi-i1-s7_20270102-094710-389667",
+  "score_direction": "max"
+}

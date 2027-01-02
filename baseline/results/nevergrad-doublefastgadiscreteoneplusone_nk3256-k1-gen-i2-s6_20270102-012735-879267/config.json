@@ -1,0 +1,32 @@
+{
+  "algorithm": "DoubleFastGADiscreteOnePlusOne",
+  "problem": "nk3",
+  "colors": 4,
+  "n": 256,
+  "epistasis": 1,
+  "instance": "2",
+  "instances": 1,
+  "budget": 10000,
+  "log_every": 10,
+  "seed": 6,
+  "instance_path": null,
+  "out": "/ICON/baseline/results/nevergrad-doublefastgadiscreteoneplusone_nk3256-k1-gen-i2-s6_20270102-012735-879267",
+  "instance_id": "nk3-n256-k1-s979268687",
+  "instance_source": "generated",
+  "instance_metadata": {
+    "epistasis": 1,
+    "alphabet_size": 3,
+    "normalization": "mean",
+    "source": "generated",
+    "seed": 979268687
+  },
+  "baseline_family": "nevergrad",
+  "objective": "nevergrad",
+  "objective_id": "nevergrad-maximize-v1",
+  "score_direction": "max",
+  "optimizer_loss": "negative-fitness",
+  "mean_reward_scope": "current-evaluated-population",
+  "schema_version": 2,
+  "started_at": "2027-01-02T01:27:35.879267+07:00",
+  "time_zone": "Asia/Saigon"
+}

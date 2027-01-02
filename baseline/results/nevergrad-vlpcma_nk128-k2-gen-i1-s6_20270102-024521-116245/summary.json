@@ -1,0 +1,21 @@
+{
+  "fe": 10000,
+  "best": 0.6383464336395264,
+  "mean_reward": 0.5697986483573914,
+  "objective_evaluations": 10000,
+  "step": 10000,
+  "elapsed": 94.34626979999302,
+  "unique_solutions": 10000,
+  "duplicates": 0,
+  "duplicate_rate": 0.0,
+  "unique_solution_ratio": 1.0,
+  "population_best_hamming_mean": 45.0,
+  "best_by_fe": {
+    "1000": 0.577122151851654,
+    "2000": 0.6095911860466003,
+    "5000": 0.6383464336395264,
+    "10000": 0.6383464336395264
+  },
+  "out": "C:\\Users\\dauma\\Documents\\HUST\\Research\\code\\ICON\\baseline\\results\\nevergrad-vlpcma_nk128-k2-gen-i1-s6_20270102-024521-116245",
+  "score_direction": "max"
+}

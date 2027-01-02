@@ -1,0 +1,21 @@
+{
+  "fe": 10000,
+  "best": 0.7359070777893066,
+  "mean_reward": 0.5657411813735962,
+  "objective_evaluations": 10000,
+  "step": 10000,
+  "elapsed": 20.151639178860933,
+  "unique_solutions": 9736,
+  "duplicates": 264,
+  "duplicate_rate": 0.0264,
+  "unique_solution_ratio": 0.9736,
+  "population_best_hamming_mean": 92.0,
+  "best_by_fe": {
+    "1000": 0.708380401134491,
+    "2000": 0.7162303328514099,
+    "5000": 0.7289820909500122,
+    "10000": 0.7359070777893066
+  },
+  "out": "/ICON/baseline/results/nevergrad-doublefastgadiscreteoneplusone_nk3256-k1-gen-i2-s5_20270102-012711-747776",
+  "score_direction": "max"
+}

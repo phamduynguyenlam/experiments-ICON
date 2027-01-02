@@ -1,0 +1,21 @@
+{
+  "fe": 10000,
+  "best": 0.7440958023071289,
+  "mean_reward": 0.7395980358123779,
+  "objective_evaluations": 10000,
+  "step": 10000,
+  "elapsed": 18.843196731060743,
+  "unique_solutions": 9272,
+  "duplicates": 728,
+  "duplicate_rate": 0.0728,
+  "unique_solution_ratio": 0.9272,
+  "population_best_hamming_mean": 4.0,
+  "best_by_fe": {
+    "1000": 0.6998385787010193,
+    "2000": 0.7051604390144348,
+    "5000": 0.7225987911224365,
+    "10000": 0.7440958023071289
+  },
+  "out": "/ICON/baseline/results/nevergrad-ngopt_nk3256-k1-gen-i0-s6_20270102-014028-138969",
+  "score_direction": "max"
+}

@@ -125,6 +125,7 @@ def test_bundled_rl_eda_qubo_catalog_and_integrity():
     expected = set(itertools.product([64,128], range(6), range(1,11)))
     expected |= set(itertools.product([256], range(6), range(1,6)))
     expected |= {(256,4,i) for i in range(6,11)}
+    expected |= {(256,k,i) for k in (0,2,3) for i in range(6,16)}
     expected -= {(128,4,i) for i in range(6,11)}
     expected -= {(128,5,i) for i in range(1,11)}
     expected |= {(128,5,i) for i in range(1,6)}
@@ -139,6 +140,9 @@ def test_bundled_rl_eda_qubo_catalog_and_integrity():
         metadata = benchmark.instance_metadata
         if row['instance'] == '0':
             assert metadata['puboi_metadata']['split'] == 'validation'
+            assert metadata['puboi_metadata']['generation']['upstream_commit'] == row['upstream_commit']
+            assert hashlib.sha256(path.with_suffix('.json').read_bytes()).hexdigest() == row['source_sha256']
+        elif 'generation' in metadata.get('puboi_metadata', {}):
             assert metadata['puboi_metadata']['generation']['upstream_commit'] == row['upstream_commit']
             assert hashlib.sha256(path.with_suffix('.json').read_bytes()).hexdigest() == row['source_sha256']
         else:

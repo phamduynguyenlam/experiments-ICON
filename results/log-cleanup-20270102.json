@@ -1,0 +1,27 @@
+{
+  "removed": {
+    "abandoned-clone": [
+      20,
+      234022725
+    ],
+    "obsolete-nested-runs": [
+      600,
+      319218904
+    ],
+    "imported-transcripts": [
+      1523,
+      1227364947
+    ],
+    "completed-terminal-copies": [
+      11843,
+      7735261069
+    ],
+    "git-temporary-pack": [
+      1,
+      7282360320
+    ]
+  },
+  "freed_bytes": 16798227965,
+  "active_or_partial_text_logs_preserved": 18,
+  "errors": []
+}

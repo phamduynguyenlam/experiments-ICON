@@ -1,0 +1,32 @@
+{
+  "algorithm": "VLPCMA",
+  "problem": "nk",
+  "colors": 4,
+  "n": 128,
+  "epistasis": 2,
+  "instance": "2",
+  "instances": 1,
+  "budget": 10000,
+  "log_every": 10,
+  "seed": 9,
+  "instance_path": null,
+  "out": "C:\\Users\\dauma\\Documents\\HUST\\Research\\code\\ICON\\baseline\\results\\nevergrad-vlpcma_nk128-k2-gen-i2-s9_20270102-030751-666119",
+  "instance_id": "nk2-n128-k2-s979268687",
+  "instance_source": "generated",
+  "instance_metadata": {
+    "epistasis": 2,
+    "alphabet_size": 2,
+    "normalization": "mean",
+    "source": "generated",
+    "seed": 979268687
+  },
+  "baseline_family": "nevergrad",
+  "objective": "nevergrad",
+  "objective_id": "nevergrad-maximize-v1",
+  "score_direction": "max",
+  "optimizer_loss": "negative-fitness",
+  "mean_reward_scope": "current-evaluated-population",
+  "schema_version": 2,
+  "started_at": "2027-01-02T03:07:51.666119+07:00",
+  "time_zone": "Asia/Saigon"
+}

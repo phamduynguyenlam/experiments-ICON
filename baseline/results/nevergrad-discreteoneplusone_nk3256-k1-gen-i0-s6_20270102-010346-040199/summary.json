@@ -1,0 +1,21 @@
+{
+  "fe": 10000,
+  "best": 0.7014225125312805,
+  "mean_reward": 0.6937463879585266,
+  "objective_evaluations": 10000,
+  "step": 10000,
+  "elapsed": 14.949558597058058,
+  "unique_solutions": 9534,
+  "duplicates": 466,
+  "duplicate_rate": 0.0466,
+  "unique_solution_ratio": 0.9534,
+  "population_best_hamming_mean": 4.0,
+  "best_by_fe": {
+    "1000": 0.6042638421058655,
+    "2000": 0.6173121929168701,
+    "5000": 0.6577320098876953,
+    "10000": 0.7014225125312805
+  },
+  "out": "/ICON/baseline/results/nevergrad-discreteoneplusone_nk3256-k1-gen-i0-s6_20270102-010346-040199",
+  "score_direction": "max"
+}
